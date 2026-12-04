@@ -36,6 +36,16 @@ function secEstadual() {
         ' de 10'
       : 'Todos com dado') +
     '</small></div></div>';
+  // Nada lançado no período: uma linha com o que falta, em vez de uma página de "sem dado".
+  if (!n)
+    return (
+      h +
+      '<p class="vazio">Nenhum valor oficial lançado para o ' +
+      esc(NOMEQ(parcela.p)) +
+      '. Faltam: ' +
+      esc(c.linhas.map((x) => x.it.nome).join('; ')) +
+      '. Lance os valores em Estadual para calcular a nota.</p>'
+    );
   h +=
     '<table class="csv"><thead><tr><th>Indicador</th><th class="n">Peso</th><th>Valor</th><th>Comparação</th><th>Resultado</th><th class="n">Pontos</th></tr></thead><tbody>' +
     c.linhas
@@ -71,7 +81,7 @@ function secAbsenteismo(comp, un) {
     '<h2>Absenteísmo e filas</h2><p>Absenteísmo = faltas ÷ (atendimentos + faltas). Meta de referência do Q14.2.1: até ' +
     num(Q14, 2) +
     '%.</p>';
-  const ls = linhasDe('Q14.2.1', [comp], un);
+  const ls = linhasDe('Q14.2.1', mesesDe(comp), un);
   if (ls.length) {
     const mun = agregar(ls, () => 'M').get('Q14.2.1|M'),
       v = resultado(mun, 'percentual');
@@ -139,25 +149,37 @@ function secAbsenteismo(comp, un) {
       '</tbody></table>';
   } else h += '<p class="vazio">Sem o indicador Q14.2.1 nesta competência.</p>';
   // faltas por categoria profissional e tipo (relatório gerencial de absenteísmo)
-  const ab = (ABS[comp] || []).filter((x) => !un || x.unidade === un);
+  const ab = mesesDe(comp)
+    .flatMap((m) => ABS[m] || [])
+    .filter((x) => !un || x.unidade === un);
   if (ab.length) {
     const g = {};
     for (const x of ab) {
       const k = (x.grupoCBO || x.cbo || 'Outros') + '|' + x.tipoFalta;
       g[k] = (g[k] || 0) + (x.n || 0);
     }
+    // Nome legível da categoria (a extensão manda chaves como "medicos"; sem chave conhecida, vale o texto do CBO).
+    const NOMES_CBO = {
+      medicos: 'Médicos',
+      enfermeiros: 'Enfermeiros',
+      dentistas: 'Cirurgiões-dentistas',
+      odontologia: 'Cirurgiões-dentistas',
+      tecnicos: 'Técnicos e auxiliares',
+      outros: 'Outros',
+    };
+    const nomeCbo = (k) => NOMES_CBO[String(k).toLowerCase()] || String(k).charAt(0).toUpperCase() + String(k).slice(1);
     const grupos = [...new Set(ab.map((x) => x.grupoCBO || x.cbo || 'Outros'))].sort(),
       tipos = [...new Set(ab.map((x) => x.tipoFalta))].sort();
     h +=
-      '<h3>Agendamentos por categoria profissional e situação</h3><table class="csv"><thead><tr><th>Categoria</th>' +
+      '<h3>Faltas por categoria profissional e tipo de falta</h3><table class="csv"><thead><tr><th>Categoria</th>' +
       tipos.map((t) => '<th class="n">' + esc(t) + '</th>').join('') +
-      '<th class="n">Total</th></tr></thead><tbody>' +
+      '<th class="n">Total de faltas</th></tr></thead><tbody>' +
       grupos
         .map((gr) => {
           const t = tipos.map((tp) => g[gr + '|' + tp] || 0);
           return (
             '<tr><td>' +
-            esc(gr) +
+            esc(nomeCbo(gr)) +
             '</td>' +
             t.map((v) => '<td class="n">' + num(v, 0) + '</td>').join('') +
             '<td class="n"><b>' +
@@ -185,7 +207,7 @@ function secAbsenteismo(comp, un) {
       if (p.agendaLidaEm) o.d.push(p.semVaga ? 91 : p.diasVaga);
       else o.semAg++;
     }
-    const c1 = agregar(linhasDe('C1', [comp], un), (l) => l.unidade + '|' + (l.equipe || 'Sem equipe'));
+    const c1 = agregar(linhasDe('C1', [ultimoMes(comp)], un), (l) => l.unidade + '|' + (l.equipe || 'Sem equipe'));
     h +=
       '<h3>Espera por equipe (médicos, enfermeiros e cirurgiões-dentistas)</h3><p>Espera até a próxima vaga, ao lado da C1 (parcela de consultas de demanda programada). Espera = mediana de dias até a próxima vaga dos profissionais com agenda lida. As faltas de cada equipe estão na tabela "Por equipe", acima. Não há nomes de profissionais neste documento.</p>' +
       '<table class="csv"><thead><tr><th>Equipe</th><th class="n">Prof.</th><th class="n">Espera (mediana)</th><th>Espera (dias)</th><th class="n">C1 programada</th></tr></thead><tbody>' +
@@ -219,12 +241,12 @@ function secAbsenteismo(comp, un) {
 // ---------- visão geral ----------
 // soResumo: só os cartões (no relatório completo, os indicadores vêm detalhados na seção federal).
 function secGeral(comp, un, soResumo) {
-  const todas = (dados[comp] || []).filter((l) => !un || l.unidade === un);
+  const todas = linhasComp(comp).filter((l) => !un || l.unidade === un);
   const uns = new Set(todas.map((l) => l.unidade).filter((u) => u && u !== 'Município')),
     eqs = new Set(todas.filter((l) => l.equipe && l.equipe !== 'Município').map((l) => l.unidade + '|' + l.equipe));
   const tot = { o: 0, b: 0, s: 0, r: 0 };
   for (const cod of NOTAS) {
-    const ls = linhasDe(cod, [comp], un);
+    const ls = linhasDe(cod, mesesPara(cod, comp), un);
     if (!ls.length) continue;
     const cat = (window.CATALOGO || {})[cod] || { tipo: '' };
     [...agregar(ls, (l) => l.unidade + ' · ' + l.equipe).values()]
@@ -243,13 +265,13 @@ function secGeral(comp, un, soResumo) {
     eqs.size +
     ' equipe(s) com dados</small></div>' +
     (nt
-      ? '<div class="card"><small>Conceitos federais (prévia)</small><div class="v">' +
+      ? '<div class="card"><small>Conceitos por equipe (prévia federal)</small><div class="v">' +
         nt +
-        '</div><small>' +
+        '</div><small>avaliações (equipe × indicador): ' +
         ['o', 'b', 's', 'r'].map((k) => tot[k] + ' ' + NOMEC[k].toLowerCase()).join(' · ') +
         '</small></div>'
       : '');
-  const q = linhasDe('Q14.2.1', [comp], un);
+  const q = linhasDe('Q14.2.1', mesesDe(comp), un);
   if (q.length) {
     const m = agregar(q, () => 'M').get('Q14.2.1|M'),
       v = resultado(m, 'percentual');

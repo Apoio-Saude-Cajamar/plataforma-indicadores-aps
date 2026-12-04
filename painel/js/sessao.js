@@ -225,7 +225,6 @@
       '<details><summary' +
       (ACOMP.includes(aqui) ? ' aria-current="page"' : '') +
       '>Acompanhamentos ▾</summary><div>' +
-      a('/', 'Visão geral') +
       // Federal abre no Dashboard; a barra de segundo nível leva aos Dados (/indicadores).
       '<a href="/notas"' + (aqui === '/notas' || aqui === '/indicadores' ? ' aria-current="page"' : '') + '>Federal</a>' +
       a('/estadual', 'Estadual') +

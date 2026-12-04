@@ -4,11 +4,17 @@
 const soltaEq = (e) => !e || e === 'Município' || /^sem equipe$/i.test(e);
 const ordPt = (a, b) => a.localeCompare(b, 'pt');
 function unidadesDe(comp) {
-  return [...new Set((dados[comp] || []).map((l) => l.unidade).filter((u) => u && u !== 'Município'))].sort(ordPt);
+  return [
+    ...new Set(
+      linhasComp(comp)
+        .map((l) => l.unidade)
+        .filter((u) => u && u !== 'Município'),
+    ),
+  ].sort(ordPt);
 }
 function equipesDe(comp, un) {
   const m = new Map();
-  for (const l of dados[comp] || []) {
+  for (const l of linhasComp(comp)) {
     if (!l.unidade || l.unidade === 'Município' || soltaEq(l.equipe)) continue;
     if (un && l.unidade !== un) continue;
     const k = l.unidade + '|' + l.equipe;
@@ -72,7 +78,7 @@ function corpoEscopo(comp, E, csvl) {
     let reg = '',
       tab = '';
     for (const cod of gc) {
-      const todas = linhasDe(cod, [comp], '');
+      const todas = linhasDe(cod, mesesPara(cod, comp), '');
       const ls = E.uns || E.eqs ? todas.filter(f) : todas;
       if (!ls.length) continue;
       const cat = (window.CATALOGO || {})[cod] || { nome: cod, tipo: '' };
@@ -83,7 +89,7 @@ function corpoEscopo(comp, E, csvl) {
         k = dEq.n > 1 ? null : conceito(cod, v);
       const gm = E.ref ? agregar(todas, () => 'M').get(cod + '|M') : null,
         vm = gm ? resultado(gm, cat.tipo) : null;
-      const direto = g.direto !== undefined || g.semDesfecho,
+      const direto = g.direto !== undefined || g.semDesfecho || cat.tipo === 'contagem',
         nu = direto ? '—' : num(cat.tipo === 'pontos' ? g.pts : g.num, 0),
         de = direto ? '—' : num(g.den, 0);
       csvl.push(
@@ -178,6 +184,13 @@ function corpoEscopo(comp, E, csvl) {
             '</tbody></table>'
           : '');
   }
+  // Quadrimestre: o que falta para cada equipe do dossiê subir de conceito.
+  if (E.uns || E.eqs)
+    corpo += secFalta(
+      comp,
+      f,
+      E.nivel === 'Equipe' ? 'O que falta para subir de conceito neste quadrimestre' : 'O que falta, por equipe, neste quadrimestre',
+    );
   return corpo;
 }
 // Uma lista de dossiês, cada um começando em página nova e com o nome no topo de todas as suas páginas.

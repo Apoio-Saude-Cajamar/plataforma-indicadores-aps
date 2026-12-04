@@ -39,6 +39,8 @@ const mesNome = (c) => {
 // item 4.1). C2 e C3 sem desfecho no mês: sem resultado (o mês fica fora da média, como no Quadro 1 da NT).
 function resultado(g, tipo) {
   if (g.porMes) return mediaMeses(g.porMes.map((x) => resultado(x, tipo)));
+  // Meta por equipe (Q12.2): na unidade e no município, a média por equipe, não a soma.
+  if (g.vals && g.vals.length) return g.vals.reduce((t, x) => t + x, 0) / g.vals.length;
   if (g.semDesfecho) return null;
   if (g.direto !== undefined) return g.direto;
   if (tipo === 'pontos') return g.den ? g.pts / g.den : null;
@@ -57,6 +59,9 @@ function acompanhamento(g, tipo) {
 }
 // Meses com resultado (os que entram na média).
 const mesesValidos = (g, tipo) => (g.porMes ? g.porMes.filter((x) => resultado(x, tipo) != null).length : resultado(g, tipo) == null ? 0 : 1);
+// Indicadores com meta por equipe: o agregado é a média das equipes (e a observação conta quantas passam da meta).
+const POR_EQUIPE = new Set(['Q12.2']);
+const LIMITE_EQUIPE = { 'Q12.2': 4000 };
 const SEM_DESFECHO = { C2: 'criança que completou 2 anos', C3: 'gestação que chegou ao 42º dia de puerpério' };
 // Observação curta ao lado do resultado: mês sem desfecho (C2/C3) ou média de vários meses.
 function obsResultado(g, tipo) {
@@ -70,6 +75,10 @@ function obsResultado(g, tipo) {
   if (v == null && SEM_DESFECHO[cod]) t = (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
   else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com desfecho' : '');
   if (ac != null && SEM_DESFECHO[cod]) t += (t ? ' · ' : '') + 'acompanhamento (situação): ' + fmt(ac, tipo);
+  if (g.vals && g.vals.length > 1) {
+    const acima = LIMITE_EQUIPE[cod] != null ? g.vals.filter((x) => x > LIMITE_EQUIPE[cod]).length : 0;
+    t += (t ? ' · ' : '') + 'média de ' + g.vals.length + ' equipes' + (LIMITE_EQUIPE[cod] != null ? '; ' + acima + ' acima de ' + fmt(LIMITE_EQUIPE[cod], 'contagem') : '');
+  }
   return t ? '<small class="obs-ap" style="display:block;font-weight:400;white-space:normal;text-align:left;min-width:12em">' + esc(t) + '</small>' : '';
 }
 // C2 e C3 chegam em dois recortes que nunca se somam. O resultado usa só o desfecho (C2: crianças que completaram 2 anos;
@@ -119,6 +128,7 @@ function agregarMes(linhas, chave) {
     alvo.den += l.denominador || 0;
     alvo.pts += l.somaPontos || 0;
     alvo.val += l.valor || 0;
+    if (POR_EQUIPE.has(l.codigo)) (g.vals = g.vals || []).push(l.valor || 0);
     m.set(k, g);
   }
   for (const g of m.values()) if (DOIS_RECORTES.has(g.codigo) && !g.temDesfecho) g.semDesfecho = true;
@@ -265,17 +275,20 @@ function conceito(cod, v) {
 // devolve quantas equipes caem em cada classe (n = equipes com faixa).
 function distEquipes(cod, ls, tipo) {
   const c = { o: 0, b: 0, s: 0, r: 0 };
-  let n = 0;
+  let n = 0,
+    fora = 0;
   [...agregar(ls, (l) => l.unidade + ' · ' + l.equipe).values()]
     .filter((g) => g.codigo === cod)
     .forEach((g) => {
-      const k = conceito(cod, resultado(g, tipo));
+      const v = resultado(g, tipo),
+        k = conceito(cod, v);
       if (k) {
         c[k]++;
         n++;
-      }
+      } else if (v == null && SEM_DESFECHO[cod]) fora++;
     });
-  return { c, n };
+  // fora: equipes da C2/C3 sem desfecho (fora da apuração), para não sumirem da contagem.
+  return { c, n, fora };
 }
 // Quais equipes estão em cada classe, com o valor de cada uma (pior primeiro nas classes ruins fica a cargo do chamador).
 function equipesPorClasse(cod, ls, tipo) {

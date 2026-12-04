@@ -281,6 +281,71 @@ function tabProfissionais(ms, chaves, comEquipe) {
   );
 }
 
+// Uma equipe: atendimentos por categoria e por profissional numa tabela só, para o mesmo número não aparecer duas vezes
+// (antes, "por categoria" e "por profissional" repetiam os totais quando havia um profissional por categoria).
+// Categoria com um profissional: uma linha. Com mais de um: subtotal da categoria e os profissionais abaixo.
+function tabCatProf(ms, chaves) {
+  const ps = PROD ? profissionais(ms, chaves) : [];
+  if (!ps.length) return tabCategorias(ms, chaves) + tabProfissionais(ms, chaves, false);
+  const cats = porCategoria(ms, chaves);
+  const nomes = [...new Set(cats.map((c) => c.cat).concat(ps.map((o) => o.cat)))];
+  const X = ['ind', 'comp', 'cr', 'ce', 'part'];
+  const cel = (z) => X.map((x) => '<td class="n">' + inteiro((z || {})[x] || 0) + '</td>').join('');
+  const tiposTxt = (t) =>
+    Object.entries(t || {})
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([k, n]) => esc(k) + ' ' + inteiro(n))
+      .join(' · ');
+  let corpo = '';
+  for (const nome of nomes) {
+    const c = cats.find((x) => x.cat === nome);
+    const dela = ps.filter((o) => o.cat === nome);
+    const sub = { ind: c ? c.total : 0, comp: 0, cr: 0, ce: 0, part: 0 };
+    dela.forEach((o) => ['comp', 'cr', 'ce', 'part'].forEach((x) => (sub[x] += o.tot[x] || 0)));
+    const tipos = c ? tiposTxt(c.tipos) : '';
+    if (dela.length === 1)
+      corpo +=
+        '<tr><td><b>' +
+        esc(nome) +
+        '</b>' +
+        (semNomes() ? '' : ' · ' + esc(dela[0].nome)) +
+        (tipos ? '<small>' + tipos + '</small>' : '') +
+        '</td>' +
+        cel(sub) +
+        '</tr>';
+    else {
+      corpo +=
+        '<tr class="tot"><td>' +
+        esc(nome) +
+        (dela.length ? ' <small>(' + dela.length + ' profissionais)</small>' : ' <small>(sem produção por profissional)</small>') +
+        (tipos ? '<small>' + tipos + '</small>' : '') +
+        '</td>' +
+        cel(sub) +
+        '</tr>';
+      corpo += dela.map((o) => '<tr class="filho"><td>' + esc(semNomes() ? o.rotCat : o.nome) + '</td>' + cel(o.tot) + '</tr>').join('');
+    }
+  }
+  // Conferência: a soma dos profissionais pode diferir do relatório de atendimentos da equipe.
+  const somaP = ps.reduce((t, o) => t + (o.tot.ind || 0), 0),
+    somaC = cats.reduce((t, c) => t + c.total, 0);
+  const confere =
+    somaC && somaP !== somaC
+      ? '<p><small><b>Conferência:</b> a soma dos profissionais (' +
+        inteiro(somaP) +
+        ') é diferente do total da equipe no relatório de atendimentos (' +
+        inteiro(somaC) +
+        '); nas linhas de categoria vale o total da equipe. A diferença ocorre quando o profissional atua em mais de uma equipe ou há atendimento sem profissional identificado.</small></p>'
+      : '';
+  return (
+    '<h3>Atendimentos por categoria e profissional</h3><table class="csv"><thead><tr><th>Categoria · profissional</th><th class="n">Individuais</th><th class="n">Compart.</th><th class="n">Colet. resp.</th><th class="n">Colet. part.</th><th class="n">Particip.</th></tr></thead><tbody>' +
+    corpo +
+    '</tbody></table>' +
+    confere +
+    '<p><small>Individuais: atendimentos individuais (na linha da categoria, o total do relatório de atendimentos, com os tipos mais frequentes); Compart.: compartilhados; Colet. resp.: atividades coletivas como responsável; Colet. part.: atividades coletivas em que participou; Particip.: participações de cidadãos nessas atividades.</small></p>'
+  );
+}
+
 // ---------- eMulti: pessoas atendidas e compartilhamento ----------
 // M1 traz, acumulado no quadrimestre até o mês: atendimentos individuais, participações em coletivas e pessoas diferentes
 // (individual + coletiva, sem repetir). M2 traz, no mês: atendimentos compartilhados e coletivas com 2 ou mais profissionais.
@@ -627,8 +692,7 @@ function montar(ms) {
             '</small></div>' +
             tabProducao(ms, c1, 'Produção da equipe') +
             (t.grupo === 'emulti' ? tabEmulti(ms, c1) : '') +
-            tabCategorias(ms, c1) +
-            tabProfissionais(ms, c1, false) +
+            tabCatProf(ms, c1) +
             tabNotas(ms, c1, t.grupo) +
             tabMunicipal(ms, c1)
           );
@@ -650,8 +714,7 @@ function montar(ms) {
         t.u + (t.tipo ? ' · ' + t.tipo : ''),
         tabProducao(ms, ch, 'Produção da equipe') +
           (t.grupo === 'emulti' ? tabEmulti(ms, ch) : '') +
-          tabCategorias(ms, ch) +
-          tabProfissionais(ms, ch, false) +
+          tabCatProf(ms, ch) +
           tabNotas(ms, ch, t.grupo) +
           tabMunicipal(ms, ch),
       );
@@ -821,7 +884,7 @@ async function desenhar() {
     '</dd></div></dl>' +
     aviso +
     corpo +
-    '<div class="rodadoc"><b>Como ler este documento.</b> Atendimentos individuais: relatório gerencial de atendimentos do PEC, por equipe e categoria (CBO) do profissional. Atividades coletivas: atividades registradas no mês com profissional da equipe (uma atividade com profissionais de duas equipes conta para as duas). As notas são da equipe, calculadas pelo Painel APS conforme as notas técnicas; com mais de um mês, os indicadores de produção somam os meses e os de acompanhamento de pessoas (C2 a C7, CVAT, M1…) usam o último mês. É uma prévia para acompanhamento; o resultado oficial é o do Ministério da Saúde. ' +
+    '<div class="rodadoc"><b>Como ler este documento.</b> Atendimentos individuais: relatório gerencial de atendimentos do PEC, por equipe e categoria (CBO) do profissional. Atividades coletivas: atividades registradas no mês com profissional da equipe (uma atividade com profissionais de duas equipes conta para as duas). As notas são da equipe, calculadas pelo Painel APS conforme as notas técnicas; com mais de um mês, os indicadores de produção somam os meses e os do cofinanciamento federal (C1 a C7, CVAT, B1 a B6, M1, M2, CR) são a média dos resultados mensais, como na NT nº 8/2026-DEAPS/SAPS/MS; a C2 e a C3 contam só nos meses com desfecho. É uma prévia para acompanhamento; o resultado oficial é o do Ministério da Saúde. ' +
     (corpo.includes('<abbr') ? '* Faixa de conceito a confirmar com a nota técnica vigente. ' : '') +
     (PROD && !semNomes()
       ? 'Este documento traz nomes de profissionais (produção por profissional, só para gestão) e nenhum dado de paciente.'

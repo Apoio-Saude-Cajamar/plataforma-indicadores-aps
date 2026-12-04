@@ -11,6 +11,17 @@ let dados = {},
   FILAS = null,
   COMPS = [];
 const Q14 = 19.59;
+// Competência do relatório: um mês ("AAAA-MM") ou um quadrimestre ("AAAA-Qn", meses com coleta dentro dele).
+const ehQuad = (c) => /-Q\d$/.test(String(c));
+const quadDoMes = (m) => m.slice(0, 4) + '-Q' + Math.ceil(Number(m.slice(5, 7)) / 4);
+function mesesDe(c) {
+  if (!ehQuad(c)) return [c];
+  return COMPS.filter((m) => !ehQuad(m) && quadDoMes(m) === c).sort();
+}
+const ultimoMes = (c) => mesesDe(c).slice(-1)[0] || c;
+const linhasComp = (c) => mesesDe(c).flatMap((m) => dados[m] || []);
+// Meses usados por indicador: os municipais de retrato do mês usam o último mês; os federais, todos (média dos meses).
+const mesesPara = (cod, c) => (NAO_SOMA_MESES.has(cod) ? [ultimoMes(c)] : mesesDe(c));
 const TITULOS = {
   geral: 'Visão geral da Atenção Primária',
   federal: 'Cofinanciamento federal · indicadores',
@@ -34,7 +45,8 @@ const kpillDist = (d) =>
       ['o', 'b', 's', 'r']
         .filter((k) => d.c[k])
         .map((k) => '<span class="cc k-' + k + '">' + d.c[k] + ' ' + NOMEC[k] + '</span>')
-        .join(' ')
+        .join(' ') +
+      (d.fora ? ' <span class="cc">' + d.fora + ' sem desfecho</span>' : '')
     : '';
 // Barra horizontal (classes .bar do relatorio.css): valor v numa escala de 0 a max, com traço na meta.
 const barra = (v, max, meta, cor) => {
