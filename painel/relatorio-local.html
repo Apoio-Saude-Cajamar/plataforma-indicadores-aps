@@ -2004,7 +2004,7 @@ function obsResultado(g, tipo) {
   if (v == null && SEM_DESFECHO[cod]) t = (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
   else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com desfecho' : '');
   if (ac != null && SEM_DESFECHO[cod]) t += (t ? ' · ' : '') + 'acompanhamento (situação): ' + fmt(ac, tipo);
-  return t ? '<small class="obs-ap" style="display:block;font-weight:400">' + esc(t) + '</small>' : '';
+  return t ? '<small class="obs-ap" style="display:block;font-weight:400;white-space:normal;text-align:left;min-width:12em">' + esc(t) + '</small>' : '';
 }
 // C2 e C3 chegam em dois recortes que nunca se somam. O resultado usa só o desfecho (C2: crianças que completaram 2 anos;
 // C3: gestações que chegaram ao 42º dia de puerpério); a situação fica como acompanhamento.
@@ -2917,7 +2917,18 @@ function corpoEscopo(comp, E, csvl) {
           '</td></tr>',
       );
       const r = faixasDe(cod) ? reguaHtml(cod, v, E.ref ? { ref: vm } : {}) : '';
-      if (r)
+      // C2/C3 sem desfecho no mês: fica no bloco das réguas, sem régua, com a observação (não vai para a tabela).
+      if (!r && v == null && SEM_DESFECHO[cod] && faixasDe(cod))
+        reg +=
+          '<div class="reg"><div class="nm"><b>' +
+          esc(cod) +
+          '</b> · ' +
+          esc(nomeSem(cod, cat.nome)) +
+          '<div class="vl"><b>–</b>' +
+          (E.ref ? '<span>município: ' + fmt(vm, cat.tipo) + '</span>' : '') +
+          obsResultado(g, cat.tipo) +
+          '</div></div><div></div></div>';
+      else if (r)
         reg +=
           '<div class="reg"><div class="nm"><b>' +
           esc(cod) +
