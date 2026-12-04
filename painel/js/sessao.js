@@ -212,7 +212,7 @@
         // Barra de segundo nível (seções com mais de uma tela, como o Federal: Dashboard e Dados). Cores dos temas em tema.css.
         'header.com-sub{border-bottom:0!important}' +
         '.sub-aps{background:#163059;border-bottom:4px solid #00A7E7;font:600 14px Montserrat,system-ui,sans-serif}' +
-        '.sub-aps>div{max-width:1560px;margin:0 auto;padding:0 28px;display:flex;gap:28px;box-sizing:border-box}' +
+        '.sub-aps>div{max-width:1560px;margin:0 auto;padding:0 28px;display:flex;gap:28px;box-sizing:border-box;overflow-x:auto}.sub-aps a{white-space:nowrap}@media print{.sub-aps{display:none!important}}' +
         '.sub-aps a{color:rgba(255,255,255,.82);text-decoration:none;padding:10px 0 9px;border-bottom:3px solid transparent;margin-bottom:-4px}' +
         '.sub-aps a:hover{color:#fff}.sub-aps a[aria-current=page]{color:#fff;border-bottom-color:#fff}' +
         '.sub-aps a:focus-visible{outline:3px solid #00A7E7;outline-offset:-3px}';
@@ -224,21 +224,19 @@
         a('/lancamentos-vacinas', 'Coberturas vacinais') +
         '<a href="/estadual#t-form">Cofinanciamento estadual</a></div></details>'
       : '';
+    const FEDERAL = ['/notas', '/indicadores', '/ciclo', '/producao', '/apresentacao'];
     const ACOMP = ['/', '/visao-geral', '/indicadores', '/notas', '/ciclo', '/apresentacao', '/estadual', '/municipal', '/producao'];
     const acomp =
       '<details><summary' +
       (ACOMP.includes(aqui) ? ' aria-current="page"' : '') +
       '>Acompanhamentos ▾</summary><div>' +
-      a('/visao-geral', 'Visão geral das notas') +
-      // Federal abre no Dashboard; a barra de segundo nível leva aos Dados (/indicadores).
+      a('/visao-geral', 'Visão geral') +
+      // Federal abre no Dashboard; a barra de segundo nível leva às outras telas do federal.
       '<a href="/notas"' +
-      (aqui === '/notas' || aqui === '/indicadores' ? ' aria-current="page"' : '') +
+      (FEDERAL.includes(aqui) ? ' aria-current="page"' : '') +
       '>Federal</a>' +
-      a('/ciclo', 'Quem fecha o ciclo (C2 e C3)') +
-      a('/apresentacao', 'Apresentação para reuniões') +
       a('/estadual', 'Estadual') +
       a('/municipal', 'Municipal') +
-      a('/producao', 'Produção e notas') +
       '</div></details>';
     const nav = document.createElement('nav');
     nav.className = 'menu-aps';
@@ -254,15 +252,17 @@
     const tm = topo.querySelector('.tema-aps');
     if (tm) topo.insertBefore(tm, alvo || null);
     // Barra de segundo nível logo abaixo do cabeçalho. O Dashboard (/notas) tem a mesma barra no próprio cabeçalho.
-    const SUB = {
-      '/indicadores': [
-        'Cofinanciamento federal',
-        [
-          ['/notas', 'Dashboard', 'sub-dashboard'],
-          ['/indicadores', 'Dados', 'sub-dados'],
-        ],
+    const TELAS_FEDERAL = [
+      'Cofinanciamento federal',
+      [
+        ['/notas', 'Dashboard', 'sub-dashboard'],
+        ['/indicadores', 'Dados', 'sub-dados'],
+        ['/ciclo', 'Quem fecha o ciclo (C2 e C3)', 'sub-ciclo'],
+        ['/producao', 'Produção e notas', 'sub-producao'],
+        ['/apresentacao', 'Apresentação para reuniões', 'sub-apresentacao'],
       ],
-    };
+    ];
+    const SUB = { '/indicadores': TELAS_FEDERAL, '/ciclo': TELAS_FEDERAL, '/producao': TELAS_FEDERAL, '/apresentacao': TELAS_FEDERAL };
     const sub = SUB[aqui],
       cab = topo.closest('header');
     if (sub && cab && !document.querySelector('.sub-aps')) {
