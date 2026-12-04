@@ -1688,19 +1688,9 @@
           let corpo = '';
           for (const cod of cods) {
             const cat = (window.CATALOGO || {})[cod] || { nome: cod, tipo: '' };
-            // Indicadores de situação (retrato do mês) não somam entre meses: usa o mês mais recente do período.
+            // Federais: média dos resultados mensais (agregar). Municipais de retrato do mês: usa o mês mais recente do período.
             const usar = varios && NAO_SOMA_MESES.has(cod) ? [comps[comps.length - 1]] : comps;
-            let ls = [];
-            usar.forEach((c) =>
-              ls.push(
-                ...(dados[c] || []).filter(
-                  (l) => l.codigo === cod || (cod === 'C7' && /^C7-/.test(l.codigo)) || (cod === 'CVAT' && /^CVAT-/.test(l.codigo)),
-                ),
-              ),
-            );
-            ls = ls.filter((l) => l.recorte !== 'desfecho' || cod === 'C2' || cod === 'C3');
-            if (un) ls = ls.filter((l) => l.unidade === un);
-            ls = ls.filter(doEq);
+            let ls = linhasDe(cod, usar, un).filter(doEq);
             if (!ls.length) continue;
             const pega = (m, r) => m.get(cod + '|' + r);
             const tot = pega(
@@ -1749,6 +1739,7 @@
               fmt(resultado(tot, cat.tipo), cat.tipo) +
               '</b>' +
               pcAgg(cod, resultado(tot, cat.tipo), ls, cat.tipo) +
+              obsResultado(tot, cat.tipo) +
               '</td></tr>';
             if (ab) {
               const m = agregar(ls, (l) => l.unidade + ' · ' + l.equipe);
@@ -1766,6 +1757,7 @@
                     '</td><td class="n">' +
                     fmt(resultado(g, cat.tipo), cat.tipo) +
                     pc(cod, resultado(g, cat.tipo)) +
+                    obsResultado(g, cat.tipo) +
                     '</td></tr>';
                 });
             }
@@ -1787,7 +1779,7 @@
               mesNome(comps[0]) +
               ' a ' +
               mesNome(comps[comps.length - 1]) +
-              '. Indicadores de retrato (cadastro, cuidado continuado) mostram o mês mais recente; os de produção somam os meses.'
+              '. Indicadores federais: média dos resultados mensais, como na NT nº 8/2026-DEAPS/SAPS/MS (C2 e C3 só nos meses com desfecho). Indicadores municipais de retrato mostram o mês mais recente; os de produção somam os meses.'
             : 'Mês: ' + mesNome(comps[0]) + '.'
           : 'Nenhum indicador coletado neste período (veja a aba Detalhe e equipes).';
       }

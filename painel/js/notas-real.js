@@ -61,16 +61,29 @@ function montarREAL(porComp, ultimaColeta) {
     (loc.u === EMULTI
       ? nomesEmulti.has(l.e) && (!loc.e || l.e === loc.e)
       : l.u === loc.u && !nomesEmulti.has(l.e) && (!loc.e || l.e === loc.e));
-  const escolhe = (cod, ls, ms) => {
+  // acomp: C2/C3 pelo recorte de situação (acompanhamento; não é o resultado do Ministério).
+  const escolhe = (cod, ls, ms, acomp) => {
     let rs = [];
     codigos(cod).forEach((c) =>
       (porCod[c] || []).forEach((l) => {
         if (ms.indexOf(l.a) >= 0 && ls.some((loc) => doLocal(l, loc))) rs.push(l);
       }),
     );
-    // C2 e C3 contam pelo desfecho quando a coleta trouxe esse recorte; as demais, pela situação do mês.
-    const desf = rs.filter((l) => l.rec === 'desfecho');
-    return (cod === 'C2' || cod === 'C3') && desf.length ? desf : rs.filter((l) => l.rec !== 'desfecho');
+    // C2 e C3 contam só pelo desfecho (crianças que completaram 2 anos; gestações no 42º dia de puerpério): mês sem
+    // desfecho fica fora da média (NT nº 8/2026-DEAPS/SAPS/MS, item 4.1). As demais, pela situação do mês.
+    if ((cod === 'C2' || cod === 'C3') && !acomp) return rs.filter((l) => l.rec === 'desfecho');
+    return rs.filter((l) => l.rec !== 'desfecho');
+  };
+  // Meses usados na conta. C2/C3 sem nenhum mês com desfecho no período: acompanhamento pela situação, sinalizado.
+  const mesesDaConta = (n, ls, ms) => {
+    let com = ms.filter((a) => escolhe(n.cod, ls, [a]).length),
+      acomp = false;
+    if (!com.length && (n.cod === 'C2' || n.cod === 'C3')) {
+      com = ms.filter((a) => escolhe(n.cod, ls, [a], true).length);
+      acomp = com.length > 0;
+    }
+    if (!com.length) com = meses.filter((a) => escolhe(n.cod, ls, [a]).length);
+    return { com, acomp, pega: (as) => escolhe(n.cod, ls, as, acomp) };
   };
   const calcula = (cod, rs) => {
     if (!rs.length) return null;
@@ -103,14 +116,13 @@ function montarREAL(porComp, ultimaColeta) {
     tem: (n, loc) => codigos(n.cod).some((c) => (porCod[c] || []).some((l) => doLocal(l, loc))),
     // Valor da nota num conjunto de locais e meses, pela regra de apuração da própria nota.
     valor(n, ls, ms) {
-      let com = ms.filter((a) => escolhe(n.cod, ls, [a]).length);
-      if (!com.length) com = meses.filter((a) => escolhe(n.cod, ls, [a]).length);
+      const { com, pega } = mesesDaConta(n, ls, ms);
       if (!com.length) return n.min;
       let v;
-      if (n.apura === 'foto') v = calcula(n.cod, escolhe(n.cod, ls, [com[com.length - 1]]));
-      else if (n.apura === 'razao') v = calcula(n.cod, escolhe(n.cod, ls, com));
+      if (n.apura === 'foto') v = calcula(n.cod, pega([com[com.length - 1]]));
+      else if (n.apura === 'razao') v = calcula(n.cod, pega(com));
       else {
-        const vs = com.map((a) => calcula(n.cod, escolhe(n.cod, ls, [a]))).filter((x) => x != null);
+        const vs = com.map((a) => calcula(n.cod, pega([a]))).filter((x) => x != null);
         v = vs.length ? vs.reduce((t, x) => t + x, 0) / vs.length : null;
       }
       if (v == null || isNaN(v)) return n.min;
@@ -119,8 +131,7 @@ function montarREAL(porComp, ultimaColeta) {
     },
     // Texto da conta feita, com os totais do recorte (para o balão de informação).
     calculo(n, ls, ms) {
-      let com = ms.filter((a) => escolhe(n.cod, ls, [a]).length);
-      if (!com.length) com = meses.filter((a) => escolhe(n.cod, ls, [a]).length);
+      const { com, acomp, pega } = mesesDaConta(n, ls, ms);
       const cat0 = (window.CATALOGO || {})[n.cod] || {};
       if (!com.length) return cat0.numerador ? ' Numerador: ' + cat0.numerador + '. Denominador: ' + cat0.denominador + '.' : '';
       const nf = (v, c) => v.toLocaleString('pt-BR', { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 });
@@ -152,19 +163,28 @@ function montarREAL(porComp, ultimaColeta) {
         String(Math.floor(a / 12)).slice(2);
       let t;
       if (com.length === 1 || n.apura === 'foto')
-        t = conta(escolhe(n.cod, ls, [com[com.length - 1]])) + (com.length > 1 ? ' (foto de ' + mesTxt(com[com.length - 1]) + ')' : '');
-      else if (n.apura === 'razao') t = conta(escolhe(n.cod, ls, com)) + ' (soma de ' + com.length + ' meses)';
+        t = conta(pega([com[com.length - 1]])) + (com.length > 1 ? ' (foto de ' + mesTxt(com[com.length - 1]) + ')' : '');
+      else if (n.apura === 'razao') t = conta(pega(com)) + ' (soma de ' + com.length + ' meses)';
       else
         t =
           'média de ' +
           com.length +
           ' meses: ' +
-          com.map((a) => mesTxt(a) + ' ' + nf(calcula(n.cod, escolhe(n.cod, ls, [a])) || 0, n.fmt)).join('; ') +
+          com.map((a) => mesTxt(a) + ' ' + nf(calcula(n.cod, pega([a])) || 0, n.fmt)).join('; ') +
           ' = ' +
           nf(R.valor(n, ls, ms), n.fmt);
       const cat = (window.CATALOGO || {})[n.cod] || {};
       const def = cat.numerador ? ' Numerador: ' + cat.numerador + '. Denominador: ' + cat.denominador + '.' : '';
-      return def + ' Conta deste recorte: ' + t + '.';
+      const aviso = acomp
+        ? ' ATENÇÃO: no período não há ' +
+          (n.cod === 'C2' ? 'criança que completou 2 anos' : 'gestação que chegou ao 42º dia de puerpério') +
+          '; pela NT nº 8/2026-DEAPS/SAPS/MS o indicador fica sem resultado. O valor mostrado é só acompanhamento, pela situação das pessoas ativas.'
+        : n.cod === 'C2' || n.cod === 'C3'
+          ? ' Só entram os meses com ' +
+            (n.cod === 'C2' ? 'criança que completou 2 anos' : 'gestação que chegou ao 42º dia de puerpério') +
+            ' (NT nº 8/2026-DEAPS/SAPS/MS).'
+          : '';
+      return def + ' Conta deste recorte: ' + t + '.' + aviso;
     },
     pessoas(n, u, e) {
       const rs = escolhe(n.cod, [{ u, e }], [R.atual]);

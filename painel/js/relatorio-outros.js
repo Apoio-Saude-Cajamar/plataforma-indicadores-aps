@@ -115,7 +115,7 @@ function secAbsenteismo(comp, un) {
         '</tbody></table>';
     const eqs = agregar(ls, (l) => l.unidade + ' · ' + l.equipe);
     h +=
-      '<h3>Por equipe</h3><table class="csv"><thead><tr><th>Equipe</th><th class="n">Faltas</th><th class="n">Agendamentos</th><th class="n">Absenteísmo</th></tr></thead><tbody>' +
+      '<h3>Por equipe</h3><table class="csv"><thead><tr><th>Equipe</th><th class="n">Faltas</th><th class="n">Agendamentos</th><th class="n">Absenteísmo</th><th>Absenteísmo (meta)</th></tr></thead><tbody>' +
       [...eqs.values()]
         .filter((g) => g.codigo === 'Q14.2.1')
         .sort((a, b) => a.rot.localeCompare(b.rot))
@@ -130,7 +130,9 @@ function secAbsenteismo(comp, un) {
             num(g.den, 0) +
             '</td><td class="n"><b>' +
             pct(r) +
-            '</b></td></tr>'
+            '</b></td><td>' +
+            barra(r, 40, Q14, r == null ? '#8A979F' : r <= Q14 ? '#2F9E6E' : '#D64545') +
+            '</td></tr>'
           );
         })
         .join('') +
@@ -170,30 +172,27 @@ function secAbsenteismo(comp, un) {
       '</tbody></table>';
   }
   // filas por equipe (sem nomes de profissionais)
-  if (!ehGestor()) h += '<h3>Filas e faltas por equipe</h3><p class="vazio">Esta parte é restrita a administradores e gestores.</p>';
+  if (!ehGestor()) h += '<h3>Espera por equipe</h3><p class="vazio">Esta parte é restrita a administradores e gestores.</p>';
   else if (!FILAS || !FILAS.profissionais || !FILAS.profissionais.length)
-    h += '<h3>Filas e faltas por equipe</h3><p class="vazio">Sem dados de filas e faltas para esta competência.</p>';
+    h += '<h3>Espera por equipe</h3><p class="vazio">Sem dados de filas para esta competência.</p>';
   else {
     const gq = {};
     for (const p of FILAS.profissionais) {
       if (un && p.unidade !== un) continue;
       const k = p.unidade + '|' + (p.equipe || 'Sem equipe');
-      (gq[k] = gq[k] || { un: p.unidade, eq: p.equipe || 'Sem equipe', f: 0, a: 0, d: [], prof: 0, semAg: 0 }).prof++;
+      (gq[k] = gq[k] || { un: p.unidade, eq: p.equipe || 'Sem equipe', d: [], prof: 0, semAg: 0 }).prof++;
       const o = gq[k];
-      o.f += p.faltas || 0;
-      o.a += p.atendimentos || 0;
       if (p.agendaLidaEm) o.d.push(p.semVaga ? 91 : p.diasVaga);
       else o.semAg++;
     }
     const c1 = agregar(linhasDe('C1', [comp], un), (l) => l.unidade + '|' + (l.equipe || 'Sem equipe'));
     h +=
-      '<h3>Filas e faltas por equipe (médicos, enfermeiros e cirurgiões-dentistas)</h3><p>Faltas e espera por equipe, ao lado da C1 (parcela de consultas de demanda programada). Espera = mediana de dias até a próxima vaga dos profissionais com agenda lida. Não há nomes de profissionais neste documento.</p>' +
-      '<table class="csv"><thead><tr><th>Equipe</th><th class="n">Prof.</th><th class="n">Faltas</th><th class="n">Absenteísmo</th><th>Faltas (risco: meta)</th><th class="n">Espera (mediana)</th><th>Espera (dias)</th><th class="n">C1 programada</th></tr></thead><tbody>' +
+      '<h3>Espera por equipe (médicos, enfermeiros e cirurgiões-dentistas)</h3><p>Espera até a próxima vaga, ao lado da C1 (parcela de consultas de demanda programada). Espera = mediana de dias até a próxima vaga dos profissionais com agenda lida. As faltas de cada equipe estão na tabela "Por equipe", acima. Não há nomes de profissionais neste documento.</p>' +
+      '<table class="csv"><thead><tr><th>Equipe</th><th class="n">Prof.</th><th class="n">Espera (mediana)</th><th>Espera (dias)</th><th class="n">C1 programada</th></tr></thead><tbody>' +
       Object.values(gq)
         .sort((a, b) => (a.un + a.eq).localeCompare(b.un + b.eq, 'pt'))
         .map((o) => {
-          const r = o.f + o.a ? (o.f / (o.f + o.a)) * 100 : null,
-            m = med(o.d),
+          const m = med(o.d),
             g = c1.get('C1|' + o.un + '|' + o.eq);
           return (
             '<tr><td>' +
@@ -202,14 +201,6 @@ function secAbsenteismo(comp, un) {
             esc(o.un) +
             '</small></td><td class="n">' +
             o.prof +
-            '</td><td class="n">' +
-            num(o.f, 0) +
-            ' de ' +
-            num(o.f + o.a, 0) +
-            '</td><td class="n"><b>' +
-            pct(r) +
-            '</b></td><td>' +
-            barra(r, 40, Q14, r == null ? '#8A979F' : r <= Q14 ? '#2F9E6E' : '#D64545') +
             '</td><td class="n">' +
             (m == null ? 'agenda não lida' : m > 90 ? '90+ dias' : m + ' d') +
             '</td><td>' +
@@ -226,7 +217,8 @@ function secAbsenteismo(comp, un) {
 }
 
 // ---------- visão geral ----------
-function secGeral(comp, un) {
+// soResumo: só os cartões (no relatório completo, os indicadores vêm detalhados na seção federal).
+function secGeral(comp, un, soResumo) {
   const todas = (dados[comp] || []).filter((l) => !un || l.unidade === un);
   const uns = new Set(todas.map((l) => l.unidade).filter((u) => u && u !== 'Município')),
     eqs = new Set(todas.filter((l) => l.equipe && l.equipe !== 'Município').map((l) => l.unidade + '|' + l.equipe));
@@ -280,6 +272,7 @@ function secGeral(comp, un) {
       '</small></div>';
   }
   h += '</div>';
+  if (soResumo) return h;
   const t = tabelaCods(
     ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'CVAT', 'B1', 'B3', 'B4', 'B5', 'B6', 'M1', 'M2', 'CR1', 'CR2', 'CR3', 'CR4'],
     comp,

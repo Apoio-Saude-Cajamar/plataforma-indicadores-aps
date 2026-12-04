@@ -193,8 +193,12 @@ async function vivoFederal(env) {
   if (!comp) return null;
   const ind = JSON.parse(await dadosVigentes(env, comp, 'indicadores')).indicadores || [];
   const agg = new Map();
+  // C2 e C3 contam só pelo desfecho (crianças que completaram 2 anos; gestações no 42º dia de puerpério), como na
+  // NT nº 8/2026-DEAPS/SAPS/MS: equipe sem desfecho no mês fica sem resultado. Os demais indicadores, pela situação.
   for (const l of ind) {
-    if (!l.codigo || (l.recorte === 'desfecho' && l.codigo !== 'C2' && l.codigo !== 'C3')) continue;
+    if (!l.codigo) continue;
+    const doisRecortes = l.codigo === 'C2' || l.codigo === 'C3';
+    if (doisRecortes ? l.recorte !== 'desfecho' : l.recorte === 'desfecho') continue;
     const k = [l.codigo, l.unidade || '', l.equipe || ''].join('|');
     const g = agg.get(k) || { c: l.codigo, u: l.unidade || '', e: l.equipe || '', n: 0, d: 0, p: 0 };
     g.n += l.numerador || 0;

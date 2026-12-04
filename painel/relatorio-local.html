@@ -1948,34 +1948,9 @@ const GRUPOS = [
     ['Q14.2.1', 'Q12.2', 'S20', 'S3', 'S4', 'VINC6A12', 'TERR-ATU', 'TERR-COMP', 'TERR-VIS', 'TERR-FA'],
   ],
 ];
-const NAO_SOMA_MESES = new Set([
-  'C7',
-  'CVAT',
-  'M1',
-  'Q12.2',
-  'VINC6A12',
-  'TERR-ATU',
-  'TERR-COMP',
-  'TERR-VIS',
-  'TERR-FA',
-  'CVAT-CAD',
-  'CVAT-ACO',
-  'C7-A',
-  'C7-B',
-  'C7-C',
-  'C7-D',
-  'C2',
-  'C3',
-  'C4',
-  'C5',
-  'C6',
-  'S20',
-  'S3',
-  'S4',
-  'CR2',
-  'CR3',
-  'CR4',
-]);
+// Indicadores municipais de retrato do mês (situação): com vários meses, vale o mês mais recente. Os indicadores federais
+// não entram aqui: com vários meses, agregar() faz a média dos resultados mensais (NT nº 8/2026-DEAPS/SAPS/MS).
+const NAO_SOMA_MESES = new Set(['Q12.2', 'VINC6A12', 'TERR-ATU', 'TERR-COMP', 'TERR-VIS', 'TERR-FA', 'S20', 'S3', 'S4']);
 // Subitens como C7-B têm nomes que já começam por "C7 · B:"; tira o prefixo repetido (o código aparece à esquerda).
 const nomeSem = (cod, n) => {
   const b = cod.split('-')[0];
@@ -1994,25 +1969,93 @@ const mesNome = (c) => {
   const [a, m] = c.split('-');
   return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][m - 1] + '/' + a;
 };
+// Resultado de um grupo. Vários meses (indicadores federais): média dos resultados mensais (NT nº 8/2026-DEAPS/SAPS/MS,
+// item 4.1). C2 e C3 sem desfecho no mês: sem resultado (o mês fica fora da média, como no Quadro 1 da NT).
 function resultado(g, tipo) {
+  if (g.porMes) return mediaMeses(g.porMes.map((x) => resultado(x, tipo)));
+  if (g.semDesfecho) return null;
   if (g.direto !== undefined) return g.direto;
   if (tipo === 'pontos') return g.den ? g.pts / g.den : null;
   if (tipo === 'percentual') return g.den ? (100 * g.num) / g.den : null;
   if (tipo === 'razao') return g.den ? g.num / g.den : null;
   return g.val;
 }
-// Soma as linhas de um conjunto de meses num nível (município, unidade ou equipe).
+const mediaMeses = (vs) => {
+  const v = vs.filter((x) => x != null && !isNaN(x));
+  return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null;
+};
+// Valor de acompanhamento da C2/C3 pelo recorte de situação (quem está ativo no mês). Não é o resultado do Ministério.
+function acompanhamento(g, tipo) {
+  if (g.porMes) return mediaMeses(g.porMes.map((x) => acompanhamento(x, tipo)));
+  return g.acomp ? resultado(g.acomp, tipo) : null;
+}
+// Meses com resultado (os que entram na média).
+const mesesValidos = (g, tipo) => (g.porMes ? g.porMes.filter((x) => resultado(x, tipo) != null).length : resultado(g, tipo) == null ? 0 : 1);
+const SEM_DESFECHO = { C2: 'criança que completou 2 anos', C3: 'gestação que chegou ao 42º dia de puerpério' };
+// Observação curta ao lado do resultado: mês sem desfecho (C2/C3) ou média de vários meses.
+function obsResultado(g, tipo) {
+  if (!g) return '';
+  const cod = g.codigo,
+    v = resultado(g, tipo),
+    ac = acompanhamento(g, tipo),
+    n = g.porMes ? g.porMes.length : 1,
+    nv = mesesValidos(g, tipo);
+  let t = '';
+  if (v == null && SEM_DESFECHO[cod]) t = (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
+  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com desfecho' : '');
+  if (ac != null && SEM_DESFECHO[cod]) t += (t ? ' · ' : '') + 'acompanhamento (situação): ' + fmt(ac, tipo);
+  return t ? '<small class="obs-ap" style="display:block;font-weight:400">' + esc(t) + '</small>' : '';
+}
+// C2 e C3 chegam em dois recortes que nunca se somam. O resultado usa só o desfecho (C2: crianças que completaram 2 anos;
+// C3: gestações que chegaram ao 42º dia de puerpério); a situação fica como acompanhamento.
+const DOIS_RECORTES = new Set(['C2', 'C3']);
+// Indicadores do cofinanciamento federal: entre meses, média dos resultados mensais; os demais somam os meses.
+const MEDIA_MESES = (cod) => NOTAS.includes(cod) || /^(C7|CVAT)-/.test(cod);
+// Soma as linhas num nível (município, unidade ou equipe). Linhas de vários meses (marcadas por linhasDe com _comp):
+// cada mês é apurado à parte e o resultado é a média dos meses.
 function agregar(linhas, chave) {
+  const porComp = new Map();
+  for (const l of linhas) {
+    const c = l._comp || '';
+    if (!porComp.has(c)) porComp.set(c, []);
+    porComp.get(c).push(l);
+  }
+  if (porComp.size <= 1) return agregarMes(linhas, chave);
+  const out = new Map();
+  for (const ls of porComp.values())
+    for (const [k, g] of agregarMes(ls, chave)) {
+      const media = MEDIA_MESES(g.codigo);
+      const t = out.get(k) || { codigo: g.codigo, rot: g.rot, num: 0, den: 0, pts: 0, val: 0, ...(media ? { porMes: [] } : {}) };
+      if (media) t.porMes.push(g);
+      if (!g.semDesfecho) {
+        t.num += g.num || 0;
+        t.den += g.den || 0;
+        t.pts += g.pts || 0;
+        t.val += g.val || 0;
+      }
+      out.set(k, t);
+    }
+  // Compostos (C7, CVAT): sem numerador e denominador próprios; o resultado é a média dos meses.
+  for (const t of out.values()) if (t.porMes && t.porMes.some((x) => x.direto !== undefined)) t.direto = mediaMeses(t.porMes.map((x) => x.direto));
+  return out;
+}
+function agregarMes(linhas, chave) {
   const m = new Map();
   for (const l of linhas) {
     const k = l.codigo + '|' + chave(l);
     const g = m.get(k) || { codigo: l.codigo, rot: chave(l), num: 0, den: 0, pts: 0, val: 0 };
-    g.num += l.numerador || 0;
-    g.den += l.denominador || 0;
-    g.pts += l.somaPontos || 0;
-    g.val += l.valor || 0;
+    let alvo = g;
+    if (DOIS_RECORTES.has(l.codigo)) {
+      if (l.recorte === 'desfecho') g.temDesfecho = true;
+      else alvo = g.acomp = g.acomp || { codigo: l.codigo, num: 0, den: 0, pts: 0, val: 0 };
+    }
+    alvo.num += l.numerador || 0;
+    alvo.den += l.denominador || 0;
+    alvo.pts += l.somaPontos || 0;
+    alvo.val += l.valor || 0;
     m.set(k, g);
   }
+  for (const g of m.values()) if (DOIS_RECORTES.has(g.codigo) && !g.temDesfecho) g.semDesfecho = true;
   // C7: nota a partir dos itens A a D (pesos 20, 30, 30, 20). CVAT: escores do cadastro e do acompanhamento.
   const rots = new Set([...m.values()].map((g) => g.rot));
   for (const r of rots) {
@@ -2213,11 +2256,12 @@ let FILTRO_EQ = '';
 const doEq = (l) => !FILTRO_EQ || l.unidade + '|' + l.equipe === FILTRO_EQ;
 function linhasDe(cod, comps, un) {
   let ls = [];
+  // Cada linha leva a competência (_comp): com vários meses, agregar() apura mês a mês.
   comps.forEach((c) =>
     ls.push(
-      ...(dados[c] || []).filter(
-        (l) => l.codigo === cod || (cod === 'C7' && /^C7-/.test(l.codigo)) || (cod === 'CVAT' && /^CVAT-/.test(l.codigo)),
-      ),
+      ...(dados[c] || [])
+        .filter((l) => l.codigo === cod || (cod === 'C7' && /^C7-/.test(l.codigo)) || (cod === 'CVAT' && /^CVAT-/.test(l.codigo)))
+        .map((l) => (comps.length > 1 ? Object.assign({ _comp: c }, l) : l)),
     ),
   );
   ls = ls.filter((l) => l.recorte !== 'desfecho' || cod === 'C2' || cod === 'C3');
@@ -2379,6 +2423,16 @@ const kpillDist = (d) =>
         .map((k) => '<span class="cc k-' + k + '">' + d.c[k] + ' ' + NOMEC[k] + '</span>')
         .join(' ')
     : '';
+// Barra horizontal (classes .bar do relatorio.css): valor v numa escala de 0 a max, com traço na meta.
+const barra = (v, max, meta, cor) => {
+  const p = (x) => Math.max(0, Math.min(100, (x / max) * 100)).toFixed(1) + '%';
+  return (
+    '<div class="bar">' +
+    (v == null || isNaN(v) ? '' : '<span style="width:' + p(v) + ';background:' + cor + '"></span>') +
+    (meta == null ? '' : '<em style="left:' + p(meta) + '"></em>') +
+    '</div>'
+  );
+};
 const kpill = (k) => (k ? '<span class="cc k-' + k + '">' + NOMEC[k] + '</span>' : '');
 const ehGestor = () => USUARIO && (USUARIO.perfil === 'admin' || USUARIO.perfil === 'gestor');
 const med = (a) => {
@@ -2428,7 +2482,7 @@ function tabelaCods(cods, comp, un, comEquipes) {
             .join(' · ')
         : '';
     }
-    const direto = mun.direto !== undefined;
+    const direto = mun.direto !== undefined || mun.semDesfecho;
     const nu = direto ? '—' : cat.tipo === 'pontos' ? num(mun.pts, 0) : num(mun.num, 0),
       de = direto ? '—' : num(mun.den, 0);
     const aprox = cat.precisao === 'aproximado' ? ' ≈' : cat.precisao === 'piso' ? ' (piso)' : '';
@@ -2448,6 +2502,7 @@ function tabelaCods(cods, comp, un, comEquipes) {
       fmt(vm, cat.tipo) +
       '</b>' +
       aprox +
+      obsResultado(mun, cat.tipo) +
       '</td><td>' +
       (porEquipe ? (comEquipes ? '<small>por equipe →</small>' : kpillDist(dEq)) : kpill(km) + (km && FAIXAX[cod] ? ' *' : '')) +
       '</td>' +
@@ -2530,9 +2585,10 @@ function secFederal(comp, un) {
   }
   return h;
 }
-function secMunicipal(comp, un) {
+// semQ14: no relatório completo, o absenteísmo (Q14.2.1) fica só na seção própria.
+function secMunicipal(comp, un, semQ14) {
   const g = GRUPOS[GRUPOS.length - 1];
-  const t = tabelaCods(g[1], comp, un, false);
+  const t = tabelaCods(semQ14 ? g[1].filter((c) => c !== 'Q14.2.1') : g[1], comp, un, false);
   return (
     '<h2>Acompanhamento municipal</h2><p>Indicadores acompanhados pelo município, fora do cofinanciamento federal.</p>' +
     (t || '<p class="vazio">Sem dados coletados nesta competência.</p>')
@@ -2659,7 +2715,19 @@ function secRegua(comp, un) {
         .filter((v) => v != null);
       const dEq = distEquipes(cod, ls, cat.tipo);
       const reg = reguaHtml(cod, vm, { vals: eqs });
-      if (!reg) continue;
+      if (!reg) {
+        // C2/C3 sem desfecho no mês: não há régua, mas o indicador não some da página.
+        if (vm == null && SEM_DESFECHO[cod])
+          sub +=
+            '<div class="reg"><div class="nm"><b>' +
+            esc(cod) +
+            '</b> · ' +
+            esc(nomeSem(cod, cat.nome)) +
+            '<div class="vl"><b>–</b>' +
+            obsResultado(mun, cat.tipo) +
+            '</div></div><div></div></div>';
+        continue;
+      }
       n++;
       const faixa =
         eqs.length > 1
@@ -2814,7 +2882,7 @@ function corpoEscopo(comp, E, csvl) {
         k = dEq.n > 1 ? null : conceito(cod, v);
       const gm = E.ref ? agregar(todas, () => 'M').get(cod + '|M') : null,
         vm = gm ? resultado(gm, cat.tipo) : null;
-      const direto = g.direto !== undefined,
+      const direto = g.direto !== undefined || g.semDesfecho,
         nu = direto ? '—' : num(cat.tipo === 'pontos' ? g.pts : g.num, 0),
         de = direto ? '—' : num(g.den, 0);
       csvl.push(
@@ -2878,7 +2946,9 @@ function corpoEscopo(comp, E, csvl) {
           de +
           '</td><td class="n"><b>' +
           fmt(v, cat.tipo) +
-          '</b></td>' +
+          '</b>' +
+          obsResultado(g, cat.tipo) +
+          '</td>' +
           (E.ref ? '<td class="n">' + fmt(vm, cat.tipo) + '</td>' : '') +
           '</tr>';
     }
@@ -2930,6 +3000,22 @@ function secEscopos(comp, lista, intro) {
 }
 const INTRO_ESC =
   'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, cada conceito tem textura própria). O marcador escuro é o resultado desta página e o contorno é o município, para comparar.';
+// Unidade com uma só equipe: quando o dossiê da equipe sai igual ao da unidade, a página da equipe não se repete e o
+// nome dela passa para o cabeçalho da unidade.
+function semRepetidas(comp, lista) {
+  const corpo = (E) => corpoEscopo(comp, E, []);
+  const fora = new Set();
+  const out = lista.map((E) => {
+    if (E.nivel !== 'Unidade') return E;
+    const u = [...E.uns][0],
+      eqs = lista.filter((x) => x.nivel === 'Equipe' && x.uns.has(u));
+    if (eqs.length !== 1 || corpo(eqs[0]) !== corpo(E)) return E;
+    fora.add(eqs[0]);
+    const tipo = eqs[0].sub.slice(u.length + 3);
+    return { ...E, sub: 'Equipe única: ' + eqs[0].nome + (tipo ? ' · ' + tipo : '') };
+  });
+  return out.filter((E) => !fora.has(E));
+}
 // Lista de dossiês de um lote. modo: todos | unidades | equipes. sel: valores marcados.
 function listaLote(comp, modo, sel, comMun) {
   const L = [];
@@ -2943,7 +3029,7 @@ function listaLote(comp, modo, sel, comMun) {
   }
   if (modo === 'unidades') for (const u of unidadesDe(comp)) if (sel.includes(u)) L.push(escUnidade(comp, u));
   if (modo === 'equipes') for (const t of eqs) if (sel.includes(t.u + '|' + t.e)) L.push(escEquipe(t));
-  return L;
+  return semRepetidas(comp, L);
 }
 // Seletor de caixas de marcar (unidades ou equipes agrupadas por unidade).
 function painelSel(el, itens, marcados, aoMudar) {
@@ -3100,7 +3186,7 @@ function secAbsenteismo(comp, un) {
         '</tbody></table>';
     const eqs = agregar(ls, (l) => l.unidade + ' · ' + l.equipe);
     h +=
-      '<h3>Por equipe</h3><table class="csv"><thead><tr><th>Equipe</th><th class="n">Faltas</th><th class="n">Agendamentos</th><th class="n">Absenteísmo</th></tr></thead><tbody>' +
+      '<h3>Por equipe</h3><table class="csv"><thead><tr><th>Equipe</th><th class="n">Faltas</th><th class="n">Agendamentos</th><th class="n">Absenteísmo</th><th>Absenteísmo (meta)</th></tr></thead><tbody>' +
       [...eqs.values()]
         .filter((g) => g.codigo === 'Q14.2.1')
         .sort((a, b) => a.rot.localeCompare(b.rot))
@@ -3115,7 +3201,9 @@ function secAbsenteismo(comp, un) {
             num(g.den, 0) +
             '</td><td class="n"><b>' +
             pct(r) +
-            '</b></td></tr>'
+            '</b></td><td>' +
+            barra(r, 40, Q14, r == null ? '#8A979F' : r <= Q14 ? '#2F9E6E' : '#D64545') +
+            '</td></tr>'
           );
         })
         .join('') +
@@ -3155,30 +3243,27 @@ function secAbsenteismo(comp, un) {
       '</tbody></table>';
   }
   // filas por equipe (sem nomes de profissionais)
-  if (!ehGestor()) h += '<h3>Filas e faltas por equipe</h3><p class="vazio">Esta parte é restrita a administradores e gestores.</p>';
+  if (!ehGestor()) h += '<h3>Espera por equipe</h3><p class="vazio">Esta parte é restrita a administradores e gestores.</p>';
   else if (!FILAS || !FILAS.profissionais || !FILAS.profissionais.length)
-    h += '<h3>Filas e faltas por equipe</h3><p class="vazio">Sem dados de filas e faltas para esta competência.</p>';
+    h += '<h3>Espera por equipe</h3><p class="vazio">Sem dados de filas para esta competência.</p>';
   else {
     const gq = {};
     for (const p of FILAS.profissionais) {
       if (un && p.unidade !== un) continue;
       const k = p.unidade + '|' + (p.equipe || 'Sem equipe');
-      (gq[k] = gq[k] || { un: p.unidade, eq: p.equipe || 'Sem equipe', f: 0, a: 0, d: [], prof: 0, semAg: 0 }).prof++;
+      (gq[k] = gq[k] || { un: p.unidade, eq: p.equipe || 'Sem equipe', d: [], prof: 0, semAg: 0 }).prof++;
       const o = gq[k];
-      o.f += p.faltas || 0;
-      o.a += p.atendimentos || 0;
       if (p.agendaLidaEm) o.d.push(p.semVaga ? 91 : p.diasVaga);
       else o.semAg++;
     }
     const c1 = agregar(linhasDe('C1', [comp], un), (l) => l.unidade + '|' + (l.equipe || 'Sem equipe'));
     h +=
-      '<h3>Filas e faltas por equipe (médicos, enfermeiros e cirurgiões-dentistas)</h3><p>Faltas e espera por equipe, ao lado da C1 (parcela de consultas de demanda programada). Espera = mediana de dias até a próxima vaga dos profissionais com agenda lida. Não há nomes de profissionais neste documento.</p>' +
-      '<table class="csv"><thead><tr><th>Equipe</th><th class="n">Prof.</th><th class="n">Faltas</th><th class="n">Absenteísmo</th><th>Faltas (risco: meta)</th><th class="n">Espera (mediana)</th><th>Espera (dias)</th><th class="n">C1 programada</th></tr></thead><tbody>' +
+      '<h3>Espera por equipe (médicos, enfermeiros e cirurgiões-dentistas)</h3><p>Espera até a próxima vaga, ao lado da C1 (parcela de consultas de demanda programada). Espera = mediana de dias até a próxima vaga dos profissionais com agenda lida. As faltas de cada equipe estão na tabela "Por equipe", acima. Não há nomes de profissionais neste documento.</p>' +
+      '<table class="csv"><thead><tr><th>Equipe</th><th class="n">Prof.</th><th class="n">Espera (mediana)</th><th>Espera (dias)</th><th class="n">C1 programada</th></tr></thead><tbody>' +
       Object.values(gq)
         .sort((a, b) => (a.un + a.eq).localeCompare(b.un + b.eq, 'pt'))
         .map((o) => {
-          const r = o.f + o.a ? (o.f / (o.f + o.a)) * 100 : null,
-            m = med(o.d),
+          const m = med(o.d),
             g = c1.get('C1|' + o.un + '|' + o.eq);
           return (
             '<tr><td>' +
@@ -3187,14 +3272,6 @@ function secAbsenteismo(comp, un) {
             esc(o.un) +
             '</small></td><td class="n">' +
             o.prof +
-            '</td><td class="n">' +
-            num(o.f, 0) +
-            ' de ' +
-            num(o.f + o.a, 0) +
-            '</td><td class="n"><b>' +
-            pct(r) +
-            '</b></td><td>' +
-            barra(r, 40, Q14, r == null ? '#8A979F' : r <= Q14 ? '#2F9E6E' : '#D64545') +
             '</td><td class="n">' +
             (m == null ? 'agenda não lida' : m > 90 ? '90+ dias' : m + ' d') +
             '</td><td>' +
@@ -3211,7 +3288,8 @@ function secAbsenteismo(comp, un) {
 }
 
 // ---------- visão geral ----------
-function secGeral(comp, un) {
+// soResumo: só os cartões (no relatório completo, os indicadores vêm detalhados na seção federal).
+function secGeral(comp, un, soResumo) {
   const todas = (dados[comp] || []).filter((l) => !un || l.unidade === un);
   const uns = new Set(todas.map((l) => l.unidade).filter((u) => u && u !== 'Município')),
     eqs = new Set(todas.filter((l) => l.equipe && l.equipe !== 'Município').map((l) => l.unidade + '|' + l.equipe));
@@ -3265,6 +3343,7 @@ function secGeral(comp, un) {
       '</small></div>';
   }
   h += '</div>';
+  if (soResumo) return h;
   const t = tabelaCods(
     ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'CVAT', 'B1', 'B3', 'B4', 'B5', 'B6', 'M1', 'M2', 'CR1', 'CR2', 'CR3', 'CR4'],
     comp,
@@ -3406,7 +3485,7 @@ function desenhar() {
   let corpo = '',
     abr = un || 'Município e todas as unidades';
   if (tipo === 'geral') corpo = secGeral(comp, un);
-  if (tipo === 'federal' || tipo === 'completo') corpo += (tipo === 'completo' ? secGeral(comp, un) : '') + secFederal(comp, un);
+  if (tipo === 'federal' || tipo === 'completo') corpo += (tipo === 'completo' ? secGeral(comp, un, true) : '') + secFederal(comp, un);
   if (tipo === 'regua' || tipo === 'completo') corpo += secRegua(comp, un);
   if (tipo === 'unidades' || tipo === 'equipes' || tipo === 'agrupado') {
     const r = escoposDaTela(tipo, comp, un);
@@ -3418,7 +3497,7 @@ function desenhar() {
         '</p>';
   }
   if (tipo === 'estadual' || tipo === 'completo') corpo += secEstadual();
-  if (tipo === 'municipal' || tipo === 'completo') corpo += secMunicipal(comp, un);
+  if (tipo === 'municipal' || tipo === 'completo') corpo += secMunicipal(comp, un, tipo === 'completo');
   if (tipo === 'absenteismo' || tipo === 'completo') corpo += secAbsenteismo(comp, un);
   moldura(tipo, comp, tipo === 'estadual' ? 'Município' : abr, corpo);
 }

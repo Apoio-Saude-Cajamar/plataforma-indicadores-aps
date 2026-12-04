@@ -36,7 +36,7 @@ function tabelaCods(cods, comp, un, comEquipes) {
             .join(' · ')
         : '';
     }
-    const direto = mun.direto !== undefined;
+    const direto = mun.direto !== undefined || mun.semDesfecho;
     const nu = direto ? '—' : cat.tipo === 'pontos' ? num(mun.pts, 0) : num(mun.num, 0),
       de = direto ? '—' : num(mun.den, 0);
     const aprox = cat.precisao === 'aproximado' ? ' ≈' : cat.precisao === 'piso' ? ' (piso)' : '';
@@ -56,6 +56,7 @@ function tabelaCods(cods, comp, un, comEquipes) {
       fmt(vm, cat.tipo) +
       '</b>' +
       aprox +
+      obsResultado(mun, cat.tipo) +
       '</td><td>' +
       (porEquipe ? (comEquipes ? '<small>por equipe →</small>' : kpillDist(dEq)) : kpill(km) + (km && FAIXAX[cod] ? ' *' : '')) +
       '</td>' +
@@ -138,9 +139,10 @@ function secFederal(comp, un) {
   }
   return h;
 }
-function secMunicipal(comp, un) {
+// semQ14: no relatório completo, o absenteísmo (Q14.2.1) fica só na seção própria.
+function secMunicipal(comp, un, semQ14) {
   const g = GRUPOS[GRUPOS.length - 1];
-  const t = tabelaCods(g[1], comp, un, false);
+  const t = tabelaCods(semQ14 ? g[1].filter((c) => c !== 'Q14.2.1') : g[1], comp, un, false);
   return (
     '<h2>Acompanhamento municipal</h2><p>Indicadores acompanhados pelo município, fora do cofinanciamento federal.</p>' +
     (t || '<p class="vazio">Sem dados coletados nesta competência.</p>')

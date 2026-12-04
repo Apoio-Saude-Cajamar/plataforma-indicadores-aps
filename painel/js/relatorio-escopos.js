@@ -83,7 +83,7 @@ function corpoEscopo(comp, E, csvl) {
         k = dEq.n > 1 ? null : conceito(cod, v);
       const gm = E.ref ? agregar(todas, () => 'M').get(cod + '|M') : null,
         vm = gm ? resultado(gm, cat.tipo) : null;
-      const direto = g.direto !== undefined,
+      const direto = g.direto !== undefined || g.semDesfecho,
         nu = direto ? '—' : num(cat.tipo === 'pontos' ? g.pts : g.num, 0),
         de = direto ? '—' : num(g.den, 0);
       csvl.push(
@@ -147,7 +147,9 @@ function corpoEscopo(comp, E, csvl) {
           de +
           '</td><td class="n"><b>' +
           fmt(v, cat.tipo) +
-          '</b></td>' +
+          '</b>' +
+          obsResultado(g, cat.tipo) +
+          '</td>' +
           (E.ref ? '<td class="n">' + fmt(vm, cat.tipo) + '</td>' : '') +
           '</tr>';
     }
@@ -199,6 +201,22 @@ function secEscopos(comp, lista, intro) {
 }
 const INTRO_ESC =
   'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, cada conceito tem textura própria). O marcador escuro é o resultado desta página e o contorno é o município, para comparar.';
+// Unidade com uma só equipe: quando o dossiê da equipe sai igual ao da unidade, a página da equipe não se repete e o
+// nome dela passa para o cabeçalho da unidade.
+function semRepetidas(comp, lista) {
+  const corpo = (E) => corpoEscopo(comp, E, []);
+  const fora = new Set();
+  const out = lista.map((E) => {
+    if (E.nivel !== 'Unidade') return E;
+    const u = [...E.uns][0],
+      eqs = lista.filter((x) => x.nivel === 'Equipe' && x.uns.has(u));
+    if (eqs.length !== 1 || corpo(eqs[0]) !== corpo(E)) return E;
+    fora.add(eqs[0]);
+    const tipo = eqs[0].sub.slice(u.length + 3);
+    return { ...E, sub: 'Equipe única: ' + eqs[0].nome + (tipo ? ' · ' + tipo : '') };
+  });
+  return out.filter((E) => !fora.has(E));
+}
 // Lista de dossiês de um lote. modo: todos | unidades | equipes. sel: valores marcados.
 function listaLote(comp, modo, sel, comMun) {
   const L = [];
@@ -212,7 +230,7 @@ function listaLote(comp, modo, sel, comMun) {
   }
   if (modo === 'unidades') for (const u of unidadesDe(comp)) if (sel.includes(u)) L.push(escUnidade(comp, u));
   if (modo === 'equipes') for (const t of eqs) if (sel.includes(t.u + '|' + t.e)) L.push(escEquipe(t));
-  return L;
+  return semRepetidas(comp, L);
 }
 // Seletor de caixas de marcar (unidades ou equipes agrupadas por unidade).
 function painelSel(el, itens, marcados, aoMudar) {

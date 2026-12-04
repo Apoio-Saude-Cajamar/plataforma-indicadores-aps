@@ -127,7 +127,7 @@ function desenhar() {
   let corpo = '',
     abr = un || 'Município e todas as unidades';
   if (tipo === 'geral') corpo = secGeral(comp, un);
-  if (tipo === 'federal' || tipo === 'completo') corpo += (tipo === 'completo' ? secGeral(comp, un) : '') + secFederal(comp, un);
+  if (tipo === 'federal' || tipo === 'completo') corpo += (tipo === 'completo' ? secGeral(comp, un, true) : '') + secFederal(comp, un);
   if (tipo === 'regua' || tipo === 'completo') corpo += secRegua(comp, un);
   if (tipo === 'unidades' || tipo === 'equipes' || tipo === 'agrupado') {
     const r = escoposDaTela(tipo, comp, un);
@@ -139,7 +139,7 @@ function desenhar() {
         '</p>';
   }
   if (tipo === 'estadual' || tipo === 'completo') corpo += secEstadual();
-  if (tipo === 'municipal' || tipo === 'completo') corpo += secMunicipal(comp, un);
+  if (tipo === 'municipal' || tipo === 'completo') corpo += secMunicipal(comp, un, tipo === 'completo');
   if (tipo === 'absenteismo' || tipo === 'completo') corpo += secAbsenteismo(comp, un);
   moldura(tipo, comp, tipo === 'estadual' ? 'Município' : abr, corpo);
 }
