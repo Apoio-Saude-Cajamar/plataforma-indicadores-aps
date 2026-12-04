@@ -562,6 +562,29 @@
             (abs != null
               ? '<div class="card-r"><small>Absenteísmo de consultas</small><div class="v">' + fmtP(abs) + '</div><div class="d">' + (abs <= 19.59 ? 'Dentro' : 'Acima') + ' da referência de 19,59% em ' + nomeMes(ult) + '.</div><a href="/relatorio?tipo=absenteismo&competencia=' + ult + '">Absenteísmo e filas</a></div>'
               : '');
+          // Quem fecha o ciclo no mês corrente: a leitura do começo do mês aparece mesmo antes da coleta do mês.
+          const hj = new Date(),
+            mesC = hj.getFullYear() + '-' + String(hj.getMonth() + 1).padStart(2, '0');
+          const lc =
+            dados[mesC] ||
+            (await fetch('/api/v1/dados?partes=indicadores&competencia=' + mesC, { credentials: 'same-origin' }).then(async (x) =>
+              x.ok ? (await x.json()).indicadores || [] : [],
+            ));
+          const gr = lc.filter((l) => l.recorte === 'desfecho' && (l.codigo === 'C2' || l.codigo === 'C3'));
+          const sm = (cod, f) => gr.filter((l) => l.codigo === cod).reduce((t, l) => t + (l[f] || 0), 0);
+          const nt = (cod) => {
+            const n = sm(cod, 'denominador');
+            return n ? (sm(cod, 'somaPontos') / n).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '—';
+          };
+          cards.insertAdjacentHTML(
+            'beforeend',
+            '<div class="card-r"><small>Quem fecha o ciclo · ' + nomeMes(mesC) + '</small>' +
+              (gr.length
+                ? '<div class="v">' + sm('C3', 'denominador') + ' gestações</div><div class="d">e ' + sm('C2', 'denominador') +
+                  ' crianças fecham o ciclo no mês (notas estimadas: C3 ' + nt('C3') + ', C2 ' + nt('C2') + '). O que falta ainda pode ser feito até o fim do mês.</div>'
+                : '<div class="v">Falta a leitura</div><div class="d">Faça pela extensão, no cartão “Quem fecha o ciclo”, nos primeiros dias do mês. Sem ela, a C2 e a C3 do mês ficam sem nota.</div>') +
+              '<a href="/ciclo?mes=' + mesC + '">Ver por equipe</a></div>',
+          );
         } catch (_) {
           sub.textContent = 'Não foi possível carregar o resumo agora.';
         }

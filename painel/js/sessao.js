@@ -220,13 +220,14 @@
         a('/lancamentos-vacinas', 'Coberturas vacinais') +
         '<a href="/estadual#t-form">Cofinanciamento estadual</a></div></details>'
       : '';
-    const ACOMP = ['/', '/indicadores', '/notas', '/estadual', '/municipal', '/producao'];
+    const ACOMP = ['/', '/indicadores', '/notas', '/ciclo', '/estadual', '/municipal', '/producao'];
     const acomp =
       '<details><summary' +
       (ACOMP.includes(aqui) ? ' aria-current="page"' : '') +
       '>Acompanhamentos ▾</summary><div>' +
       // Federal abre no Dashboard; a barra de segundo nível leva aos Dados (/indicadores).
       '<a href="/notas"' + (aqui === '/notas' || aqui === '/indicadores' ? ' aria-current="page"' : '') + '>Federal</a>' +
+      a('/ciclo', 'Quem fecha o ciclo (C2 e C3)') +
       a('/estadual', 'Estadual') +
       a('/municipal', 'Municipal') +
       a('/producao', 'Produção e notas') +
