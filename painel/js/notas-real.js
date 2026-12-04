@@ -187,14 +187,14 @@ function montarREAL(porComp, ultimaColeta) {
           (n.cod === 'C2' ? 'crianças que completaram 2 anos' : 'gestações no 42º dia de puerpério') +
           ') ainda não foi feita para este período. Sem ela, pela NT nº 8/2026-DEAPS/SAPS/MS, o indicador fica sem resultado; o valor mostrado é só acompanhamento, pela situação das pessoas ativas, e fica abaixo da nota real.'
         : acomp
-        ? ' ATENÇÃO: no período não há ' +
-          (n.cod === 'C2' ? 'criança que completou 2 anos' : 'gestação que chegou ao 42º dia de puerpério') +
-          '; pela NT nº 8/2026-DEAPS/SAPS/MS o indicador fica sem resultado. O valor mostrado é só acompanhamento, pela situação das pessoas ativas.'
-        : n.cod === 'C2' || n.cod === 'C3'
-          ? ' Só entram os meses com ' +
+          ? ' ATENÇÃO: no período não há ' +
             (n.cod === 'C2' ? 'criança que completou 2 anos' : 'gestação que chegou ao 42º dia de puerpério') +
-            ' (NT nº 8/2026-DEAPS/SAPS/MS).'
-          : '';
+            '; pela NT nº 8/2026-DEAPS/SAPS/MS o indicador fica sem resultado. O valor mostrado é só acompanhamento, pela situação das pessoas ativas.'
+          : n.cod === 'C2' || n.cod === 'C3'
+            ? ' Só entram os meses com ' +
+              (n.cod === 'C2' ? 'criança que completou 2 anos' : 'gestação que chegou ao 42º dia de puerpério') +
+              ' (NT nº 8/2026-DEAPS/SAPS/MS).'
+            : '';
       const fora = foraDoPeriodo
         ? ' ATENÇÃO: não há dado no período escolhido; o valor mostrado é de outros meses (' + com.map(mesTxt).join(', ') + ').'
         : '';
