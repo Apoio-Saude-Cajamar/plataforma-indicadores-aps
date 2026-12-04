@@ -103,7 +103,7 @@ function secRegua(comp, un) {
     let sub = '';
     for (const cod of gc) {
       if (!faixasDe(cod)) continue;
-      const ls = linhasDe(cod, [comp], un);
+      const ls = linhasDe(cod, mesesPara(cod, comp), un);
       if (!ls.length) continue;
       const cat = (window.CATALOGO || {})[cod] || { nome: cod, tipo: '' };
       const mun = agregar(ls, () => 'M').get(cod + '|M');
@@ -191,7 +191,7 @@ function secRegua(comp, un) {
     '<table class="csv so-csv"><thead><tr><th>Grupo</th><th>Código</th><th>Indicador</th><th>Município</th><th>Conceito</th><th>Equipes</th></tr></thead><tbody>' +
     csvl +
     '</tbody></table>';
-  if (Object.keys(FAIXAX).some((c) => faixasDe(c) && (dados[comp] || []).some((l) => l.codigo === c)))
+  if (Object.keys(FAIXAX).some((c) => faixasDe(c) && linhasComp(comp).some((l) => l.codigo === c)))
     out += '<p><small>* Faixa lida do desenho do dashboard, ainda a confirmar com a nota técnica vigente.</small></p>';
   return out;
 }

@@ -225,6 +225,20 @@
           max-width: none;
         }
       }
+      /* Visão geral: resumo do último mês e do quadrimestre, acima dos acompanhamentos. */
+      .resumo { margin-bottom: 32px; }
+      .resumo h2 { font-size: 20px; margin: 0 0 4px; }
+      .resumo .sub { color: #4a5670; font-size: 14px; margin: 0 0 14px; }
+      .cards-r { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+      .card-r { background: #fff; border: 2px solid #d5dce8; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+      .card-r small { font-size: 12px; font-weight: 700; color: #4a5670; text-transform: uppercase; letter-spacing: 0.04em; }
+      .card-r .v { font-size: 26px; font-weight: 800; }
+      .card-r .d { font-size: 13px; color: #4a5670; }
+      .card-r a { font-size: 13px; font-weight: 700; color: #1f3c72; text-decoration: underline; margin-top: auto; }
+      .dist { display: flex; flex-wrap: wrap; gap: 6px; }
+      .dist span { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; }
+      .k-o { background: #d7f0e3; color: #145c3b; } .k-b { background: #dcebfa; color: #1f3c72; }
+      .k-s { background: #fbeccb; color: #6b4a00; } .k-r { background: #fbe0e2; color: #7a1420; } .k-f { background: #e7eaf0; color: #3a4660; }
     </style>
     <link rel="stylesheet" href="/css/tema.css" />
     <link rel="stylesheet" href="/css/carregando.css" />
@@ -263,6 +277,11 @@
           font-weight: 600;
         "
       ></div>
+      <section class="resumo" id="resumo" aria-live="polite">
+        <h2>Visão geral</h2>
+        <p class="sub" id="resumo-sub"><span class="carr">Carregando o resumo…</span></p>
+        <div class="cards-r" id="resumo-cards"></div>
+      </section>
       <div class="wrap">
         <div class="lado">
           <h1>Acompanhamentos</h1>
@@ -474,6 +493,102 @@
           })
           .catch(() => {});
       });
+    </script>
+    <script src="/js/catalogo-indicadores.js"></script>
+    <script src="/js/federal-calculo.js"></script>
+    <script>
+      // Visão geral: o último mês coletado e o quadrimestre até ele (média dos meses, NT nº 8/2026-DEAPS/SAPS/MS).
+      // Só totais por equipe; o cálculo é o mesmo do relatório e da página de Indicadores.
+      var dados = {};
+      (async () => {
+        const sub = document.getElementById('resumo-sub'),
+          cards = document.getElementById('resumo-cards');
+        try {
+          const r = await fetch('/api/v1/competencias', { credentials: 'same-origin' });
+          if (!r.ok) throw 0;
+          const comps = ((await r.json()).competencias || []).map((c) => c.competencia).sort();
+          if (!comps.length) {
+            sub.textContent = 'Ainda não há coletas. Os números aparecem aqui assim que a extensão enviar a primeira.';
+            return;
+          }
+          const ult = comps[comps.length - 1],
+            q = ult.slice(0, 4) + '-Q' + Math.ceil(Number(ult.slice(5)) / 4);
+          const doQuad = comps.filter((c) => c.slice(0, 4) === ult.slice(0, 4) && Math.ceil(Number(c.slice(5)) / 4) === Number(q.slice(-1)));
+          await Promise.all(
+            doQuad.map(async (c) => {
+              const d = await fetch('/api/v1/dados?partes=indicadores&competencia=' + c, { credentials: 'same-origin' });
+              dados[c] = d.ok ? (await d.json()).indicadores || [] : [];
+            }),
+          );
+          const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+          const nomeMes = (c) => MES[Number(c.slice(5)) - 1] + ' de ' + c.slice(0, 4);
+          const ls = dados[ult] || [];
+          const uns = new Set(ls.map((l) => l.unidade).filter((u) => u && u !== 'Município'));
+          const eqs = new Set(ls.filter((l) => l.equipe && l.equipe !== 'Município').map((l) => l.unidade + '|' + l.equipe));
+          const coleta = ls.map((l) => l.coletadoEm).filter(Boolean).sort().pop();
+          // Conceitos por equipe (equipe × indicador) num conjunto de meses.
+          const dist = (ms) => {
+            const t = { o: 0, b: 0, s: 0, r: 0, f: 0 };
+            for (const cod of NOTAS) {
+              const tipo = (window.CATALOGO[cod] || {}).tipo;
+              for (const g of agregar(linhasDe(cod, ms, ''), (l) => l.unidade + ' · ' + l.equipe).values()) {
+                if (g.codigo !== cod) continue;
+                const v = resultado(g, tipo),
+                  k = conceito(cod, v);
+                if (k) t[k]++;
+                else if (v == null && SEM_DESFECHO[cod]) t.f++;
+              }
+            }
+            return t;
+          };
+          const pills = (t) =>
+            '<div class="dist">' +
+            [['o', 'ótimo'], ['b', 'bom'], ['s', 'suficiente'], ['r', 'regular'], ['f', 'C2/C3 sem nota (aguardando quem fecha o ciclo)']]
+              .filter(([k]) => t[k])
+              .map(([k, n]) => '<span class="k-' + k + '">' + t[k] + ' ' + n + '</span>')
+              .join('') +
+            '</div>';
+          const dm = dist([ult]),
+            dq = dist(doQuad);
+          const q14 = agregar(linhasDe('Q14.2.1', [ult], ''), () => 'M').get('Q14.2.1|M');
+          const abs = q14 ? resultado(q14, 'percentual') : null;
+          const fmtP = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+          sub.textContent =
+            'Último mês coletado: ' + nomeMes(ult) + (coleta ? ' (coleta de ' + new Date(coleta).toLocaleDateString('pt-BR') + ')' : '') + '. É uma prévia para acompanhamento; o resultado oficial é o do Ministério da Saúde.';
+          cards.innerHTML =
+            '<div class="card-r"><small>Cobertura da coleta</small><div class="v">' + eqs.size + ' equipes</div><div class="d">' + uns.size + ' unidades com dados em ' + nomeMes(ult) + '.</div><a href="/monitoramento">Monitoramento das coletas</a></div>' +
+            '<div class="card-r"><small>Federal · ' + nomeMes(ult) + '</small>' + pills(dm) + '<div class="d">Conceitos por equipe e indicador no mês.</div><a href="/notas">Abrir o Federal</a></div>' +
+            '<div class="card-r"><small>Federal · ' + q.slice(-1) + 'º quadrimestre até agora</small>' + pills(dq) + '<div class="d">Média dos ' + doQuad.length + ' ' + (doQuad.length === 1 ? 'mês coletado' : 'meses coletados') + ', como o Ministério calcula.</div><a href="/relatorio?tipo=federal&competencia=' + q + '">O que falta para subir de conceito</a></div>' +
+            (abs != null
+              ? '<div class="card-r"><small>Absenteísmo de consultas</small><div class="v">' + fmtP(abs) + '</div><div class="d">' + (abs <= 19.59 ? 'Dentro' : 'Acima') + ' da referência de 19,59% em ' + nomeMes(ult) + '.</div><a href="/relatorio?tipo=absenteismo&competencia=' + ult + '">Absenteísmo e filas</a></div>'
+              : '');
+          // Quem fecha o ciclo no mês corrente: a leitura do começo do mês aparece mesmo antes da coleta do mês.
+          const hj = new Date(),
+            mesC = hj.getFullYear() + '-' + String(hj.getMonth() + 1).padStart(2, '0');
+          const lc =
+            dados[mesC] ||
+            (await fetch('/api/v1/dados?partes=indicadores&competencia=' + mesC, { credentials: 'same-origin' }).then(async (x) =>
+              x.ok ? (await x.json()).indicadores || [] : [],
+            ));
+          const gr = lc.filter((l) => l.recorte === 'desfecho' && (l.codigo === 'C2' || l.codigo === 'C3'));
+          const sm = (cod, f) => gr.filter((l) => l.codigo === cod).reduce((t, l) => t + (l[f] || 0), 0);
+          const nt = (cod) => {
+            const n = sm(cod, 'denominador');
+            return n ? (sm(cod, 'somaPontos') / n).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '—';
+          };
+          cards.insertAdjacentHTML(
+            'beforeend',
+            '<div class="card-r"><small>Quem fecha o ciclo · ' + nomeMes(mesC) + '</small>' +
+              (gr.length
+                ? '<div class="v">' + sm('C3', 'denominador') + ' gestações</div><div class="d">e ' + sm('C2', 'denominador') +
+                  ' crianças fecham o ciclo no mês (notas estimadas: C3 ' + nt('C3') + ', C2 ' + nt('C2') + '). O que falta ainda pode ser feito até o fim do mês.</div>'
+                : '<div class="v">Falta a leitura</div><div class="d">Faça pela extensão, no cartão “Quem fecha o ciclo”, nos primeiros dias do mês. Sem ela, a C2 e a C3 do mês ficam sem nota.</div>') +
+              '<a href="/ciclo?mes=' + mesC + '">Ver por equipe</a></div>',
+          );
+        } catch (_) {
+          sub.textContent = 'Não foi possível carregar o resumo agora.';
+        }
+      })();
     </script>
     <script src="/js/sessao.js"></script>
   </body>

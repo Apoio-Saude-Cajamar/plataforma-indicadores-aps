@@ -39,6 +39,8 @@ const mesNome = (c) => {
 // item 4.1). C2 e C3 sem desfecho no mês: sem resultado (o mês fica fora da média, como no Quadro 1 da NT).
 function resultado(g, tipo) {
   if (g.porMes) return mediaMeses(g.porMes.map((x) => resultado(x, tipo)));
+  // Meta por equipe (Q12.2): na unidade e no município, a média por equipe, não a soma.
+  if (g.vals && g.vals.length) return g.vals.reduce((t, x) => t + x, 0) / g.vals.length;
   if (g.semDesfecho) return null;
   if (g.direto !== undefined) return g.direto;
   if (tipo === 'pontos') return g.den ? g.pts / g.den : null;
@@ -57,6 +59,9 @@ function acompanhamento(g, tipo) {
 }
 // Meses com resultado (os que entram na média).
 const mesesValidos = (g, tipo) => (g.porMes ? g.porMes.filter((x) => resultado(x, tipo) != null).length : resultado(g, tipo) == null ? 0 : 1);
+// Indicadores com meta por equipe: o agregado é a média das equipes (e a observação conta quantas passam da meta).
+const POR_EQUIPE = new Set(['Q12.2']);
+const LIMITE_EQUIPE = { 'Q12.2': 4000 };
 const SEM_DESFECHO = { C2: 'criança que completou 2 anos', C3: 'gestação que chegou ao 42º dia de puerpério' };
 // Observação curta ao lado do resultado: mês sem desfecho (C2/C3) ou média de vários meses.
 function obsResultado(g, tipo) {
@@ -67,9 +72,17 @@ function obsResultado(g, tipo) {
     n = g.porMes ? g.porMes.length : 1,
     nv = mesesValidos(g, tipo);
   let t = '';
-  if (v == null && SEM_DESFECHO[cod]) t = (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
-  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com desfecho' : '');
+  const semLeitura = g.porMes ? g.porMes.every((x) => x.semLeitura) : g.semLeitura;
+  if (v == null && SEM_DESFECHO[cod])
+    t = semLeitura
+      ? 'aguardando a leitura de quem fecha o ciclo no mês (' + SEM_DESFECHO[cod] + ')'
+      : (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
+  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com quem fechou o ciclo' : '');
   if (ac != null && SEM_DESFECHO[cod]) t += (t ? ' · ' : '') + 'acompanhamento (situação): ' + fmt(ac, tipo);
+  if (g.vals && g.vals.length > 1) {
+    const acima = LIMITE_EQUIPE[cod] != null ? g.vals.filter((x) => x > LIMITE_EQUIPE[cod]).length : 0;
+    t += (t ? ' · ' : '') + 'média de ' + g.vals.length + ' equipes' + (LIMITE_EQUIPE[cod] != null ? '; ' + acima + ' acima de ' + fmt(LIMITE_EQUIPE[cod], 'contagem') : '');
+  }
   return t ? '<small class="obs-ap" style="display:block;font-weight:400;white-space:normal;text-align:left;min-width:12em">' + esc(t) + '</small>' : '';
 }
 // C2 e C3 chegam em dois recortes que nunca se somam. O resultado usa só o desfecho (C2: crianças que completaram 2 anos;
@@ -113,12 +126,16 @@ function agregarMes(linhas, chave) {
     let alvo = g;
     if (DOIS_RECORTES.has(l.codigo)) {
       if (l.recorte === 'desfecho') g.temDesfecho = true;
-      else alvo = g.acomp = g.acomp || { codigo: l.codigo, num: 0, den: 0, pts: 0, val: 0 };
+      else {
+        if (l._semLeitura) g.semLeitura = true;
+        alvo = g.acomp = g.acomp || { codigo: l.codigo, num: 0, den: 0, pts: 0, val: 0 };
+      }
     }
     alvo.num += l.numerador || 0;
     alvo.den += l.denominador || 0;
     alvo.pts += l.somaPontos || 0;
     alvo.val += l.valor || 0;
+    if (POR_EQUIPE.has(l.codigo)) (g.vals = g.vals || []).push(l.valor || 0);
     m.set(k, g);
   }
   for (const g of m.values()) if (DOIS_RECORTES.has(g.codigo) && !g.temDesfecho) g.semDesfecho = true;
@@ -265,17 +282,24 @@ function conceito(cod, v) {
 // devolve quantas equipes caem em cada classe (n = equipes com faixa).
 function distEquipes(cod, ls, tipo) {
   const c = { o: 0, b: 0, s: 0, r: 0 };
-  let n = 0;
+  let n = 0,
+    fora = 0,
+    aguardando = 0;
   [...agregar(ls, (l) => l.unidade + ' · ' + l.equipe).values()]
     .filter((g) => g.codigo === cod)
     .forEach((g) => {
-      const k = conceito(cod, resultado(g, tipo));
+      const v = resultado(g, tipo),
+        k = conceito(cod, v);
       if (k) {
         c[k]++;
         n++;
+      } else if (v == null && SEM_DESFECHO[cod]) {
+        fora++;
+        if (g.porMes ? g.porMes.every((x) => x.semLeitura) : g.semLeitura) aguardando++;
       }
     });
-  return { c, n };
+  // fora: equipes da C2/C3 sem resultado, para não sumirem da contagem; aguardando: porque o mês ainda não teve a leitura.
+  return { c, n, fora, aguardando };
 }
 // Quais equipes estão em cada classe, com o valor de cada uma (pior primeiro nas classes ruins fica a cargo do chamador).
 function equipesPorClasse(cod, ls, tipo) {
@@ -323,13 +347,20 @@ const doEq = (l) => !FILTRO_EQ || l.unidade + '|' + l.equipe === FILTRO_EQ;
 function linhasDe(cod, comps, un) {
   let ls = [];
   // Cada linha leva a competência (_comp): com vários meses, agregar() apura mês a mês.
-  comps.forEach((c) =>
+  // C2/C3: mês em que ainda não houve a leitura de quem fecha o ciclo (nenhuma linha de desfecho) fica marcado (_semLeitura).
+  comps.forEach((c) => {
+    const doMes = (dados[c] || []).filter(
+      (l) => l.codigo === cod || (cod === 'C7' && /^C7-/.test(l.codigo)) || (cod === 'CVAT' && /^CVAT-/.test(l.codigo)),
+    );
+    const semLeitura = DOIS_RECORTES.has(cod) && !doMes.some((l) => l.recorte === 'desfecho');
     ls.push(
-      ...(dados[c] || [])
-        .filter((l) => l.codigo === cod || (cod === 'C7' && /^C7-/.test(l.codigo)) || (cod === 'CVAT' && /^CVAT-/.test(l.codigo)))
-        .map((l) => (comps.length > 1 ? Object.assign({ _comp: c }, l) : l)),
-    ),
-  );
+      ...doMes.map((l) =>
+        comps.length > 1 || semLeitura
+          ? Object.assign(comps.length > 1 ? { _comp: c } : {}, semLeitura ? { _semLeitura: true } : {}, l)
+          : l,
+      ),
+    );
+  });
   ls = ls.filter((l) => l.recorte !== 'desfecho' || cod === 'C2' || cod === 'C3');
   if (FILTRO_EQ) ls = ls.filter(doEq);
   return un ? ls.filter((l) => l.unidade === un) : ls;

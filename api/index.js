@@ -68,7 +68,18 @@ const ROTAS = [
   ['POST', /^\/usuarios$/, 'usuarios', async (req, env, m, url, quem) => json(await criarUsuario(req, env, quem), 201)],
   ['PATCH', /^\/usuarios\/(\d+)$/, 'usuarios', async (req, env, m, url, quem) => json(await alterarUsuario(req, env, Number(m[1]), quem))],
 
-  ['POST', /^\/coletas$/, 'coleta', async (req, env) => json(await criarColeta(env, await lerJson(req)), 201)],
+  [
+    'POST',
+    /^\/coletas$/,
+    'coleta',
+    async (req, env, m, url, quem) => {
+      const corpo = await lerJson(req);
+      const r = await criarColeta(env, corpo);
+      // Coleta enviada pela sessão: fica registrado quem coletou (com chave, o registro é da chave).
+      if (quem) await registrar(env, quem, 'coleta_enviada', String(corpo.id || '') + ' ' + String(corpo.competencia || ''), req);
+      return json(r, 201);
+    },
+  ],
   ['PUT', /^\/coletas\/([\w.:-]+)\/etapa$/, 'coleta', async (req, env, m) => json(await gravarEtapa(env, m[1], await lerJson(req)))],
   ['POST', /^\/coletas\/([\w.:-]+)\/concluir$/, 'coleta', async (req, env, m) => json(await concluirColeta(env, m[1], await lerJson(req)))],
   ['GET', /^\/coletas$/, 'leitura', async (req, env, m, url) => json(await listarColetas(env, url.searchParams.get('competencia')))],
@@ -197,6 +208,11 @@ async function autorizar(request, env, papel) {
     return (await exigirSessao(request, env, ['admin'])).usuario.id;
   }
   if (papel === 'lancar') return (await exigirSessao(request, env, ['admin', 'gestor'])).usuario.id;
+  // Extensão do Chrome sem chave: usa a sessão do Painel aberta no mesmo navegador (login por senha ou pelo Apoio).
+  // Só para administrador e gestor, e só com o cabeçalho próprio da extensão (que um site comum não consegue mandar
+  // sem passar pelo CORS). Origem aceita: o próprio Painel ou uma extensão do Chrome (opcionalmente só as listadas em
+  // EXTENSOES_PERMITIDAS, ids separados por vírgula).
+  if (papel === 'coleta' && !temChave && request.headers.get('x-painel-extensao')) return usuarioDaExtensao(request, env);
   if (papel === 'leitura' && !temChave) return (await exigirSessao(request, env)).usuario.id;
   try {
     exigir(request, env, papel);
@@ -205,6 +221,20 @@ async function autorizar(request, env, papel) {
     throw e;
   }
   return null;
+}
+
+async function usuarioDaExtensao(request, env) {
+  const s = await sessaoDoPedido(request, env);
+  if (!s) throw new ErroHttp(401, 'Entre no Painel APS neste navegador para enviar a coleta.');
+  const o = request.headers.get('origin') || '';
+  const ids = String(env.EXTENSOES_PERMITIDAS || '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const daExtensao = o.startsWith('chrome-extension://') && (!ids.length || ids.includes(o.slice('chrome-extension://'.length)));
+  if (o && o !== new URL(request.url).origin && !daExtensao) throw new ErroHttp(403, 'Origem não permitida.');
+  if (!['admin', 'gestor'].includes(s.usuario.perfil)) throw new ErroHttp(403, 'Seu perfil não permite enviar coletas.');
+  return s.usuario.id;
 }
 
 async function tratarApi(request, env, url) {

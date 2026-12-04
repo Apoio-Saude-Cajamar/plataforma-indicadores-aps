@@ -1487,8 +1487,29 @@ var CATALOGO = {
     formula: '(consulta agendada + programada/cuidado continuado) ÷ todos os tipos; CBOs e equipes eSF/eAP da Nota C1',
     nota: 'escuta inicial lida do relatório de atendimento individual',
   },
-  C2: { nome: 'Cuidado no desenvolvimento infantil', tipo: 'pontos', fonte: 'Condições de saúde · Desenvolvimento infantil' },
-  C3: { nome: 'Cuidado na gestação e puerpério', tipo: 'pontos', fonte: 'Condições de saúde · Gestação e puerpério' },
+  C2: {
+    nome: 'Cuidado no desenvolvimento infantil',
+    tipo: 'pontos',
+    fonte: 'Condições de saúde · Desenvolvimento infantil (0 a 2 anos completos), lida no começo do mês pelo Coletor APS',
+    formula: 'soma dos pontos ÷ crianças que fazem 2 anos no mês (5 boas práticas de 20 pontos, contadas até a véspera dos 2 anos)',
+    denominador: 'crianças vinculadas à equipe que completam 2 anos no mês (NT nº 8/2026-DEAPS/SAPS/MS); a página Quem fecha o ciclo mostra o grupo por equipe',
+    nota: 'Mês sem a leitura de quem fecha o ciclo: sem nota (“aguardando a leitura”). Mês lido sem nenhuma criança fazendo 2 anos: fora da apuração. A situação de todas as crianças até 2 anos aparece só como acompanhamento.',
+    precisao: 'aproximado',
+    margem:
+      'A leitura é feita no começo do mês: o que for registrado no PEC depois dela entra numa nova leitura do mesmo mês. Em mês lido depois do fim, as contagens do PEC (consultas, peso e altura) das crianças que já tinham 2 anos podem incluir registros posteriores ao aniversário.',
+  },
+  C3: {
+    nome: 'Cuidado na gestação e puerpério',
+    tipo: 'pontos',
+    fonte: 'Condições de saúde · Gestação e puerpério, lida no começo do mês pelo Coletor APS ou todo dia pelo Coração de Mãe',
+    formula: 'soma dos pontos ÷ gestações que chegam ao 42º dia de puerpério no mês (prática A vale 10; B a K, 9 cada)',
+    denominador:
+      'gestações das gestantes vinculadas à equipe que fecham o ciclo no mês: 42 dias depois do parto com baixa no PEC; sem a baixa, 336 dias depois da DUM (Nota C3: 294 dias de gestação e 42 de puerpério)',
+    nota: 'Mês sem a leitura de quem fecha o ciclo: sem nota (“aguardando a leitura”). Aborto, mudança de território ou de equipe e óbito registrados tiram a gestação da conta. Em eAP, as visitas do ACS (E e J) contam como cumpridas.',
+    precisao: 'aproximado',
+    margem:
+      'A lista do PEC não traz a data do parto: na leitura do Coletor, toda gestação fecha 336 dias depois da DUM; no Coração de Mãe, vale o parto quando o PEC já tem a baixa. A lista zera o exame do 3º trimestre (prática H) depois do 294º dia: o Coletor estima a prática H pela proporção de gestantes da equipe com 266 a 294 dias que já têm o exame; o Coração de Mãe guarda o exame visto antes. Gestação com baixa no PEC que já saiu da lista não entra na leitura do Coletor. Quando há as duas fontes, vale o envio mais recente de cada equipe.',
+  },
   S20: { nome: 'Cuidado na gestação e puerpério (macro)', tipo: 'pontos', fonte: 'Igual à C3' },
   S3: {
     nome: 'Pré-natal com 7 ou mais consultas',
@@ -1973,6 +1994,8 @@ const mesNome = (c) => {
 // item 4.1). C2 e C3 sem desfecho no mês: sem resultado (o mês fica fora da média, como no Quadro 1 da NT).
 function resultado(g, tipo) {
   if (g.porMes) return mediaMeses(g.porMes.map((x) => resultado(x, tipo)));
+  // Meta por equipe (Q12.2): na unidade e no município, a média por equipe, não a soma.
+  if (g.vals && g.vals.length) return g.vals.reduce((t, x) => t + x, 0) / g.vals.length;
   if (g.semDesfecho) return null;
   if (g.direto !== undefined) return g.direto;
   if (tipo === 'pontos') return g.den ? g.pts / g.den : null;
@@ -1991,6 +2014,9 @@ function acompanhamento(g, tipo) {
 }
 // Meses com resultado (os que entram na média).
 const mesesValidos = (g, tipo) => (g.porMes ? g.porMes.filter((x) => resultado(x, tipo) != null).length : resultado(g, tipo) == null ? 0 : 1);
+// Indicadores com meta por equipe: o agregado é a média das equipes (e a observação conta quantas passam da meta).
+const POR_EQUIPE = new Set(['Q12.2']);
+const LIMITE_EQUIPE = { 'Q12.2': 4000 };
 const SEM_DESFECHO = { C2: 'criança que completou 2 anos', C3: 'gestação que chegou ao 42º dia de puerpério' };
 // Observação curta ao lado do resultado: mês sem desfecho (C2/C3) ou média de vários meses.
 function obsResultado(g, tipo) {
@@ -2001,9 +2027,17 @@ function obsResultado(g, tipo) {
     n = g.porMes ? g.porMes.length : 1,
     nv = mesesValidos(g, tipo);
   let t = '';
-  if (v == null && SEM_DESFECHO[cod]) t = (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
-  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com desfecho' : '');
+  const semLeitura = g.porMes ? g.porMes.every((x) => x.semLeitura) : g.semLeitura;
+  if (v == null && SEM_DESFECHO[cod])
+    t = semLeitura
+      ? 'aguardando a leitura de quem fecha o ciclo no mês (' + SEM_DESFECHO[cod] + ')'
+      : (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
+  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com quem fechou o ciclo' : '');
   if (ac != null && SEM_DESFECHO[cod]) t += (t ? ' · ' : '') + 'acompanhamento (situação): ' + fmt(ac, tipo);
+  if (g.vals && g.vals.length > 1) {
+    const acima = LIMITE_EQUIPE[cod] != null ? g.vals.filter((x) => x > LIMITE_EQUIPE[cod]).length : 0;
+    t += (t ? ' · ' : '') + 'média de ' + g.vals.length + ' equipes' + (LIMITE_EQUIPE[cod] != null ? '; ' + acima + ' acima de ' + fmt(LIMITE_EQUIPE[cod], 'contagem') : '');
+  }
   return t ? '<small class="obs-ap" style="display:block;font-weight:400;white-space:normal;text-align:left;min-width:12em">' + esc(t) + '</small>' : '';
 }
 // C2 e C3 chegam em dois recortes que nunca se somam. O resultado usa só o desfecho (C2: crianças que completaram 2 anos;
@@ -2047,12 +2081,16 @@ function agregarMes(linhas, chave) {
     let alvo = g;
     if (DOIS_RECORTES.has(l.codigo)) {
       if (l.recorte === 'desfecho') g.temDesfecho = true;
-      else alvo = g.acomp = g.acomp || { codigo: l.codigo, num: 0, den: 0, pts: 0, val: 0 };
+      else {
+        if (l._semLeitura) g.semLeitura = true;
+        alvo = g.acomp = g.acomp || { codigo: l.codigo, num: 0, den: 0, pts: 0, val: 0 };
+      }
     }
     alvo.num += l.numerador || 0;
     alvo.den += l.denominador || 0;
     alvo.pts += l.somaPontos || 0;
     alvo.val += l.valor || 0;
+    if (POR_EQUIPE.has(l.codigo)) (g.vals = g.vals || []).push(l.valor || 0);
     m.set(k, g);
   }
   for (const g of m.values()) if (DOIS_RECORTES.has(g.codigo) && !g.temDesfecho) g.semDesfecho = true;
@@ -2199,17 +2237,24 @@ function conceito(cod, v) {
 // devolve quantas equipes caem em cada classe (n = equipes com faixa).
 function distEquipes(cod, ls, tipo) {
   const c = { o: 0, b: 0, s: 0, r: 0 };
-  let n = 0;
+  let n = 0,
+    fora = 0,
+    aguardando = 0;
   [...agregar(ls, (l) => l.unidade + ' · ' + l.equipe).values()]
     .filter((g) => g.codigo === cod)
     .forEach((g) => {
-      const k = conceito(cod, resultado(g, tipo));
+      const v = resultado(g, tipo),
+        k = conceito(cod, v);
       if (k) {
         c[k]++;
         n++;
+      } else if (v == null && SEM_DESFECHO[cod]) {
+        fora++;
+        if (g.porMes ? g.porMes.every((x) => x.semLeitura) : g.semLeitura) aguardando++;
       }
     });
-  return { c, n };
+  // fora: equipes da C2/C3 sem resultado, para não sumirem da contagem; aguardando: porque o mês ainda não teve a leitura.
+  return { c, n, fora, aguardando };
 }
 // Quais equipes estão em cada classe, com o valor de cada uma (pior primeiro nas classes ruins fica a cargo do chamador).
 function equipesPorClasse(cod, ls, tipo) {
@@ -2257,13 +2302,20 @@ const doEq = (l) => !FILTRO_EQ || l.unidade + '|' + l.equipe === FILTRO_EQ;
 function linhasDe(cod, comps, un) {
   let ls = [];
   // Cada linha leva a competência (_comp): com vários meses, agregar() apura mês a mês.
-  comps.forEach((c) =>
+  // C2/C3: mês em que ainda não houve a leitura de quem fecha o ciclo (nenhuma linha de desfecho) fica marcado (_semLeitura).
+  comps.forEach((c) => {
+    const doMes = (dados[c] || []).filter(
+      (l) => l.codigo === cod || (cod === 'C7' && /^C7-/.test(l.codigo)) || (cod === 'CVAT' && /^CVAT-/.test(l.codigo)),
+    );
+    const semLeitura = DOIS_RECORTES.has(cod) && !doMes.some((l) => l.recorte === 'desfecho');
     ls.push(
-      ...(dados[c] || [])
-        .filter((l) => l.codigo === cod || (cod === 'C7' && /^C7-/.test(l.codigo)) || (cod === 'CVAT' && /^CVAT-/.test(l.codigo)))
-        .map((l) => (comps.length > 1 ? Object.assign({ _comp: c }, l) : l)),
-    ),
-  );
+      ...doMes.map((l) =>
+        comps.length > 1 || semLeitura
+          ? Object.assign(comps.length > 1 ? { _comp: c } : {}, semLeitura ? { _semLeitura: true } : {}, l)
+          : l,
+      ),
+    );
+  });
   ls = ls.filter((l) => l.recorte !== 'desfecho' || cod === 'C2' || cod === 'C3');
   if (FILTRO_EQ) ls = ls.filter(doEq);
   return un ? ls.filter((l) => l.unidade === un) : ls;
@@ -2398,6 +2450,17 @@ let dados = {},
   FILAS = null,
   COMPS = [];
 const Q14 = 19.59;
+// Competência do relatório: um mês ("AAAA-MM") ou um quadrimestre ("AAAA-Qn", meses com coleta dentro dele).
+const ehQuad = (c) => /-Q\d$/.test(String(c));
+const quadDoMes = (m) => m.slice(0, 4) + '-Q' + Math.ceil(Number(m.slice(5, 7)) / 4);
+function mesesDe(c) {
+  if (!ehQuad(c)) return [c];
+  return COMPS.filter((m) => !ehQuad(m) && quadDoMes(m) === c).sort();
+}
+const ultimoMes = (c) => mesesDe(c).slice(-1)[0] || c;
+const linhasComp = (c) => mesesDe(c).flatMap((m) => dados[m] || []);
+// Meses usados por indicador: os municipais de retrato do mês usam o último mês; os federais, todos (média dos meses).
+const mesesPara = (cod, c) => (NAO_SOMA_MESES.has(cod) ? [ultimoMes(c)] : mesesDe(c));
 const TITULOS = {
   geral: 'Visão geral da Atenção Primária',
   federal: 'Cofinanciamento federal · indicadores',
@@ -2421,7 +2484,8 @@ const kpillDist = (d) =>
       ['o', 'b', 's', 'r']
         .filter((k) => d.c[k])
         .map((k) => '<span class="cc k-' + k + '">' + d.c[k] + ' ' + NOMEC[k] + '</span>')
-        .join(' ')
+        .join(' ') +
+      (d.fora ? ' <span class="cc">' + d.fora + (d.aguardando === d.fora ? ' aguardando leitura' : ' sem ninguém fechando o ciclo') + '</span>' : '')
     : '';
 // Barra horizontal (classes .bar do relatorio.css): valor v numa escala de 0 a max, com traço na meta.
 const barra = (v, max, meta, cor) => {
@@ -2451,7 +2515,7 @@ const fil = (cod) => (/^(C7|CVAT)-/.test(cod) ? ' class="filho"' : '');
 function tabelaCods(cods, comp, un, comEquipes) {
   let corpo = '';
   for (const cod of cods) {
-    const ls = linhasDe(cod, [comp], un);
+    const ls = linhasDe(cod, mesesPara(cod, comp), un);
     if (!ls.length) continue;
     const cat = (window.CATALOGO || {})[cod] || { nome: cod, tipo: '' };
     const mun = agregar(ls, () => 'M').get(cod + '|M');
@@ -2475,14 +2539,18 @@ function tabelaCods(cods, comp, un, comEquipes) {
           }
         });
       porEquipe = n > 1;
-      eq = n
-        ? ['o', 'b', 's', 'r']
-            .filter((k) => c[k])
-            .map((k) => c[k] + ' ' + NOMEC[k].toLowerCase())
-            .join(' · ')
-        : '';
+      const dF = distEquipes(cod, ls, cat.tipo),
+        fora = dF.fora;
+      eq =
+        (n
+          ? ['o', 'b', 's', 'r']
+              .filter((k) => c[k])
+              .map((k) => c[k] + ' ' + NOMEC[k].toLowerCase())
+              .join(' · ')
+          : '') + (fora ? (n ? ' · ' : '') + fora + (dF.aguardando === fora ? ' aguardando leitura' : ' sem ninguém fechando o ciclo') : '');
     }
-    const direto = mun.direto !== undefined || mun.semDesfecho;
+    // Sem numerador e denominador próprios: compostos (C7, CVAT), C2/C3 fora da apuração e contagens (Q12.2).
+    const direto = mun.direto !== undefined || mun.semDesfecho || cat.tipo === 'contagem';
     const nu = direto ? '—' : cat.tipo === 'pontos' ? num(mun.pts, 0) : num(mun.num, 0),
       de = direto ? '—' : num(mun.den, 0);
     const aprox = cat.precisao === 'aproximado' ? ' ≈' : cat.precisao === 'piso' ? ' (piso)' : '';
@@ -2519,7 +2587,9 @@ function tabelaCods(cods, comp, un, comEquipes) {
 }
 function secFederal(comp, un) {
   let h =
-    '<h2>Cofinanciamento federal</h2><p>Indicadores das notas metodológicas do Ministério da Saúde, a partir dos totais coletados do PEC e-SUS no mês. O conceito é uma prévia para acompanhar as equipes; o resultado oficial é o do Ministério.</p>';
+    '<h2>Cofinanciamento federal</h2><p>Indicadores das notas metodológicas do Ministério da Saúde, a partir dos totais coletados do PEC e-SUS ' +
+    (ehQuad(comp) ? 'no quadrimestre: cada resultado é a média dos meses coletados (NT nº 8/2026-DEAPS/SAPS/MS).' : 'no mês.') +
+    ' O conceito é uma prévia para acompanhar as equipes; o resultado oficial é o do Ministério.</p>';
   let algum = false;
   for (const [gn, gc] of GRUPOS.slice(0, -1)) {
     const t = tabelaCods(gc, comp, un, true);
@@ -2529,13 +2599,20 @@ function secFederal(comp, un) {
     }
   }
   if (!algum) h += '<p class="vazio">Sem indicadores coletados nesta competência.</p>';
-  if (Object.keys(FAIXAX).some((c) => (dados[comp] || []).some((l) => l.codigo === c)))
+  h += secFalta(comp, un ? (l) => l.unidade === un : null);
+  if (Object.keys(FAIXAX).some((c) => linhasComp(comp).some((l) => l.codigo === c)))
     h += '<p><small>* Faixa lida do desenho do dashboard, ainda a confirmar com a nota técnica vigente.</small></p>';
   // por unidade
   if (!un) {
-    const uns = [...new Set((dados[comp] || []).map((l) => l.unidade).filter((u) => u && u !== 'Município'))].sort();
+    const uns = [
+      ...new Set(
+        linhasComp(comp)
+          .map((l) => l.unidade)
+          .filter((u) => u && u !== 'Município'),
+      ),
+    ].sort();
     if (uns.length > 1) {
-      const cods = NOTAS.filter((c) => linhasDe(c, [comp], '').length);
+      const cods = NOTAS.filter((c) => linhasDe(c, mesesPara(c, comp), '').length);
       // Unidades nas linhas e indicadores nas colunas, em blocos de até 10 colunas (todas de uma vez na folha em paisagem).
       const nomeCurto = (u) => u.replace(/^(UBS|ESF|Psf|Usf|Posto de Saude)\s+(Enf(?:ermeiro)?\.?\s+|Dra?\s+|Vereador\s+)?/i, '');
       let t = '';
@@ -2555,19 +2632,20 @@ function secFederal(comp, un) {
                 bloco
                   .map((cod) => {
                     const cat = (window.CATALOGO || {})[cod] || { tipo: '' };
-                    const g = agregar(linhasDe(cod, [comp], ''), (l) => l.unidade).get(cod + '|' + u);
+                    const g = agregar(linhasDe(cod, mesesPara(cod, comp), ''), (l) => l.unidade).get(cod + '|' + u);
                     const v = g ? resultado(g, cat.tipo) : null;
-                    const dU = distEquipes(cod, linhasDe(cod, [comp], u), cat.tipo),
+                    const dU = distEquipes(cod, linhasDe(cod, mesesPara(cod, comp), u), cat.tipo),
                       k = dU.n > 1 ? null : conceito(cod, v);
                     // Unidade com várias equipes: o valor é o agregado e as letras contam as equipes (ex.: 1B 2R).
-                    const letras = ['o', 'b', 's', 'r']
-                      .filter((x) => dU.c[x])
-                      .map((x) => '<span class="cc k-' + x + '">' + dU.c[x] + NOMEC[x].charAt(0) + '</span>')
-                      .join(' ');
+                    const letras =
+                      ['o', 'b', 's', 'r']
+                        .filter((x) => dU.c[x])
+                        .map((x) => '<span class="cc k-' + x + '">' + dU.c[x] + NOMEC[x].charAt(0) + '</span>')
+                        .join(' ') + (dU.fora ? ' <span class="cc">' + dU.fora + '–</span>' : '');
                     return (
                       '<td class="n">' +
                       fmt(v, cat.tipo) +
-                      (dU.n > 1 ? ' ' + letras : k ? ' <span class="cc k-' + k + '">' + NOMEC[k].charAt(0) + '</span>' : '') +
+                      (dU.n > 1 || dU.fora ? ' ' + letras : k ? ' <span class="cc k-' + k + '">' + NOMEC[k].charAt(0) + '</span>' : '') +
                       '</td>'
                     );
                   })
@@ -2580,7 +2658,7 @@ function secFederal(comp, un) {
       h +=
         '<h3>Resultado por unidade</h3>' +
         t +
-        '<p><small>Conceito: O = ótimo, B = bom, S = suficiente, R = regular. Em unidades com mais de uma equipe, o valor é o agregado e as letras contam as equipes (1B 2R = uma equipe em Bom e duas em Regular). Colunas vazias de conceito: indicador sem faixa definida.</small></p>';
+        '<p><small>Conceito: O = ótimo, B = bom, S = suficiente, R = regular. Em unidades com mais de uma equipe, o valor é o agregado e as letras contam as equipes (1B 2R = uma equipe em Bom e duas em Regular). Na C2 e na C3, “1–” conta equipe sem desfecho no mês (fora da apuração). Colunas vazias de conceito: indicador sem faixa definida.</small></p>';
     }
   }
   return h;
@@ -2592,6 +2670,87 @@ function secMunicipal(comp, un, semQ14) {
   return (
     '<h2>Acompanhamento municipal</h2><p>Indicadores acompanhados pelo município, fora do cofinanciamento federal.</p>' +
     (t || '<p class="vazio">Sem dados coletados nesta competência.</p>')
+  );
+}
+// ---------- o que falta no quadrimestre ----------
+// Para cada equipe e indicador federal com faixas crescentes (Regular < Suficiente < Bom < Ótimo): a média mensal necessária
+// nos meses que restam do quadrimestre para chegar ao conceito seguinte. O resultado do quadrimestre é a média dos meses
+// (NT nº 8/2026-DEAPS/SAPS/MS); na C2 e na C3 só contam os meses com desfecho, e a conta supõe desfecho nos meses que faltam.
+const ORDEM_K = ['r', 's', 'b', 'o'];
+const TETO = { bp: 100, cvat: 10 };
+function mesesQuad(comp) {
+  const q = ehQuad(comp) ? comp : quadDoMes(comp);
+  const [a, n] = q.split('-Q').map(Number);
+  return [1, 2, 3, 4].map((i) => a + '-' + String((n - 1) * 4 + i).padStart(2, '0'));
+}
+function faltaPara(cod, g, tipo, comp) {
+  const f = faixasDe(cod);
+  if (!f || f.map((x) => x[2]).join('') !== 'rsbo') return null; // faixa não crescente (C1, B3, B5): fica de fora
+  const vals = (g.porMes ? g.porMes.map((x) => resultado(x, tipo)) : [resultado(g, tipo)]).filter((v) => v != null && !isNaN(v));
+  const k = vals.length,
+    m = k ? vals.reduce((t, v) => t + v, 0) / k : null;
+  const atual = m == null ? null : conceito(cod, m);
+  if (atual === 'o') return null;
+  const prox = atual ? ORDEM_K[ORDEM_K.indexOf(atual) + 1] : 's';
+  const T = f.find((x) => x[2] === prox)[0];
+  const estrito = conceito(cod, T) !== prox; // "acima de" (> T) ou "a partir de" (≥ T)
+  const ultimo = mesesDe(ehQuad(comp) ? comp : quadDoMes(comp)).slice(-1)[0];
+  const r = mesesQuad(comp).filter((x) => x > ultimo).length;
+  const teto = TETO[FAIXA[cod]] != null ? TETO[FAIXA[cod]] : Infinity;
+  let precisa;
+  if (!r) precisa = 'quadrimestre sem meses restantes';
+  else {
+    const x = (T * (k + r) - (m || 0) * k) / r;
+    precisa =
+      x > teto || (x === teto && estrito)
+        ? 'não alcança neste quadrimestre'
+        : (estrito ? 'acima de ' : 'a partir de ') +
+          fmt(Math.max(x, 0), tipo) +
+          (r > 1 ? ' em média nos ' + r + ' meses' : ' no mês que falta');
+  }
+  return { m, k, atual, prox, precisa, r };
+}
+function secFalta(comp, filtro, titulo) {
+  if (!ehQuad(comp)) return '';
+  const linhas = [];
+  for (const cod of NOTAS) {
+    const cat = (window.CATALOGO || {})[cod] || { nome: cod, tipo: '' };
+    const ls = linhasDe(cod, mesesDe(comp), '').filter(filtro || (() => true));
+    for (const [, g] of agregar(ls, (l) => l.unidade + ' · ' + l.equipe)) {
+      if (g.codigo !== cod) continue;
+      const r = faltaPara(cod, g, cat.tipo, comp);
+      if (r) linhas.push({ eq: g.rot, cod, nome: nomeSem(cod, cat.nome), tipo: cat.tipo, ...r });
+    }
+  }
+  if (!linhas.length) return '';
+  linhas.sort((a, b) => a.eq.localeCompare(b.eq, 'pt') || NOTAS.indexOf(a.cod) - NOTAS.indexOf(b.cod));
+  return (
+    '<h3>' +
+    esc(titulo || 'O que falta para subir de conceito neste quadrimestre') +
+    '</h3><table class="csv"><thead><tr><th>Equipe</th><th>Indicador</th><th class="n">Média até agora</th><th>Conceito</th><th>Próximo</th><th>Média necessária nos meses restantes</th></tr></thead><tbody>' +
+    linhas
+      .map(
+        (x) =>
+          '<tr><td>' +
+          esc(x.eq) +
+          '</td><td><b>' +
+          esc(x.cod) +
+          '</b> · ' +
+          esc(x.nome) +
+          '</td><td class="n">' +
+          (x.m == null ? '–' : fmt(x.m, x.tipo)) +
+          '<small>' +
+          (x.k ? x.k + (x.k === 1 ? ' mês' : ' meses') : SEM_DESFECHO[x.cod] ? 'nenhum mês com quem feche o ciclo' : 'sem mês') +
+          '</small></td><td>' +
+          (x.atual ? kpill(x.atual) : '–') +
+          '</td><td>' +
+          kpill(x.prox) +
+          '</td><td>' +
+          esc(x.precisa) +
+          '</td></tr>',
+      )
+      .join('') +
+    '</tbody></table><p><small>Conta: o resultado do quadrimestre é a média dos meses; a média necessária é o valor que, somado aos meses já apurados, leva a média acima da faixa seguinte. Ficam de fora a C1, a B3 e a B5, cujas faixas não são crescentes (veja a régua). Na C2 e na C3 a conta supõe que, nos meses restantes, haja quem feche o ciclo.</small></p>'
   );
 }
 
@@ -2702,7 +2861,7 @@ function secRegua(comp, un) {
     let sub = '';
     for (const cod of gc) {
       if (!faixasDe(cod)) continue;
-      const ls = linhasDe(cod, [comp], un);
+      const ls = linhasDe(cod, mesesPara(cod, comp), un);
       if (!ls.length) continue;
       const cat = (window.CATALOGO || {})[cod] || { nome: cod, tipo: '' };
       const mun = agregar(ls, () => 'M').get(cod + '|M');
@@ -2790,7 +2949,7 @@ function secRegua(comp, un) {
     '<table class="csv so-csv"><thead><tr><th>Grupo</th><th>Código</th><th>Indicador</th><th>Município</th><th>Conceito</th><th>Equipes</th></tr></thead><tbody>' +
     csvl +
     '</tbody></table>';
-  if (Object.keys(FAIXAX).some((c) => faixasDe(c) && (dados[comp] || []).some((l) => l.codigo === c)))
+  if (Object.keys(FAIXAX).some((c) => faixasDe(c) && linhasComp(comp).some((l) => l.codigo === c)))
     out += '<p><small>* Faixa lida do desenho do dashboard, ainda a confirmar com a nota técnica vigente.</small></p>';
   return out;
 }
@@ -2803,11 +2962,17 @@ function secRegua(comp, un) {
 const soltaEq = (e) => !e || e === 'Município' || /^sem equipe$/i.test(e);
 const ordPt = (a, b) => a.localeCompare(b, 'pt');
 function unidadesDe(comp) {
-  return [...new Set((dados[comp] || []).map((l) => l.unidade).filter((u) => u && u !== 'Município'))].sort(ordPt);
+  return [
+    ...new Set(
+      linhasComp(comp)
+        .map((l) => l.unidade)
+        .filter((u) => u && u !== 'Município'),
+    ),
+  ].sort(ordPt);
 }
 function equipesDe(comp, un) {
   const m = new Map();
-  for (const l of dados[comp] || []) {
+  for (const l of linhasComp(comp)) {
     if (!l.unidade || l.unidade === 'Município' || soltaEq(l.equipe)) continue;
     if (un && l.unidade !== un) continue;
     const k = l.unidade + '|' + l.equipe;
@@ -2871,7 +3036,7 @@ function corpoEscopo(comp, E, csvl) {
     let reg = '',
       tab = '';
     for (const cod of gc) {
-      const todas = linhasDe(cod, [comp], '');
+      const todas = linhasDe(cod, mesesPara(cod, comp), '');
       const ls = E.uns || E.eqs ? todas.filter(f) : todas;
       if (!ls.length) continue;
       const cat = (window.CATALOGO || {})[cod] || { nome: cod, tipo: '' };
@@ -2882,7 +3047,7 @@ function corpoEscopo(comp, E, csvl) {
         k = dEq.n > 1 ? null : conceito(cod, v);
       const gm = E.ref ? agregar(todas, () => 'M').get(cod + '|M') : null,
         vm = gm ? resultado(gm, cat.tipo) : null;
-      const direto = g.direto !== undefined || g.semDesfecho,
+      const direto = g.direto !== undefined || g.semDesfecho || cat.tipo === 'contagem',
         nu = direto ? '—' : num(cat.tipo === 'pontos' ? g.pts : g.num, 0),
         de = direto ? '—' : num(g.den, 0);
       csvl.push(
@@ -2977,6 +3142,13 @@ function corpoEscopo(comp, E, csvl) {
             '</tbody></table>'
           : '');
   }
+  // Quadrimestre: o que falta para cada equipe do dossiê subir de conceito.
+  if (E.uns || E.eqs)
+    corpo += secFalta(
+      comp,
+      f,
+      E.nivel === 'Equipe' ? 'O que falta para subir de conceito neste quadrimestre' : 'O que falta, por equipe, neste quadrimestre',
+    );
   return corpo;
 }
 // Uma lista de dossiês, cada um começando em página nova e com o nome no topo de todas as suas páginas.
@@ -3118,6 +3290,16 @@ function secEstadual() {
         ' de 10'
       : 'Todos com dado') +
     '</small></div></div>';
+  // Nada lançado no período: uma linha com o que falta, em vez de uma página de "sem dado".
+  if (!n)
+    return (
+      h +
+      '<p class="vazio">Nenhum valor oficial lançado para o ' +
+      esc(NOMEQ(parcela.p)) +
+      '. Faltam: ' +
+      esc(c.linhas.map((x) => x.it.nome).join('; ')) +
+      '. Lance os valores em Estadual para calcular a nota.</p>'
+    );
   h +=
     '<table class="csv"><thead><tr><th>Indicador</th><th class="n">Peso</th><th>Valor</th><th>Comparação</th><th>Resultado</th><th class="n">Pontos</th></tr></thead><tbody>' +
     c.linhas
@@ -3153,7 +3335,7 @@ function secAbsenteismo(comp, un) {
     '<h2>Absenteísmo e filas</h2><p>Absenteísmo = faltas ÷ (atendimentos + faltas). Meta de referência do Q14.2.1: até ' +
     num(Q14, 2) +
     '%.</p>';
-  const ls = linhasDe('Q14.2.1', [comp], un);
+  const ls = linhasDe('Q14.2.1', mesesDe(comp), un);
   if (ls.length) {
     const mun = agregar(ls, () => 'M').get('Q14.2.1|M'),
       v = resultado(mun, 'percentual');
@@ -3221,25 +3403,37 @@ function secAbsenteismo(comp, un) {
       '</tbody></table>';
   } else h += '<p class="vazio">Sem o indicador Q14.2.1 nesta competência.</p>';
   // faltas por categoria profissional e tipo (relatório gerencial de absenteísmo)
-  const ab = (ABS[comp] || []).filter((x) => !un || x.unidade === un);
+  const ab = mesesDe(comp)
+    .flatMap((m) => ABS[m] || [])
+    .filter((x) => !un || x.unidade === un);
   if (ab.length) {
     const g = {};
     for (const x of ab) {
       const k = (x.grupoCBO || x.cbo || 'Outros') + '|' + x.tipoFalta;
       g[k] = (g[k] || 0) + (x.n || 0);
     }
+    // Nome legível da categoria (a extensão manda chaves como "medicos"; sem chave conhecida, vale o texto do CBO).
+    const NOMES_CBO = {
+      medicos: 'Médicos',
+      enfermeiros: 'Enfermeiros',
+      dentistas: 'Cirurgiões-dentistas',
+      odontologia: 'Cirurgiões-dentistas',
+      tecnicos: 'Técnicos e auxiliares',
+      outros: 'Outros',
+    };
+    const nomeCbo = (k) => NOMES_CBO[String(k).toLowerCase()] || String(k).charAt(0).toUpperCase() + String(k).slice(1);
     const grupos = [...new Set(ab.map((x) => x.grupoCBO || x.cbo || 'Outros'))].sort(),
       tipos = [...new Set(ab.map((x) => x.tipoFalta))].sort();
     h +=
-      '<h3>Agendamentos por categoria profissional e situação</h3><table class="csv"><thead><tr><th>Categoria</th>' +
+      '<h3>Faltas por categoria profissional e tipo de falta</h3><table class="csv"><thead><tr><th>Categoria</th>' +
       tipos.map((t) => '<th class="n">' + esc(t) + '</th>').join('') +
-      '<th class="n">Total</th></tr></thead><tbody>' +
+      '<th class="n">Total de faltas</th></tr></thead><tbody>' +
       grupos
         .map((gr) => {
           const t = tipos.map((tp) => g[gr + '|' + tp] || 0);
           return (
             '<tr><td>' +
-            esc(gr) +
+            esc(nomeCbo(gr)) +
             '</td>' +
             t.map((v) => '<td class="n">' + num(v, 0) + '</td>').join('') +
             '<td class="n"><b>' +
@@ -3267,7 +3461,7 @@ function secAbsenteismo(comp, un) {
       if (p.agendaLidaEm) o.d.push(p.semVaga ? 91 : p.diasVaga);
       else o.semAg++;
     }
-    const c1 = agregar(linhasDe('C1', [comp], un), (l) => l.unidade + '|' + (l.equipe || 'Sem equipe'));
+    const c1 = agregar(linhasDe('C1', [ultimoMes(comp)], un), (l) => l.unidade + '|' + (l.equipe || 'Sem equipe'));
     h +=
       '<h3>Espera por equipe (médicos, enfermeiros e cirurgiões-dentistas)</h3><p>Espera até a próxima vaga, ao lado da C1 (parcela de consultas de demanda programada). Espera = mediana de dias até a próxima vaga dos profissionais com agenda lida. As faltas de cada equipe estão na tabela "Por equipe", acima. Não há nomes de profissionais neste documento.</p>' +
       '<table class="csv"><thead><tr><th>Equipe</th><th class="n">Prof.</th><th class="n">Espera (mediana)</th><th>Espera (dias)</th><th class="n">C1 programada</th></tr></thead><tbody>' +
@@ -3301,12 +3495,12 @@ function secAbsenteismo(comp, un) {
 // ---------- visão geral ----------
 // soResumo: só os cartões (no relatório completo, os indicadores vêm detalhados na seção federal).
 function secGeral(comp, un, soResumo) {
-  const todas = (dados[comp] || []).filter((l) => !un || l.unidade === un);
+  const todas = linhasComp(comp).filter((l) => !un || l.unidade === un);
   const uns = new Set(todas.map((l) => l.unidade).filter((u) => u && u !== 'Município')),
     eqs = new Set(todas.filter((l) => l.equipe && l.equipe !== 'Município').map((l) => l.unidade + '|' + l.equipe));
   const tot = { o: 0, b: 0, s: 0, r: 0 };
   for (const cod of NOTAS) {
-    const ls = linhasDe(cod, [comp], un);
+    const ls = linhasDe(cod, mesesPara(cod, comp), un);
     if (!ls.length) continue;
     const cat = (window.CATALOGO || {})[cod] || { tipo: '' };
     [...agregar(ls, (l) => l.unidade + ' · ' + l.equipe).values()]
@@ -3325,13 +3519,13 @@ function secGeral(comp, un, soResumo) {
     eqs.size +
     ' equipe(s) com dados</small></div>' +
     (nt
-      ? '<div class="card"><small>Conceitos federais (prévia)</small><div class="v">' +
+      ? '<div class="card"><small>Conceitos por equipe (prévia federal)</small><div class="v">' +
         nt +
-        '</div><small>' +
+        '</div><small>avaliações (equipe × indicador): ' +
         ['o', 'b', 's', 'r'].map((k) => tot[k] + ' ' + NOMEC[k].toLowerCase()).join(' · ') +
         '</small></div>'
       : '');
-  const q = linhasDe('Q14.2.1', [comp], un);
+  const q = linhasDe('Q14.2.1', mesesDe(comp), un);
   if (q.length) {
     const m = agregar(q, () => 'M').get('Q14.2.1|M'),
       v = resultado(m, 'percentual');
@@ -3370,6 +3564,7 @@ function secGeral(comp, un, soResumo) {
 // Painel APS · relatório (documento, tela e emissão). Script comum: usa as funções e dados declarados nos outros arquivos relatorio-*.js.
 // ---------- documento ----------
 const mesLong = (c) => {
+  if (ehQuad(c)) return c.slice(-1) + 'º quadrimestre de ' + c.slice(0, 4);
   const [a, m] = c.split('-');
   return (
     ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][m - 1] +
@@ -3380,6 +3575,14 @@ const mesLong = (c) => {
 // Período de referência da competência: o mês inteiro e o quadrimestre do cofinanciamento federal.
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 function periodoRef(c) {
+  if (ehQuad(c)) {
+    const q = Number(c.slice(-1)),
+      ms = mesesDe(c);
+    return {
+      mes: 'Média dos meses com coleta: ' + ms.map((x) => MESES_CURTOS[Number(x.slice(5)) - 1]).join(', ') + ' (' + ms.length + ' de 4)',
+      quadrimestre: q + 'º quadrimestre de ' + c.slice(0, 4) + ' (' + MESES_CURTOS[(q - 1) * 4] + ' a ' + MESES_CURTOS[q * 4 - 1] + ')',
+    };
+  }
   const [a, m] = c.split('-').map(Number);
   const ult = new Date(Date.UTC(a, m, 0)).getUTCDate();
   const q = Math.ceil(m / 4);
@@ -3390,7 +3593,8 @@ function periodoRef(c) {
 }
 // Datas em que os dados desta competência foram coletados do PEC (primeira e última etapa usada).
 function datasColeta(comp) {
-  const ds = [...(dados[comp] || []), ...(ABS[comp] || [])]
+  const ds = mesesDe(comp)
+    .flatMap((m) => [...(dados[m] || []), ...(ABS[m] || [])])
     .map((l) => l.coletadoEm)
     .filter(Boolean)
     .map((d) => new Date(d))
@@ -3437,18 +3641,26 @@ function moldura(tipo, comp, abr, corpo) {
   const quando = new Date();
   const id =
     'PAPS-' + comp.replace('-', '') + '-' + tipo.slice(0, 3).toUpperCase() + '-' + quando.toISOString().slice(0, 16).replace(/\D/g, '');
+  // O estadual não usa a competência do PEC: vale a parcela, o período avaliado e os lançamentos oficiais.
+  const est = tipo === 'estadual';
   $('doc').innerHTML =
     '<div class="capa"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJQYWluZWwgQVBTIj4KICA8cmVjdCB4PSIzIiB5PSIzIiB3aWR0aD0iNTgiIGhlaWdodD0iNTgiIHJ4PSIxNCIgZmlsbD0iIzFGM0M3MiIvPgogIDxyZWN0IHg9IjE0IiB5PSIzNCIgd2lkdGg9IjgiIGhlaWdodD0iMTYiIHJ4PSIyIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii41NSIvPgogIDxyZWN0IHg9IjI4IiB5PSIyNCIgd2lkdGg9IjgiIGhlaWdodD0iMjYiIHJ4PSIyIiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii44Ii8+CiAgPHJlY3QgeD0iNDIiIHk9IjE2IiB3aWR0aD0iOCIgaGVpZ2h0PSIzNCIgcng9IjIiIGZpbGw9IiMwMEE3RTciLz4KICA8cGF0aCBkPSJNMTMgMjcgTDI1IDE5IEwzNCAyMyBMNDkgMTEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFDOUM3NiIgc3Ryb2tlLXdpZHRoPSIzLjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjQ5IiBjeT0iMTEiIHI9IjMuMiIgZmlsbD0iIzFDOUM3NiIvPgo8L3N2Zz4K" alt=""><div><div class="org">Painel APS · Secretaria de Saúde de Cajamar</div><h1>' +
     esc(TITULOS[tipo]) +
     '</h1></div></div>' +
-    '<dl class="meta"><div><dt>Competência</dt><dd>' +
-    esc(mesLong(comp)) +
-    '</dd></div><div><dt>Período de referência</dt><dd>' +
-    esc(periodoRef(comp).mes) +
-    '<br>' +
-    esc(periodoRef(comp).quadrimestre) +
-    '</dd></div><div><dt>Dados coletados do PEC em</dt><dd>' +
-    esc(datasColeta(comp)) +
+    '<dl class="meta"><div><dt>' +
+    (est ? 'Parcela' : 'Competência') +
+    '</dt><dd>' +
+    esc(est ? parcela.n : mesLong(comp)) +
+    '</dd></div><div><dt>' +
+    (est ? 'Período avaliado' : 'Período de referência') +
+    '</dt><dd>' +
+    (est
+      ? esc(NOMEQ(parcela.p)) + '<br>comparado com o ' + esc(NOMEQ(parcela.ant))
+      : esc(periodoRef(comp).mes) + '<br>' + esc(periodoRef(comp).quadrimestre)) +
+    '</dd></div><div><dt>' +
+    (est ? 'Origem dos valores' : 'Dados coletados do PEC em') +
+    '</dt><dd>' +
+    esc(est ? 'Lançamentos oficiais no Painel' : datasColeta(comp)) +
     '</dd></div><div><dt>Abrangência</dt><dd>' +
     esc(abr) +
     '</dd></div>' +
@@ -3463,9 +3675,11 @@ function moldura(tipo, comp, abr, corpo) {
     '</dd></div>' +
     '<div><dt>Código do documento</dt><dd>' +
     id +
-    '</dd></div><div><dt>Fonte</dt><dd>PEC e-SUS APS (coleta pela extensão) e lançamentos oficiais</dd></div></dl>' +
+    '</dd></div><div><dt>Fonte</dt><dd>' +
+    (est ? 'Lançamentos oficiais do IGM SUS Paulista (CIB 150/2025)' : 'PEC e-SUS APS (coleta pela extensão) e lançamentos oficiais') +
+    '</dd></div></dl>' +
     corpo +
-    '<div class="rodadoc"><b>Como ler este documento.</b> Os números são totais coletados do PEC e-SUS e calculados pelo Painel APS conforme as notas técnicas e as deliberações citadas; são uma prévia para acompanhamento, e o resultado oficial é o do Ministério da Saúde e da Secretaria de Estado da Saúde. Os indicadores de produção (atendimentos, procedimentos e atividades) contam o período de referência; os de acompanhamento de pessoas (por exemplo, C2 a C7 e CVAT) contam a janela da nota (em geral 12 meses) terminando no último dia da competência, sobre as pessoas vinculadas no dia da coleta. Valores marcados com ≈ são aproximados e “piso” indica que o valor real é igual ou maior. A explicação de cada coleta e de cada cálculo está em Como coletamos e calculamos (rodapé do Painel). Este documento não contém dados de pacientes.</div>';
+    '<div class="rodadoc"><b>Como ler este documento.</b> Os números são totais coletados do PEC e-SUS e calculados pelo Painel APS conforme as notas técnicas e as deliberações citadas; são uma prévia para acompanhamento, e o resultado oficial é o do Ministério da Saúde e da Secretaria de Estado da Saúde. Os indicadores de produção (atendimentos, procedimentos e atividades) contam o período de referência; os de acompanhamento de pessoas (por exemplo, C2 a C7 e CVAT) contam a janela da nota (em geral 12 meses) terminando no último dia da competência, sobre as pessoas vinculadas no dia da coleta. A C2 e a C3 contam só quem fecha o ciclo no mês (crianças que completam 2 anos; gestações que chegam ao 42º dia de puerpério, que sem baixa do parto no PEC é o 336º dia depois da DUM), pela leitura feita no começo do mês: sem a leitura, o mês fica “aguardando”; lido sem ninguém fechando o ciclo, fica fora da apuração; o valor pela situação de todas as pessoas aparece só como acompanhamento. No quadrimestre, o resultado de cada indicador federal é a média dos resultados mensais (NT nº 8/2026-DEAPS/SAPS/MS). Valores marcados com ≈ são aproximados e “piso” indica que o valor real é igual ou maior. A explicação de cada coleta e de cada cálculo está em Como coletamos e calculamos (rodapé do Painel). Este documento não contém dados de pacientes.</div>';
   document.title = 'Relatório · ' + TITULOS[tipo] + ' · ' + comp;
 }
 
@@ -3514,24 +3728,34 @@ function desenhar() {
 }
 async function carregarComp(comp) {
   if (!comp) return;
-  if (!dados[comp]) {
-    try {
-      const d = await fetch('/api/v1/dados?partes=indicadores,absenteismo&competencia=' + comp, { credentials: 'same-origin' });
-      if (d.ok) {
-        const j = await d.json();
-        dados[comp] = j.indicadores || [];
-        ABS[comp] = j.absenteismo || [];
-      }
-    } catch (_) {}
-  }
-  const uns = [...new Set((dados[comp] || []).map((l) => l.unidade).filter((u) => u && u !== 'Município'))].sort();
+  await Promise.all(
+    mesesDe(comp)
+      .filter((m) => !dados[m])
+      .map(async (m) => {
+        try {
+          const d = await fetch('/api/v1/dados?partes=indicadores,absenteismo&competencia=' + m, { credentials: 'same-origin' });
+          if (d.ok) {
+            const j = await d.json();
+            dados[m] = j.indicadores || [];
+            ABS[m] = j.absenteismo || [];
+          }
+        } catch (_) {}
+      }),
+  );
+  const uns = [
+    ...new Set(
+      linhasComp(comp)
+        .map((l) => l.unidade)
+        .filter((u) => u && u !== 'Município'),
+    ),
+  ].sort();
   const atual = $('un').value;
   $('un').innerHTML = '<option value="">Todas</option>' + uns.map((u) => '<option>' + esc(u) + '</option>').join('');
   $('un').value = uns.includes(atual) ? atual : '';
   FILAS = null;
   if (ehGestor()) {
     try {
-      const r = await fetch('/api/v1/filas?competencia=' + comp, { credentials: 'same-origin' });
+      const r = await fetch('/api/v1/filas?competencia=' + ultimoMes(comp), { credentials: 'same-origin' });
       if (r.ok) FILAS = await r.json();
     } catch (_) {}
   }
@@ -3595,10 +3819,18 @@ async function iniciar() {
       .sort()
       .reverse();
   } catch (_) {}
-  $('comp').innerHTML = COMPS.map((c) => '<option value="' + c + '">' + mesLong(c) + '</option>').join('');
+  // Meses e, à parte, os quadrimestres com coleta (resultado = média dos meses, como na NT nº 8/2026-DEAPS/SAPS/MS).
+  const QUADS = [...new Set(COMPS.map(quadDoMes))].sort().reverse();
+  $('comp').innerHTML =
+    '<optgroup label="Mês">' +
+    COMPS.map((c) => '<option value="' + c + '">' + mesLong(c) + '</option>').join('') +
+    '</optgroup><optgroup label="Quadrimestre (média dos meses)">' +
+    QUADS.map((c) => '<option value="' + c + '">' + mesLong(c) + '</option>').join('') +
+    '</optgroup>';
   const t = q.get('tipo');
   if (t && [...$('tipo').options].some((o) => o.value === t)) $('tipo').value = t;
-  if (q.get('competencia') && COMPS.includes(q.get('competencia'))) $('comp').value = q.get('competencia');
+  if (q.get('competencia') && (COMPS.includes(q.get('competencia')) || QUADS.includes(q.get('competencia'))))
+    $('comp').value = q.get('competencia');
   $('parcela').innerHTML = PARCELAS.map((P, i) => '<option value="' + i + '">' + P.n + '</option>').join('');
   $('parcela').value = '2';
   try {

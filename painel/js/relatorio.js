@@ -1,6 +1,7 @@
 // Painel APS · relatório (documento, tela e emissão). Script comum: usa as funções e dados declarados nos outros arquivos relatorio-*.js.
 // ---------- documento ----------
 const mesLong = (c) => {
+  if (ehQuad(c)) return c.slice(-1) + 'º quadrimestre de ' + c.slice(0, 4);
   const [a, m] = c.split('-');
   return (
     ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][m - 1] +
@@ -11,6 +12,14 @@ const mesLong = (c) => {
 // Período de referência da competência: o mês inteiro e o quadrimestre do cofinanciamento federal.
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 function periodoRef(c) {
+  if (ehQuad(c)) {
+    const q = Number(c.slice(-1)),
+      ms = mesesDe(c);
+    return {
+      mes: 'Média dos meses com coleta: ' + ms.map((x) => MESES_CURTOS[Number(x.slice(5)) - 1]).join(', ') + ' (' + ms.length + ' de 4)',
+      quadrimestre: q + 'º quadrimestre de ' + c.slice(0, 4) + ' (' + MESES_CURTOS[(q - 1) * 4] + ' a ' + MESES_CURTOS[q * 4 - 1] + ')',
+    };
+  }
   const [a, m] = c.split('-').map(Number);
   const ult = new Date(Date.UTC(a, m, 0)).getUTCDate();
   const q = Math.ceil(m / 4);
@@ -21,7 +30,8 @@ function periodoRef(c) {
 }
 // Datas em que os dados desta competência foram coletados do PEC (primeira e última etapa usada).
 function datasColeta(comp) {
-  const ds = [...(dados[comp] || []), ...(ABS[comp] || [])]
+  const ds = mesesDe(comp)
+    .flatMap((m) => [...(dados[m] || []), ...(ABS[m] || [])])
     .map((l) => l.coletadoEm)
     .filter(Boolean)
     .map((d) => new Date(d))
@@ -68,18 +78,26 @@ function moldura(tipo, comp, abr, corpo) {
   const quando = new Date();
   const id =
     'PAPS-' + comp.replace('-', '') + '-' + tipo.slice(0, 3).toUpperCase() + '-' + quando.toISOString().slice(0, 16).replace(/\D/g, '');
+  // O estadual não usa a competência do PEC: vale a parcela, o período avaliado e os lançamentos oficiais.
+  const est = tipo === 'estadual';
   $('doc').innerHTML =
     '<div class="capa"><img src="/img/painelaps.svg" alt=""><div><div class="org">Painel APS · Secretaria de Saúde de Cajamar</div><h1>' +
     esc(TITULOS[tipo]) +
     '</h1></div></div>' +
-    '<dl class="meta"><div><dt>Competência</dt><dd>' +
-    esc(mesLong(comp)) +
-    '</dd></div><div><dt>Período de referência</dt><dd>' +
-    esc(periodoRef(comp).mes) +
-    '<br>' +
-    esc(periodoRef(comp).quadrimestre) +
-    '</dd></div><div><dt>Dados coletados do PEC em</dt><dd>' +
-    esc(datasColeta(comp)) +
+    '<dl class="meta"><div><dt>' +
+    (est ? 'Parcela' : 'Competência') +
+    '</dt><dd>' +
+    esc(est ? parcela.n : mesLong(comp)) +
+    '</dd></div><div><dt>' +
+    (est ? 'Período avaliado' : 'Período de referência') +
+    '</dt><dd>' +
+    (est
+      ? esc(NOMEQ(parcela.p)) + '<br>comparado com o ' + esc(NOMEQ(parcela.ant))
+      : esc(periodoRef(comp).mes) + '<br>' + esc(periodoRef(comp).quadrimestre)) +
+    '</dd></div><div><dt>' +
+    (est ? 'Origem dos valores' : 'Dados coletados do PEC em') +
+    '</dt><dd>' +
+    esc(est ? 'Lançamentos oficiais no Painel' : datasColeta(comp)) +
     '</dd></div><div><dt>Abrangência</dt><dd>' +
     esc(abr) +
     '</dd></div>' +
@@ -94,9 +112,11 @@ function moldura(tipo, comp, abr, corpo) {
     '</dd></div>' +
     '<div><dt>Código do documento</dt><dd>' +
     id +
-    '</dd></div><div><dt>Fonte</dt><dd>PEC e-SUS APS (coleta pela extensão) e lançamentos oficiais</dd></div></dl>' +
+    '</dd></div><div><dt>Fonte</dt><dd>' +
+    (est ? 'Lançamentos oficiais do IGM SUS Paulista (CIB 150/2025)' : 'PEC e-SUS APS (coleta pela extensão) e lançamentos oficiais') +
+    '</dd></div></dl>' +
     corpo +
-    '<div class="rodadoc"><b>Como ler este documento.</b> Os números são totais coletados do PEC e-SUS e calculados pelo Painel APS conforme as notas técnicas e as deliberações citadas; são uma prévia para acompanhamento, e o resultado oficial é o do Ministério da Saúde e da Secretaria de Estado da Saúde. Os indicadores de produção (atendimentos, procedimentos e atividades) contam o período de referência; os de acompanhamento de pessoas (por exemplo, C2 a C7 e CVAT) contam a janela da nota (em geral 12 meses) terminando no último dia da competência, sobre as pessoas vinculadas no dia da coleta. Valores marcados com ≈ são aproximados e “piso” indica que o valor real é igual ou maior. A explicação de cada coleta e de cada cálculo está em Como coletamos e calculamos (rodapé do Painel). Este documento não contém dados de pacientes.</div>';
+    '<div class="rodadoc"><b>Como ler este documento.</b> Os números são totais coletados do PEC e-SUS e calculados pelo Painel APS conforme as notas técnicas e as deliberações citadas; são uma prévia para acompanhamento, e o resultado oficial é o do Ministério da Saúde e da Secretaria de Estado da Saúde. Os indicadores de produção (atendimentos, procedimentos e atividades) contam o período de referência; os de acompanhamento de pessoas (por exemplo, C2 a C7 e CVAT) contam a janela da nota (em geral 12 meses) terminando no último dia da competência, sobre as pessoas vinculadas no dia da coleta. A C2 e a C3 contam só quem fecha o ciclo no mês (crianças que completam 2 anos; gestações que chegam ao 42º dia de puerpério, que sem baixa do parto no PEC é o 336º dia depois da DUM), pela leitura feita no começo do mês: sem a leitura, o mês fica “aguardando”; lido sem ninguém fechando o ciclo, fica fora da apuração; o valor pela situação de todas as pessoas aparece só como acompanhamento. No quadrimestre, o resultado de cada indicador federal é a média dos resultados mensais (NT nº 8/2026-DEAPS/SAPS/MS). Valores marcados com ≈ são aproximados e “piso” indica que o valor real é igual ou maior. A explicação de cada coleta e de cada cálculo está em Como coletamos e calculamos (rodapé do Painel). Este documento não contém dados de pacientes.</div>';
   document.title = 'Relatório · ' + TITULOS[tipo] + ' · ' + comp;
 }
 
@@ -145,24 +165,34 @@ function desenhar() {
 }
 async function carregarComp(comp) {
   if (!comp) return;
-  if (!dados[comp]) {
-    try {
-      const d = await fetch('/api/v1/dados?partes=indicadores,absenteismo&competencia=' + comp, { credentials: 'same-origin' });
-      if (d.ok) {
-        const j = await d.json();
-        dados[comp] = j.indicadores || [];
-        ABS[comp] = j.absenteismo || [];
-      }
-    } catch (_) {}
-  }
-  const uns = [...new Set((dados[comp] || []).map((l) => l.unidade).filter((u) => u && u !== 'Município'))].sort();
+  await Promise.all(
+    mesesDe(comp)
+      .filter((m) => !dados[m])
+      .map(async (m) => {
+        try {
+          const d = await fetch('/api/v1/dados?partes=indicadores,absenteismo&competencia=' + m, { credentials: 'same-origin' });
+          if (d.ok) {
+            const j = await d.json();
+            dados[m] = j.indicadores || [];
+            ABS[m] = j.absenteismo || [];
+          }
+        } catch (_) {}
+      }),
+  );
+  const uns = [
+    ...new Set(
+      linhasComp(comp)
+        .map((l) => l.unidade)
+        .filter((u) => u && u !== 'Município'),
+    ),
+  ].sort();
   const atual = $('un').value;
   $('un').innerHTML = '<option value="">Todas</option>' + uns.map((u) => '<option>' + esc(u) + '</option>').join('');
   $('un').value = uns.includes(atual) ? atual : '';
   FILAS = null;
   if (ehGestor()) {
     try {
-      const r = await fetch('/api/v1/filas?competencia=' + comp, { credentials: 'same-origin' });
+      const r = await fetch('/api/v1/filas?competencia=' + ultimoMes(comp), { credentials: 'same-origin' });
       if (r.ok) FILAS = await r.json();
     } catch (_) {}
   }
@@ -226,10 +256,18 @@ async function iniciar() {
       .sort()
       .reverse();
   } catch (_) {}
-  $('comp').innerHTML = COMPS.map((c) => '<option value="' + c + '">' + mesLong(c) + '</option>').join('');
+  // Meses e, à parte, os quadrimestres com coleta (resultado = média dos meses, como na NT nº 8/2026-DEAPS/SAPS/MS).
+  const QUADS = [...new Set(COMPS.map(quadDoMes))].sort().reverse();
+  $('comp').innerHTML =
+    '<optgroup label="Mês">' +
+    COMPS.map((c) => '<option value="' + c + '">' + mesLong(c) + '</option>').join('') +
+    '</optgroup><optgroup label="Quadrimestre (média dos meses)">' +
+    QUADS.map((c) => '<option value="' + c + '">' + mesLong(c) + '</option>').join('') +
+    '</optgroup>';
   const t = q.get('tipo');
   if (t && [...$('tipo').options].some((o) => o.value === t)) $('tipo').value = t;
-  if (q.get('competencia') && COMPS.includes(q.get('competencia'))) $('comp').value = q.get('competencia');
+  if (q.get('competencia') && (COMPS.includes(q.get('competencia')) || QUADS.includes(q.get('competencia'))))
+    $('comp').value = q.get('competencia');
   $('parcela').innerHTML = PARCELAS.map((P, i) => '<option value="' + i + '">' + P.n + '</option>').join('');
   $('parcela').value = '2';
   try {

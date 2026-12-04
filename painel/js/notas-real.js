@@ -82,8 +82,13 @@ function montarREAL(porComp, ultimaColeta) {
       com = ms.filter((a) => escolhe(n.cod, ls, [a], true).length);
       acomp = com.length > 0;
     }
-    if (!com.length) com = meses.filter((a) => escolhe(n.cod, ls, [a]).length);
-    return { com, acomp, pega: (as) => escolhe(n.cod, ls, as, acomp) };
+    // Sem dado no período escolhido: usa os meses que têm dado, e o balão (i) avisa (foraDoPeriodo).
+    let foraDoPeriodo = false;
+    if (!com.length) {
+      com = meses.filter((a) => escolhe(n.cod, ls, [a]).length);
+      foraDoPeriodo = com.length > 0;
+    }
+    return { com, acomp, foraDoPeriodo, pega: (as) => escolhe(n.cod, ls, as, acomp) };
   };
   const calcula = (cod, rs) => {
     if (!rs.length) return null;
@@ -131,7 +136,7 @@ function montarREAL(porComp, ultimaColeta) {
     },
     // Texto da conta feita, com os totais do recorte (para o balão de informação).
     calculo(n, ls, ms) {
-      const { com, acomp, pega } = mesesDaConta(n, ls, ms);
+      const { com, acomp, foraDoPeriodo, pega } = mesesDaConta(n, ls, ms);
       const cat0 = (window.CATALOGO || {})[n.cod] || {};
       if (!com.length) return cat0.numerador ? ' Numerador: ' + cat0.numerador + '. Denominador: ' + cat0.denominador + '.' : '';
       const nf = (v, c) => v.toLocaleString('pt-BR', { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 });
@@ -175,16 +180,25 @@ function montarREAL(porComp, ultimaColeta) {
           nf(R.valor(n, ls, ms), n.fmt);
       const cat = (window.CATALOGO || {})[n.cod] || {};
       const def = cat.numerador ? ' Numerador: ' + cat.numerador + '. Denominador: ' + cat.denominador + '.' : '';
-      const aviso = acomp
-        ? ' ATENÇÃO: no período não há ' +
-          (n.cod === 'C2' ? 'criança que completou 2 anos' : 'gestação que chegou ao 42º dia de puerpério') +
-          '; pela NT nº 8/2026-DEAPS/SAPS/MS o indicador fica sem resultado. O valor mostrado é só acompanhamento, pela situação das pessoas ativas.'
-        : n.cod === 'C2' || n.cod === 'C3'
-          ? ' Só entram os meses com ' +
+      // Nenhuma linha de desfecho no período, para ninguém: a leitura de quem fecha o ciclo ainda não foi feita.
+      const semLeitura = acomp && !(porCod[n.cod] || []).some((l) => l.rec === 'desfecho' && ms.indexOf(l.a) >= 0);
+      const aviso = semLeitura
+        ? ' AGUARDANDO: a leitura de quem fecha o ciclo (' +
+          (n.cod === 'C2' ? 'crianças que completaram 2 anos' : 'gestações no 42º dia de puerpério') +
+          ') ainda não foi feita para este período. Sem ela, pela NT nº 8/2026-DEAPS/SAPS/MS, o indicador fica sem resultado; o valor mostrado é só acompanhamento, pela situação das pessoas ativas, e fica abaixo da nota real.'
+        : acomp
+          ? ' ATENÇÃO: no período não há ' +
             (n.cod === 'C2' ? 'criança que completou 2 anos' : 'gestação que chegou ao 42º dia de puerpério') +
-            ' (NT nº 8/2026-DEAPS/SAPS/MS).'
-          : '';
-      return def + ' Conta deste recorte: ' + t + '.' + aviso;
+            '; pela NT nº 8/2026-DEAPS/SAPS/MS o indicador fica sem resultado. O valor mostrado é só acompanhamento, pela situação das pessoas ativas.'
+          : n.cod === 'C2' || n.cod === 'C3'
+            ? ' Só entram os meses com ' +
+              (n.cod === 'C2' ? 'criança que completou 2 anos' : 'gestação que chegou ao 42º dia de puerpério') +
+              ' (NT nº 8/2026-DEAPS/SAPS/MS).'
+            : '';
+      const fora = foraDoPeriodo
+        ? ' ATENÇÃO: não há dado no período escolhido; o valor mostrado é de outros meses (' + com.map(mesTxt).join(', ') + ').'
+        : '';
+      return def + ' Conta deste recorte: ' + t + '.' + aviso + fora;
     },
     pessoas(n, u, e) {
       const rs = escolhe(n.cod, [{ u, e }], [R.atual]);

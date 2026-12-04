@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quem fecha o ciclo · Painel APS</title>
+    <link rel="icon" href="/img/painelaps.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" />
+    <style id="pagina">
+      @page {
+        size: A4 portrait;
+      }
+    </style>
+    <link rel="stylesheet" href="/css/relatorio.css" />
+    <style>
+      #doc .falta {
+        white-space: normal;
+        font-size: 12px;
+      }
+      #doc .falta span {
+        display: inline-block;
+        margin: 1px 6px 1px 0;
+        white-space: nowrap;
+      }
+      #doc .falta b {
+        display: inline-block;
+        min-width: 1.4em;
+        padding: 0 4px;
+        border-radius: 4px;
+        background: #fbe0e2;
+        color: #7a1420;
+        text-align: center;
+      }
+      #doc .falta .est b {
+        background: #fbeccb;
+        color: #6b4a00;
+      }
+      #doc .ok {
+        color: #145c3b;
+        font-weight: 700;
+      }
+      #doc .vz {
+        color: #8a94a6;
+      }
+      #doc table.ciclo td.n,
+      #doc table.ciclo th.n {
+        white-space: nowrap;
+      }
+      #doc .legenda {
+        columns: 2 320px;
+        font-size: 11.5px;
+        margin: 6px 0 0;
+        padding-left: 18px;
+      }
+      #doc .lista-acao {
+        margin: 6px 0 10px;
+        padding-left: 20px;
+        font-size: 13px;
+      }
+      #doc .unid {
+        margin-top: 22px;
+        break-after: avoid;
+      }
+      #doc table.ciclo tr {
+        break-inside: avoid;
+      }
+      @media print {
+        #doc .falta b {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="/css/tema.css" />
+    <link rel="stylesheet" href="/css/carregando.css" />
+    <script src="/js/publico/tema.js"></script>
+    <script src="/js/util.js"></script>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#1F3C72" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Painel APS" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/css/mobile.css" />
+    <script src="/js/publico/mobile.js" defer></script>
+    <style id="larg-pagina">
+      .topo,
+      main {
+        max-width: 1560px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topo-site">
+      <div class="topo">
+        <a class="marca" href="/"><img src="/img/painelaps.svg" alt="" width="34" height="34" /><span>Painel APS</span></a>
+        <div id="barra"></div>
+      </div>
+    </header>
+    <main>
+      <div class="ferr" role="group" aria-label="Opções">
+        <label>Mês<select id="mes"></select></label>
+        <label
+          >Unidade<select id="un">
+            <option value="">Todas</option>
+          </select></label
+        >
+        <div class="acoes"><button class="btn" id="imprimir" type="button">Imprimir / salvar em PDF</button></div>
+      </div>
+      <p class="dica">
+        Pela NT nº 8/2026-DEAPS/SAPS/MS, a nota mensal da C2 e da C3 vem só de quem fecha o ciclo no mês: as crianças que fazem 2 anos e as
+        gestações que chegam ao 42º dia de puerpério. A extensão Coletor APS lê esse grupo no começo do mês; o que falta ainda pode ser
+        feito e registrado no PEC até o fim do mês. Só totais por equipe: para achar as pessoas, use a lista do próprio PEC.
+      </p>
+      <article id="doc" aria-live="polite">
+        <p class="vazio"><span class="carr">Carregando…</span></p>
+      </article>
+    </main>
+    <script src="/js/sessao.js"></script>
+    <script src="/js/ciclo.js"></script>
+  </body>
+</html>
