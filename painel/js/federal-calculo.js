@@ -68,9 +68,17 @@ function resultado(g, tipo) {
   return g.val;
 }
 // Soma as linhas de um conjunto de meses num nível (município, unidade ou equipe).
+// C2 e C3 chegam em dois recortes (situação e desfecho) que nunca se somam: em cada grupo, vale o desfecho quando ele
+// existe e, sem ele, a situação (mesma regra da página Notas; NT nº 8/2026-DEAPS/SAPS/MS).
+const DOIS_RECORTES = new Set(['C2', 'C3']);
+function umRecorte(linhas, chave) {
+  const comDesf = new Set();
+  for (const l of linhas) if (DOIS_RECORTES.has(l.codigo) && l.recorte === 'desfecho') comDesf.add(l.codigo + '|' + chave(l));
+  return linhas.filter((l) => !DOIS_RECORTES.has(l.codigo) || (l.recorte === 'desfecho') === comDesf.has(l.codigo + '|' + chave(l)));
+}
 function agregar(linhas, chave) {
   const m = new Map();
-  for (const l of linhas) {
+  for (const l of umRecorte(linhas, chave)) {
     const k = l.codigo + '|' + chave(l);
     const g = m.get(k) || { codigo: l.codigo, rot: chave(l), num: 0, den: 0, pts: 0, val: 0 };
     g.num += l.numerador || 0;

@@ -2002,9 +2002,17 @@ function resultado(g, tipo) {
   return g.val;
 }
 // Soma as linhas de um conjunto de meses num nível (município, unidade ou equipe).
+// C2 e C3 chegam em dois recortes (situação e desfecho) que nunca se somam: em cada grupo, vale o desfecho quando ele
+// existe e, sem ele, a situação (mesma regra da página Notas; NT nº 8/2026-DEAPS/SAPS/MS).
+const DOIS_RECORTES = new Set(['C2', 'C3']);
+function umRecorte(linhas, chave) {
+  const comDesf = new Set();
+  for (const l of linhas) if (DOIS_RECORTES.has(l.codigo) && l.recorte === 'desfecho') comDesf.add(l.codigo + '|' + chave(l));
+  return linhas.filter((l) => !DOIS_RECORTES.has(l.codigo) || (l.recorte === 'desfecho') === comDesf.has(l.codigo + '|' + chave(l)));
+}
 function agregar(linhas, chave) {
   const m = new Map();
-  for (const l of linhas) {
+  for (const l of umRecorte(linhas, chave)) {
     const k = l.codigo + '|' + chave(l);
     const g = m.get(k) || { codigo: l.codigo, rot: chave(l), num: 0, den: 0, pts: 0, val: 0 };
     g.num += l.numerador || 0;
@@ -2379,6 +2387,16 @@ const kpillDist = (d) =>
         .map((k) => '<span class="cc k-' + k + '">' + d.c[k] + ' ' + NOMEC[k] + '</span>')
         .join(' ')
     : '';
+// Barra horizontal (classes .bar do relatorio.css): valor v numa escala de 0 a max, com traço na meta.
+const barra = (v, max, meta, cor) => {
+  const p = (x) => Math.max(0, Math.min(100, (x / max) * 100)).toFixed(1) + '%';
+  return (
+    '<div class="bar">' +
+    (v == null || isNaN(v) ? '' : '<span style="width:' + p(v) + ';background:' + cor + '"></span>') +
+    (meta == null ? '' : '<em style="left:' + p(meta) + '"></em>') +
+    '</div>'
+  );
+};
 const kpill = (k) => (k ? '<span class="cc k-' + k + '">' + NOMEC[k] + '</span>' : '');
 const ehGestor = () => USUARIO && (USUARIO.perfil === 'admin' || USUARIO.perfil === 'gestor');
 const med = (a) => {
@@ -2530,9 +2548,10 @@ function secFederal(comp, un) {
   }
   return h;
 }
-function secMunicipal(comp, un) {
+// semQ14: no relatório completo, o absenteísmo (Q14.2.1) fica só na seção própria.
+function secMunicipal(comp, un, semQ14) {
   const g = GRUPOS[GRUPOS.length - 1];
-  const t = tabelaCods(g[1], comp, un, false);
+  const t = tabelaCods(semQ14 ? g[1].filter((c) => c !== 'Q14.2.1') : g[1], comp, un, false);
   return (
     '<h2>Acompanhamento municipal</h2><p>Indicadores acompanhados pelo município, fora do cofinanciamento federal.</p>' +
     (t || '<p class="vazio">Sem dados coletados nesta competência.</p>')
@@ -2930,6 +2949,22 @@ function secEscopos(comp, lista, intro) {
 }
 const INTRO_ESC =
   'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, cada conceito tem textura própria). O marcador escuro é o resultado desta página e o contorno é o município, para comparar.';
+// Unidade com uma só equipe: quando o dossiê da equipe sai igual ao da unidade, a página da equipe não se repete e o
+// nome dela passa para o cabeçalho da unidade.
+function semRepetidas(comp, lista) {
+  const corpo = (E) => corpoEscopo(comp, E, []);
+  const fora = new Set();
+  const out = lista.map((E) => {
+    if (E.nivel !== 'Unidade') return E;
+    const u = [...E.uns][0],
+      eqs = lista.filter((x) => x.nivel === 'Equipe' && x.uns.has(u));
+    if (eqs.length !== 1 || corpo(eqs[0]) !== corpo(E)) return E;
+    fora.add(eqs[0]);
+    const tipo = eqs[0].sub.slice(u.length + 3);
+    return { ...E, sub: 'Equipe única: ' + eqs[0].nome + (tipo ? ' · ' + tipo : '') };
+  });
+  return out.filter((E) => !fora.has(E));
+}
 // Lista de dossiês de um lote. modo: todos | unidades | equipes. sel: valores marcados.
 function listaLote(comp, modo, sel, comMun) {
   const L = [];
@@ -2943,7 +2978,7 @@ function listaLote(comp, modo, sel, comMun) {
   }
   if (modo === 'unidades') for (const u of unidadesDe(comp)) if (sel.includes(u)) L.push(escUnidade(comp, u));
   if (modo === 'equipes') for (const t of eqs) if (sel.includes(t.u + '|' + t.e)) L.push(escEquipe(t));
-  return L;
+  return semRepetidas(comp, L);
 }
 // Seletor de caixas de marcar (unidades ou equipes agrupadas por unidade).
 function painelSel(el, itens, marcados, aoMudar) {
@@ -3100,7 +3135,7 @@ function secAbsenteismo(comp, un) {
         '</tbody></table>';
     const eqs = agregar(ls, (l) => l.unidade + ' · ' + l.equipe);
     h +=
-      '<h3>Por equipe</h3><table class="csv"><thead><tr><th>Equipe</th><th class="n">Faltas</th><th class="n">Agendamentos</th><th class="n">Absenteísmo</th></tr></thead><tbody>' +
+      '<h3>Por equipe</h3><table class="csv"><thead><tr><th>Equipe</th><th class="n">Faltas</th><th class="n">Agendamentos</th><th class="n">Absenteísmo</th><th>Absenteísmo (meta)</th></tr></thead><tbody>' +
       [...eqs.values()]
         .filter((g) => g.codigo === 'Q14.2.1')
         .sort((a, b) => a.rot.localeCompare(b.rot))
@@ -3115,7 +3150,9 @@ function secAbsenteismo(comp, un) {
             num(g.den, 0) +
             '</td><td class="n"><b>' +
             pct(r) +
-            '</b></td></tr>'
+            '</b></td><td>' +
+            barra(r, 40, Q14, r == null ? '#8A979F' : r <= Q14 ? '#2F9E6E' : '#D64545') +
+            '</td></tr>'
           );
         })
         .join('') +
@@ -3155,30 +3192,27 @@ function secAbsenteismo(comp, un) {
       '</tbody></table>';
   }
   // filas por equipe (sem nomes de profissionais)
-  if (!ehGestor()) h += '<h3>Filas e faltas por equipe</h3><p class="vazio">Esta parte é restrita a administradores e gestores.</p>';
+  if (!ehGestor()) h += '<h3>Espera por equipe</h3><p class="vazio">Esta parte é restrita a administradores e gestores.</p>';
   else if (!FILAS || !FILAS.profissionais || !FILAS.profissionais.length)
-    h += '<h3>Filas e faltas por equipe</h3><p class="vazio">Sem dados de filas e faltas para esta competência.</p>';
+    h += '<h3>Espera por equipe</h3><p class="vazio">Sem dados de filas para esta competência.</p>';
   else {
     const gq = {};
     for (const p of FILAS.profissionais) {
       if (un && p.unidade !== un) continue;
       const k = p.unidade + '|' + (p.equipe || 'Sem equipe');
-      (gq[k] = gq[k] || { un: p.unidade, eq: p.equipe || 'Sem equipe', f: 0, a: 0, d: [], prof: 0, semAg: 0 }).prof++;
+      (gq[k] = gq[k] || { un: p.unidade, eq: p.equipe || 'Sem equipe', d: [], prof: 0, semAg: 0 }).prof++;
       const o = gq[k];
-      o.f += p.faltas || 0;
-      o.a += p.atendimentos || 0;
       if (p.agendaLidaEm) o.d.push(p.semVaga ? 91 : p.diasVaga);
       else o.semAg++;
     }
     const c1 = agregar(linhasDe('C1', [comp], un), (l) => l.unidade + '|' + (l.equipe || 'Sem equipe'));
     h +=
-      '<h3>Filas e faltas por equipe (médicos, enfermeiros e cirurgiões-dentistas)</h3><p>Faltas e espera por equipe, ao lado da C1 (parcela de consultas de demanda programada). Espera = mediana de dias até a próxima vaga dos profissionais com agenda lida. Não há nomes de profissionais neste documento.</p>' +
-      '<table class="csv"><thead><tr><th>Equipe</th><th class="n">Prof.</th><th class="n">Faltas</th><th class="n">Absenteísmo</th><th>Faltas (risco: meta)</th><th class="n">Espera (mediana)</th><th>Espera (dias)</th><th class="n">C1 programada</th></tr></thead><tbody>' +
+      '<h3>Espera por equipe (médicos, enfermeiros e cirurgiões-dentistas)</h3><p>Espera até a próxima vaga, ao lado da C1 (parcela de consultas de demanda programada). Espera = mediana de dias até a próxima vaga dos profissionais com agenda lida. As faltas de cada equipe estão na tabela "Por equipe", acima. Não há nomes de profissionais neste documento.</p>' +
+      '<table class="csv"><thead><tr><th>Equipe</th><th class="n">Prof.</th><th class="n">Espera (mediana)</th><th>Espera (dias)</th><th class="n">C1 programada</th></tr></thead><tbody>' +
       Object.values(gq)
         .sort((a, b) => (a.un + a.eq).localeCompare(b.un + b.eq, 'pt'))
         .map((o) => {
-          const r = o.f + o.a ? (o.f / (o.f + o.a)) * 100 : null,
-            m = med(o.d),
+          const m = med(o.d),
             g = c1.get('C1|' + o.un + '|' + o.eq);
           return (
             '<tr><td>' +
@@ -3187,14 +3221,6 @@ function secAbsenteismo(comp, un) {
             esc(o.un) +
             '</small></td><td class="n">' +
             o.prof +
-            '</td><td class="n">' +
-            num(o.f, 0) +
-            ' de ' +
-            num(o.f + o.a, 0) +
-            '</td><td class="n"><b>' +
-            pct(r) +
-            '</b></td><td>' +
-            barra(r, 40, Q14, r == null ? '#8A979F' : r <= Q14 ? '#2F9E6E' : '#D64545') +
             '</td><td class="n">' +
             (m == null ? 'agenda não lida' : m > 90 ? '90+ dias' : m + ' d') +
             '</td><td>' +
@@ -3211,7 +3237,8 @@ function secAbsenteismo(comp, un) {
 }
 
 // ---------- visão geral ----------
-function secGeral(comp, un) {
+// soResumo: só os cartões (no relatório completo, os indicadores vêm detalhados na seção federal).
+function secGeral(comp, un, soResumo) {
   const todas = (dados[comp] || []).filter((l) => !un || l.unidade === un);
   const uns = new Set(todas.map((l) => l.unidade).filter((u) => u && u !== 'Município')),
     eqs = new Set(todas.filter((l) => l.equipe && l.equipe !== 'Município').map((l) => l.unidade + '|' + l.equipe));
@@ -3265,6 +3292,7 @@ function secGeral(comp, un) {
       '</small></div>';
   }
   h += '</div>';
+  if (soResumo) return h;
   const t = tabelaCods(
     ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'CVAT', 'B1', 'B3', 'B4', 'B5', 'B6', 'M1', 'M2', 'CR1', 'CR2', 'CR3', 'CR4'],
     comp,
@@ -3406,7 +3434,7 @@ function desenhar() {
   let corpo = '',
     abr = un || 'Município e todas as unidades';
   if (tipo === 'geral') corpo = secGeral(comp, un);
-  if (tipo === 'federal' || tipo === 'completo') corpo += (tipo === 'completo' ? secGeral(comp, un) : '') + secFederal(comp, un);
+  if (tipo === 'federal' || tipo === 'completo') corpo += (tipo === 'completo' ? secGeral(comp, un, true) : '') + secFederal(comp, un);
   if (tipo === 'regua' || tipo === 'completo') corpo += secRegua(comp, un);
   if (tipo === 'unidades' || tipo === 'equipes' || tipo === 'agrupado') {
     const r = escoposDaTela(tipo, comp, un);
@@ -3418,7 +3446,7 @@ function desenhar() {
         '</p>';
   }
   if (tipo === 'estadual' || tipo === 'completo') corpo += secEstadual();
-  if (tipo === 'municipal' || tipo === 'completo') corpo += secMunicipal(comp, un);
+  if (tipo === 'municipal' || tipo === 'completo') corpo += secMunicipal(comp, un, tipo === 'completo');
   if (tipo === 'absenteismo' || tipo === 'completo') corpo += secAbsenteismo(comp, un);
   moldura(tipo, comp, tipo === 'estadual' ? 'Município' : abr, corpo);
 }

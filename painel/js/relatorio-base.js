@@ -36,6 +36,16 @@ const kpillDist = (d) =>
         .map((k) => '<span class="cc k-' + k + '">' + d.c[k] + ' ' + NOMEC[k] + '</span>')
         .join(' ')
     : '';
+// Barra horizontal (classes .bar do relatorio.css): valor v numa escala de 0 a max, com traço na meta.
+const barra = (v, max, meta, cor) => {
+  const p = (x) => Math.max(0, Math.min(100, (x / max) * 100)).toFixed(1) + '%';
+  return (
+    '<div class="bar">' +
+    (v == null || isNaN(v) ? '' : '<span style="width:' + p(v) + ';background:' + cor + '"></span>') +
+    (meta == null ? '' : '<em style="left:' + p(meta) + '"></em>') +
+    '</div>'
+  );
+};
 const kpill = (k) => (k ? '<span class="cc k-' + k + '">' + NOMEC[k] + '</span>' : '');
 const ehGestor = () => USUARIO && (USUARIO.perfil === 'admin' || USUARIO.perfil === 'gestor');
 const med = (a) => {
