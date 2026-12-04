@@ -36,7 +36,7 @@ function tabelaCods(cods, comp, un, comEquipes) {
             .join(' · ')
         : '';
     }
-    const direto = mun.direto !== undefined;
+    const direto = mun.direto !== undefined || mun.semDesfecho;
     const nu = direto ? '—' : cat.tipo === 'pontos' ? num(mun.pts, 0) : num(mun.num, 0),
       de = direto ? '—' : num(mun.den, 0);
     const aprox = cat.precisao === 'aproximado' ? ' ≈' : cat.precisao === 'piso' ? ' (piso)' : '';
@@ -56,6 +56,7 @@ function tabelaCods(cods, comp, un, comEquipes) {
       fmt(vm, cat.tipo) +
       '</b>' +
       aprox +
+      obsResultado(mun, cat.tipo) +
       '</td><td>' +
       (porEquipe ? (comEquipes ? '<small>por equipe →</small>' : kpillDist(dEq)) : kpill(km) + (km && FAIXAX[cod] ? ' *' : '')) +
       '</td>' +

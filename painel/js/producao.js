@@ -347,7 +347,7 @@ function tabEmulti(ms, chaves) {
 
 // ---------- notas ----------
 // Resultado de um indicador para um conjunto de equipes num conjunto de meses.
-// Indicadores de situação (C2 a C7, CVAT, M1…) não se somam entre meses: no período vale o último mês.
+// Indicadores federais: média dos resultados mensais (agregar); municipais de retrato do mês: vale o último mês.
 function nota(cod, meses, chaves) {
   const usar = meses.length > 1 && NAO_SOMA_MESES.has(cod) ? [meses[meses.length - 1]] : meses;
   const ls = linhasDe(cod, usar, '').filter((l) => chaves.has(N(l.unidade) + '|' + N(l.equipe)));

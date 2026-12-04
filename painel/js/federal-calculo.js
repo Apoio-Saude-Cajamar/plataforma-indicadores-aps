@@ -14,34 +14,9 @@ const GRUPOS = [
     ['Q14.2.1', 'Q12.2', 'S20', 'S3', 'S4', 'VINC6A12', 'TERR-ATU', 'TERR-COMP', 'TERR-VIS', 'TERR-FA'],
   ],
 ];
-const NAO_SOMA_MESES = new Set([
-  'C7',
-  'CVAT',
-  'M1',
-  'Q12.2',
-  'VINC6A12',
-  'TERR-ATU',
-  'TERR-COMP',
-  'TERR-VIS',
-  'TERR-FA',
-  'CVAT-CAD',
-  'CVAT-ACO',
-  'C7-A',
-  'C7-B',
-  'C7-C',
-  'C7-D',
-  'C2',
-  'C3',
-  'C4',
-  'C5',
-  'C6',
-  'S20',
-  'S3',
-  'S4',
-  'CR2',
-  'CR3',
-  'CR4',
-]);
+// Indicadores municipais de retrato do mês (situação): com vários meses, vale o mês mais recente. Os indicadores federais
+// não entram aqui: com vários meses, agregar() faz a média dos resultados mensais (NT nº 8/2026-DEAPS/SAPS/MS).
+const NAO_SOMA_MESES = new Set(['Q12.2', 'VINC6A12', 'TERR-ATU', 'TERR-COMP', 'TERR-VIS', 'TERR-FA', 'S20', 'S3', 'S4']);
 // Subitens como C7-B têm nomes que já começam por "C7 · B:"; tira o prefixo repetido (o código aparece à esquerda).
 const nomeSem = (cod, n) => {
   const b = cod.split('-')[0];
@@ -60,33 +35,93 @@ const mesNome = (c) => {
   const [a, m] = c.split('-');
   return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][m - 1] + '/' + a;
 };
+// Resultado de um grupo. Vários meses (indicadores federais): média dos resultados mensais (NT nº 8/2026-DEAPS/SAPS/MS,
+// item 4.1). C2 e C3 sem desfecho no mês: sem resultado (o mês fica fora da média, como no Quadro 1 da NT).
 function resultado(g, tipo) {
+  if (g.porMes) return mediaMeses(g.porMes.map((x) => resultado(x, tipo)));
+  if (g.semDesfecho) return null;
   if (g.direto !== undefined) return g.direto;
   if (tipo === 'pontos') return g.den ? g.pts / g.den : null;
   if (tipo === 'percentual') return g.den ? (100 * g.num) / g.den : null;
   if (tipo === 'razao') return g.den ? g.num / g.den : null;
   return g.val;
 }
-// Soma as linhas de um conjunto de meses num nível (município, unidade ou equipe).
-// C2 e C3 chegam em dois recortes (situação e desfecho) que nunca se somam: em cada grupo, vale o desfecho quando ele
-// existe e, sem ele, a situação (mesma regra da página Notas; NT nº 8/2026-DEAPS/SAPS/MS).
-const DOIS_RECORTES = new Set(['C2', 'C3']);
-function umRecorte(linhas, chave) {
-  const comDesf = new Set();
-  for (const l of linhas) if (DOIS_RECORTES.has(l.codigo) && l.recorte === 'desfecho') comDesf.add(l.codigo + '|' + chave(l));
-  return linhas.filter((l) => !DOIS_RECORTES.has(l.codigo) || (l.recorte === 'desfecho') === comDesf.has(l.codigo + '|' + chave(l)));
+const mediaMeses = (vs) => {
+  const v = vs.filter((x) => x != null && !isNaN(x));
+  return v.length ? v.reduce((t, x) => t + x, 0) / v.length : null;
+};
+// Valor de acompanhamento da C2/C3 pelo recorte de situação (quem está ativo no mês). Não é o resultado do Ministério.
+function acompanhamento(g, tipo) {
+  if (g.porMes) return mediaMeses(g.porMes.map((x) => acompanhamento(x, tipo)));
+  return g.acomp ? resultado(g.acomp, tipo) : null;
 }
+// Meses com resultado (os que entram na média).
+const mesesValidos = (g, tipo) => (g.porMes ? g.porMes.filter((x) => resultado(x, tipo) != null).length : resultado(g, tipo) == null ? 0 : 1);
+const SEM_DESFECHO = { C2: 'criança que completou 2 anos', C3: 'gestação que chegou ao 42º dia de puerpério' };
+// Observação curta ao lado do resultado: mês sem desfecho (C2/C3) ou média de vários meses.
+function obsResultado(g, tipo) {
+  if (!g) return '';
+  const cod = g.codigo,
+    v = resultado(g, tipo),
+    ac = acompanhamento(g, tipo),
+    n = g.porMes ? g.porMes.length : 1,
+    nv = mesesValidos(g, tipo);
+  let t = '';
+  if (v == null && SEM_DESFECHO[cod]) t = (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
+  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com desfecho' : '');
+  if (ac != null && SEM_DESFECHO[cod]) t += (t ? ' · ' : '') + 'acompanhamento (situação): ' + fmt(ac, tipo);
+  return t ? '<small class="obs-ap" style="display:block;font-weight:400">' + esc(t) + '</small>' : '';
+}
+// C2 e C3 chegam em dois recortes que nunca se somam. O resultado usa só o desfecho (C2: crianças que completaram 2 anos;
+// C3: gestações que chegaram ao 42º dia de puerpério); a situação fica como acompanhamento.
+const DOIS_RECORTES = new Set(['C2', 'C3']);
+// Indicadores do cofinanciamento federal: entre meses, média dos resultados mensais; os demais somam os meses.
+const MEDIA_MESES = (cod) => NOTAS.includes(cod) || /^(C7|CVAT)-/.test(cod);
+// Soma as linhas num nível (município, unidade ou equipe). Linhas de vários meses (marcadas por linhasDe com _comp):
+// cada mês é apurado à parte e o resultado é a média dos meses.
 function agregar(linhas, chave) {
+  const porComp = new Map();
+  for (const l of linhas) {
+    const c = l._comp || '';
+    if (!porComp.has(c)) porComp.set(c, []);
+    porComp.get(c).push(l);
+  }
+  if (porComp.size <= 1) return agregarMes(linhas, chave);
+  const out = new Map();
+  for (const ls of porComp.values())
+    for (const [k, g] of agregarMes(ls, chave)) {
+      const media = MEDIA_MESES(g.codigo);
+      const t = out.get(k) || { codigo: g.codigo, rot: g.rot, num: 0, den: 0, pts: 0, val: 0, ...(media ? { porMes: [] } : {}) };
+      if (media) t.porMes.push(g);
+      if (!g.semDesfecho) {
+        t.num += g.num || 0;
+        t.den += g.den || 0;
+        t.pts += g.pts || 0;
+        t.val += g.val || 0;
+      }
+      out.set(k, t);
+    }
+  // Compostos (C7, CVAT): sem numerador e denominador próprios; o resultado é a média dos meses.
+  for (const t of out.values()) if (t.porMes && t.porMes.some((x) => x.direto !== undefined)) t.direto = mediaMeses(t.porMes.map((x) => x.direto));
+  return out;
+}
+function agregarMes(linhas, chave) {
   const m = new Map();
-  for (const l of umRecorte(linhas, chave)) {
+  for (const l of linhas) {
     const k = l.codigo + '|' + chave(l);
     const g = m.get(k) || { codigo: l.codigo, rot: chave(l), num: 0, den: 0, pts: 0, val: 0 };
-    g.num += l.numerador || 0;
-    g.den += l.denominador || 0;
-    g.pts += l.somaPontos || 0;
-    g.val += l.valor || 0;
+    let alvo = g;
+    if (DOIS_RECORTES.has(l.codigo)) {
+      if (l.recorte === 'desfecho') g.temDesfecho = true;
+      else alvo = g.acomp = g.acomp || { codigo: l.codigo, num: 0, den: 0, pts: 0, val: 0 };
+    }
+    alvo.num += l.numerador || 0;
+    alvo.den += l.denominador || 0;
+    alvo.pts += l.somaPontos || 0;
+    alvo.val += l.valor || 0;
     m.set(k, g);
   }
+  for (const g of m.values()) if (DOIS_RECORTES.has(g.codigo) && !g.temDesfecho) g.semDesfecho = true;
   // C7: nota a partir dos itens A a D (pesos 20, 30, 30, 20). CVAT: escores do cadastro e do acompanhamento.
   const rots = new Set([...m.values()].map((g) => g.rot));
   for (const r of rots) {
@@ -287,11 +322,12 @@ let FILTRO_EQ = '';
 const doEq = (l) => !FILTRO_EQ || l.unidade + '|' + l.equipe === FILTRO_EQ;
 function linhasDe(cod, comps, un) {
   let ls = [];
+  // Cada linha leva a competência (_comp): com vários meses, agregar() apura mês a mês.
   comps.forEach((c) =>
     ls.push(
-      ...(dados[c] || []).filter(
-        (l) => l.codigo === cod || (cod === 'C7' && /^C7-/.test(l.codigo)) || (cod === 'CVAT' && /^CVAT-/.test(l.codigo)),
-      ),
+      ...(dados[c] || [])
+        .filter((l) => l.codigo === cod || (cod === 'C7' && /^C7-/.test(l.codigo)) || (cod === 'CVAT' && /^CVAT-/.test(l.codigo)))
+        .map((l) => (comps.length > 1 ? Object.assign({ _comp: c }, l) : l)),
     ),
   );
   ls = ls.filter((l) => l.recorte !== 'desfecho' || cod === 'C2' || cod === 'C3');

@@ -83,7 +83,7 @@ function corpoEscopo(comp, E, csvl) {
         k = dEq.n > 1 ? null : conceito(cod, v);
       const gm = E.ref ? agregar(todas, () => 'M').get(cod + '|M') : null,
         vm = gm ? resultado(gm, cat.tipo) : null;
-      const direto = g.direto !== undefined,
+      const direto = g.direto !== undefined || g.semDesfecho,
         nu = direto ? '—' : num(cat.tipo === 'pontos' ? g.pts : g.num, 0),
         de = direto ? '—' : num(g.den, 0);
       csvl.push(
@@ -147,7 +147,9 @@ function corpoEscopo(comp, E, csvl) {
           de +
           '</td><td class="n"><b>' +
           fmt(v, cat.tipo) +
-          '</b></td>' +
+          '</b>' +
+          obsResultado(g, cat.tipo) +
+          '</td>' +
           (E.ref ? '<td class="n">' + fmt(vm, cat.tipo) + '</td>' : '') +
           '</tr>';
     }

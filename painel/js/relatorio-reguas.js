@@ -116,7 +116,19 @@ function secRegua(comp, un) {
         .filter((v) => v != null);
       const dEq = distEquipes(cod, ls, cat.tipo);
       const reg = reguaHtml(cod, vm, { vals: eqs });
-      if (!reg) continue;
+      if (!reg) {
+        // C2/C3 sem desfecho no mês: não há régua, mas o indicador não some da página.
+        if (vm == null && SEM_DESFECHO[cod])
+          sub +=
+            '<div class="reg"><div class="nm"><b>' +
+            esc(cod) +
+            '</b> · ' +
+            esc(nomeSem(cod, cat.nome)) +
+            '<div class="vl"><b>–</b>' +
+            obsResultado(mun, cat.tipo) +
+            '</div></div><div></div></div>';
+        continue;
+      }
       n++;
       const faixa =
         eqs.length > 1
