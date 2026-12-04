@@ -118,7 +118,18 @@ function corpoEscopo(comp, E, csvl) {
           '</td></tr>',
       );
       const r = faixasDe(cod) ? reguaHtml(cod, v, E.ref ? { ref: vm } : {}) : '';
-      if (r)
+      // C2/C3 sem desfecho no mês: fica no bloco das réguas, sem régua, com a observação (não vai para a tabela).
+      if (!r && v == null && SEM_DESFECHO[cod] && faixasDe(cod))
+        reg +=
+          '<div class="reg"><div class="nm"><b>' +
+          esc(cod) +
+          '</b> · ' +
+          esc(nomeSem(cod, cat.nome)) +
+          '<div class="vl"><b>–</b>' +
+          (E.ref ? '<span>município: ' + fmt(vm, cat.tipo) + '</span>' : '') +
+          obsResultado(g, cat.tipo) +
+          '</div></div><div></div></div>';
+      else if (r)
         reg +=
           '<div class="reg"><div class="nm"><b>' +
           esc(cod) +
