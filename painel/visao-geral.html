@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Visão geral das notas · Painel APS</title>
+    <link rel="icon" href="/img/painelaps.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="/css/relatorio.css" />
+    <style id="pagina">
+      .topo,
+      main {
+        max-width: 1280px;
+      }
+      h1 {
+        font-size: 26px;
+        color: #1f3c72;
+        margin: 0 0 4px;
+      }
+      .indice {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 14px 0 22px;
+      }
+      .indice a {
+        font-weight: 700;
+        font-size: 14px;
+        padding: 8px 16px;
+        border-radius: 99px;
+        border: 2px solid #d5dce8;
+        background: #fff;
+        color: #1f3c72;
+      }
+      .indice .btn {
+        margin-left: auto;
+      }
+      .esfera {
+        background: #fff;
+        border: 2px solid #d5dce8;
+        border-left: 8px solid var(--cor);
+        border-radius: 14px;
+        padding: 22px 26px;
+        margin-bottom: 22px;
+        scroll-margin-top: 12px;
+      }
+      .esfera h2 {
+        margin: 0 0 4px;
+        font-size: 21px;
+        color: #1f3c72;
+      }
+      .esfera h3 {
+        font-size: 15px;
+        color: #1f3c72;
+        margin: 22px 0 8px;
+      }
+      .sub {
+        color: #4a5670;
+        font-size: 14px;
+        margin: 0 0 14px;
+        line-height: 1.5;
+      }
+      .nota {
+        font-size: 12px;
+        color: #4a5670;
+        margin: 8px 0 0;
+      }
+      .rol {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th {
+        text-align: left;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #4a5670;
+        padding: 8px 10px;
+        border-bottom: 2px solid #d5dce8;
+      }
+      td {
+        padding: 7px 10px;
+        border-bottom: 1px solid #e7ebf2;
+        vertical-align: middle;
+      }
+      .n {
+        text-align: right;
+        white-space: nowrap;
+      }
+      td.cod {
+        font-weight: 800;
+        color: #1f3c72;
+        white-space: nowrap;
+      }
+      td.val small {
+        display: block;
+        color: #4a5670;
+        font-size: 12px;
+      }
+      tr.grupo td {
+        background: #f3f6fb;
+        font-weight: 700;
+        color: #1f3c72;
+        font-size: 13px;
+      }
+      .k,
+      .pill {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 2px 9px;
+        border-radius: 99px;
+        white-space: nowrap;
+      }
+      .k-o,
+      .p100,
+      .sit-Atingida {
+        background: #d7f0e3;
+        color: #145c3b;
+      }
+      .k-b,
+      .p75,
+      .sit-No {
+        background: #dcebfa;
+        color: #1f3c72;
+      }
+      .k-s,
+      .p50,
+      .p25,
+      .sit-Crítica {
+        background: #fbeccb;
+        color: #6b4a00;
+      }
+      .k-r,
+      .p0,
+      .sit-Não {
+        background: #fbe0e2;
+        color: #7a1420;
+      }
+      .k-x,
+      .pn,
+      .sit-Sem {
+        background: #e7eaf0;
+        color: #3a4660;
+      }
+      .cartoes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .cartao {
+        border: 2px solid #d5dce8;
+        border-radius: 12px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .cartao small {
+        font-size: 12px;
+        font-weight: 700;
+        color: #4a5670;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .cartao b {
+        font-size: 26px;
+        font-weight: 800;
+      }
+      .cartao span {
+        font-size: 13px;
+        color: #4a5670;
+      }
+      .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        margin: 16px 0 0;
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .links a {
+        color: #1f3c72;
+        text-decoration: underline;
+      }
+      .vazio {
+        color: #4a5670;
+        padding: 12px 0;
+      }
+      @media print {
+        .indice {
+          display: none;
+        }
+        .esfera {
+          break-inside: auto;
+          border-width: 1px 1px 1px 6px;
+          padding: 12px 16px;
+        }
+        .links {
+          display: none;
+        }
+        .esfera,
+        .esfera * {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="/css/tema.css" />
+    <link rel="stylesheet" href="/css/carregando.css" />
+    <script src="/js/publico/tema.js"></script>
+    <script src="/js/util.js"></script>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#1F3C72" />
+    <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/css/mobile.css" />
+    <script src="/js/publico/mobile.js" defer></script>
+  </head>
+  <body>
+    <header class="topo-site">
+      <div class="topo">
+        <a class="marca" href="/"><img src="/img/painelaps.svg" alt="" width="34" height="34" /><span>Painel APS</span></a>
+        <div id="barra"></div>
+      </div>
+    </header>
+    <main>
+      <h1>Visão geral das notas</h1>
+      <p class="sub">As notas da Atenção Primária de Cajamar em cada esfera. Os detalhes ficam na página de cada acompanhamento.</p>
+      <nav class="indice" aria-label="Seções">
+        <a href="#federal">Federal</a><a href="#estadual">Estadual</a><a href="#municipal">Municipal</a>
+        <button class="btn" id="imprimir" type="button">Imprimir / salvar em PDF</button>
+      </nav>
+      <section class="esfera" id="federal" style="--cor: #1f3c72">
+        <h2>Federal · cofinanciamento da APS</h2>
+        <div id="fed" aria-live="polite">
+          <p class="vazio"><span class="carr">Carregando…</span></p>
+        </div>
+      </section>
+      <section class="esfera" id="estadual" style="--cor: #00a7e7">
+        <h2>Estadual · IGM SUS Paulista</h2>
+        <div id="est" aria-live="polite">
+          <p class="vazio"><span class="carr">Carregando…</span></p>
+        </div>
+      </section>
+      <section class="esfera" id="municipal" style="--cor: #da0e2b">
+        <h2>Municipal · Programação Anual de Saúde</h2>
+        <div id="mun"></div>
+      </section>
+    </main>
+    <script src="/js/sessao.js"></script>
+    <script src="/js/catalogo-indicadores.js"></script>
+    <script src="/js/federal-calculo.js"></script>
+    <script src="/js/estadual-regras.js"></script>
+    <script src="/js/estadual-calculo.js"></script>
+    <script src="/js/dados-municipal.js"></script>
+    <script src="/js/visao-geral.js"></script>
+  </body>
+</html>

@@ -224,11 +224,12 @@
         a('/lancamentos-vacinas', 'Coberturas vacinais') +
         '<a href="/estadual#t-form">Cofinanciamento estadual</a></div></details>'
       : '';
-    const ACOMP = ['/', '/indicadores', '/notas', '/ciclo', '/apresentacao', '/estadual', '/municipal', '/producao'];
+    const ACOMP = ['/', '/visao-geral', '/indicadores', '/notas', '/ciclo', '/apresentacao', '/estadual', '/municipal', '/producao'];
     const acomp =
       '<details><summary' +
       (ACOMP.includes(aqui) ? ' aria-current="page"' : '') +
       '>Acompanhamentos ▾</summary><div>' +
+      a('/visao-geral', 'Visão geral das notas') +
       // Federal abre no Dashboard; a barra de segundo nível leva aos Dados (/indicadores).
       '<a href="/notas"' +
       (aqui === '/notas' || aqui === '/indicadores' ? ' aria-current="page"' : '') +
