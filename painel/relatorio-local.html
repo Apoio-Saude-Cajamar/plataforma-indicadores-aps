@@ -1487,8 +1487,29 @@ var CATALOGO = {
     formula: '(consulta agendada + programada/cuidado continuado) ÷ todos os tipos; CBOs e equipes eSF/eAP da Nota C1',
     nota: 'escuta inicial lida do relatório de atendimento individual',
   },
-  C2: { nome: 'Cuidado no desenvolvimento infantil', tipo: 'pontos', fonte: 'Condições de saúde · Desenvolvimento infantil' },
-  C3: { nome: 'Cuidado na gestação e puerpério', tipo: 'pontos', fonte: 'Condições de saúde · Gestação e puerpério' },
+  C2: {
+    nome: 'Cuidado no desenvolvimento infantil',
+    tipo: 'pontos',
+    fonte: 'Condições de saúde · Desenvolvimento infantil (0 a 2 anos completos), lida no começo do mês pelo Coletor APS',
+    formula: 'soma dos pontos ÷ crianças que fazem 2 anos no mês (5 boas práticas de 20 pontos, contadas até a véspera dos 2 anos)',
+    denominador: 'crianças vinculadas à equipe que completam 2 anos no mês (NT nº 8/2026-DEAPS/SAPS/MS); a página Quem fecha o ciclo mostra o grupo por equipe',
+    nota: 'Mês sem a leitura de quem fecha o ciclo: sem nota (“aguardando a leitura”). Mês lido sem nenhuma criança fazendo 2 anos: fora da apuração. A situação de todas as crianças até 2 anos aparece só como acompanhamento.',
+    precisao: 'aproximado',
+    margem:
+      'A leitura é feita no começo do mês: o que for registrado no PEC depois dela entra numa nova leitura do mesmo mês. Em mês lido depois do fim, as contagens do PEC (consultas, peso e altura) das crianças que já tinham 2 anos podem incluir registros posteriores ao aniversário.',
+  },
+  C3: {
+    nome: 'Cuidado na gestação e puerpério',
+    tipo: 'pontos',
+    fonte: 'Condições de saúde · Gestação e puerpério, lida no começo do mês pelo Coletor APS ou todo dia pelo Coração de Mãe',
+    formula: 'soma dos pontos ÷ gestações que chegam ao 42º dia de puerpério no mês (prática A vale 10; B a K, 9 cada)',
+    denominador:
+      'gestações das gestantes vinculadas à equipe que fecham o ciclo no mês: 42 dias depois do parto com baixa no PEC; sem a baixa, 336 dias depois da DUM (Nota C3: 294 dias de gestação e 42 de puerpério)',
+    nota: 'Mês sem a leitura de quem fecha o ciclo: sem nota (“aguardando a leitura”). Aborto, mudança de território ou de equipe e óbito registrados tiram a gestação da conta. Em eAP, as visitas do ACS (E e J) contam como cumpridas.',
+    precisao: 'aproximado',
+    margem:
+      'A lista do PEC não traz a data do parto: na leitura do Coletor, toda gestação fecha 336 dias depois da DUM; no Coração de Mãe, vale o parto quando o PEC já tem a baixa. A lista zera o exame do 3º trimestre (prática H) depois do 294º dia: o Coletor estima a prática H pela proporção de gestantes da equipe com 266 a 294 dias que já têm o exame; o Coração de Mãe guarda o exame visto antes. Gestação com baixa no PEC que já saiu da lista não entra na leitura do Coletor. Quando há as duas fontes, vale o envio mais recente de cada equipe.',
+  },
   S20: { nome: 'Cuidado na gestação e puerpério (macro)', tipo: 'pontos', fonte: 'Igual à C3' },
   S3: {
     nome: 'Pré-natal com 7 ou mais consultas',
@@ -2011,7 +2032,7 @@ function obsResultado(g, tipo) {
     t = semLeitura
       ? 'aguardando a leitura de quem fecha o ciclo no mês (' + SEM_DESFECHO[cod] + ')'
       : (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
-  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com desfecho' : '');
+  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com quem fechou o ciclo' : '');
   if (ac != null && SEM_DESFECHO[cod]) t += (t ? ' · ' : '') + 'acompanhamento (situação): ' + fmt(ac, tipo);
   if (g.vals && g.vals.length > 1) {
     const acima = LIMITE_EQUIPE[cod] != null ? g.vals.filter((x) => x > LIMITE_EQUIPE[cod]).length : 0;
@@ -2464,7 +2485,7 @@ const kpillDist = (d) =>
         .filter((k) => d.c[k])
         .map((k) => '<span class="cc k-' + k + '">' + d.c[k] + ' ' + NOMEC[k] + '</span>')
         .join(' ') +
-      (d.fora ? ' <span class="cc">' + d.fora + (d.aguardando === d.fora ? ' aguardando leitura' : ' sem desfecho') + '</span>' : '')
+      (d.fora ? ' <span class="cc">' + d.fora + (d.aguardando === d.fora ? ' aguardando leitura' : ' sem ninguém fechando o ciclo') + '</span>' : '')
     : '';
 // Barra horizontal (classes .bar do relatorio.css): valor v numa escala de 0 a max, com traço na meta.
 const barra = (v, max, meta, cor) => {
@@ -2526,7 +2547,7 @@ function tabelaCods(cods, comp, un, comEquipes) {
               .filter((k) => c[k])
               .map((k) => c[k] + ' ' + NOMEC[k].toLowerCase())
               .join(' · ')
-          : '') + (fora ? (n ? ' · ' : '') + fora + (dF.aguardando === fora ? ' aguardando leitura' : ' sem desfecho') : '');
+          : '') + (fora ? (n ? ' · ' : '') + fora + (dF.aguardando === fora ? ' aguardando leitura' : ' sem ninguém fechando o ciclo') : '');
     }
     // Sem numerador e denominador próprios: compostos (C7, CVAT), C2/C3 fora da apuração e contagens (Q12.2).
     const direto = mun.direto !== undefined || mun.semDesfecho || cat.tipo === 'contagem';
@@ -2719,7 +2740,7 @@ function secFalta(comp, filtro, titulo) {
           '</td><td class="n">' +
           (x.m == null ? '–' : fmt(x.m, x.tipo)) +
           '<small>' +
-          (x.k ? x.k + (x.k === 1 ? ' mês' : ' meses') : SEM_DESFECHO[x.cod] ? 'nenhum mês com desfecho' : 'sem mês') +
+          (x.k ? x.k + (x.k === 1 ? ' mês' : ' meses') : SEM_DESFECHO[x.cod] ? 'nenhum mês com quem feche o ciclo' : 'sem mês') +
           '</small></td><td>' +
           (x.atual ? kpill(x.atual) : '–') +
           '</td><td>' +
@@ -2729,7 +2750,7 @@ function secFalta(comp, filtro, titulo) {
           '</td></tr>',
       )
       .join('') +
-    '</tbody></table><p><small>Conta: o resultado do quadrimestre é a média dos meses; a média necessária é o valor que, somado aos meses já apurados, leva a média acima da faixa seguinte. Ficam de fora a C1, a B3 e a B5, cujas faixas não são crescentes (veja a régua). Na C2 e na C3 a conta supõe que os meses restantes tenham desfecho.</small></p>'
+    '</tbody></table><p><small>Conta: o resultado do quadrimestre é a média dos meses; a média necessária é o valor que, somado aos meses já apurados, leva a média acima da faixa seguinte. Ficam de fora a C1, a B3 e a B5, cujas faixas não são crescentes (veja a régua). Na C2 e na C3 a conta supõe que, nos meses restantes, haja quem feche o ciclo.</small></p>'
   );
 }
 
@@ -3658,7 +3679,7 @@ function moldura(tipo, comp, abr, corpo) {
     (est ? 'Lançamentos oficiais do IGM SUS Paulista (CIB 150/2025)' : 'PEC e-SUS APS (coleta pela extensão) e lançamentos oficiais') +
     '</dd></div></dl>' +
     corpo +
-    '<div class="rodadoc"><b>Como ler este documento.</b> Os números são totais coletados do PEC e-SUS e calculados pelo Painel APS conforme as notas técnicas e as deliberações citadas; são uma prévia para acompanhamento, e o resultado oficial é o do Ministério da Saúde e da Secretaria de Estado da Saúde. Os indicadores de produção (atendimentos, procedimentos e atividades) contam o período de referência; os de acompanhamento de pessoas (por exemplo, C2 a C7 e CVAT) contam a janela da nota (em geral 12 meses) terminando no último dia da competência, sobre as pessoas vinculadas no dia da coleta. A C2 e a C3 contam só pelo desfecho (crianças que completaram 2 anos; gestações que chegaram ao 42º dia de puerpério): mês sem desfecho fica fora da apuração, e o valor pela situação aparece só como acompanhamento. No quadrimestre, o resultado de cada indicador federal é a média dos resultados mensais (NT nº 8/2026-DEAPS/SAPS/MS). Valores marcados com ≈ são aproximados e “piso” indica que o valor real é igual ou maior. A explicação de cada coleta e de cada cálculo está em Como coletamos e calculamos (rodapé do Painel). Este documento não contém dados de pacientes.</div>';
+    '<div class="rodadoc"><b>Como ler este documento.</b> Os números são totais coletados do PEC e-SUS e calculados pelo Painel APS conforme as notas técnicas e as deliberações citadas; são uma prévia para acompanhamento, e o resultado oficial é o do Ministério da Saúde e da Secretaria de Estado da Saúde. Os indicadores de produção (atendimentos, procedimentos e atividades) contam o período de referência; os de acompanhamento de pessoas (por exemplo, C2 a C7 e CVAT) contam a janela da nota (em geral 12 meses) terminando no último dia da competência, sobre as pessoas vinculadas no dia da coleta. A C2 e a C3 contam só quem fecha o ciclo no mês (crianças que completam 2 anos; gestações que chegam ao 42º dia de puerpério, que sem baixa do parto no PEC é o 336º dia depois da DUM), pela leitura feita no começo do mês: sem a leitura, o mês fica “aguardando”; lido sem ninguém fechando o ciclo, fica fora da apuração; o valor pela situação de todas as pessoas aparece só como acompanhamento. No quadrimestre, o resultado de cada indicador federal é a média dos resultados mensais (NT nº 8/2026-DEAPS/SAPS/MS). Valores marcados com ≈ são aproximados e “piso” indica que o valor real é igual ou maior. A explicação de cada coleta e de cada cálculo está em Como coletamos e calculamos (rodapé do Painel). Este documento não contém dados de pacientes.</div>';
   document.title = 'Relatório · ' + TITULOS[tipo] + ' · ' + comp;
 }
 

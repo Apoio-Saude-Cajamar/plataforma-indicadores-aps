@@ -77,7 +77,7 @@ function obsResultado(g, tipo) {
     t = semLeitura
       ? 'aguardando a leitura de quem fecha o ciclo no mês (' + SEM_DESFECHO[cod] + ')'
       : (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
-  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com desfecho' : '');
+  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com quem fechou o ciclo' : '');
   if (ac != null && SEM_DESFECHO[cod]) t += (t ? ' · ' : '') + 'acompanhamento (situação): ' + fmt(ac, tipo);
   if (g.vals && g.vals.length > 1) {
     const acima = LIMITE_EQUIPE[cod] != null ? g.vals.filter((x) => x > LIMITE_EQUIPE[cod]).length : 0;

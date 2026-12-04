@@ -37,7 +37,7 @@ function tabelaCods(cods, comp, un, comEquipes) {
               .filter((k) => c[k])
               .map((k) => c[k] + ' ' + NOMEC[k].toLowerCase())
               .join(' · ')
-          : '') + (fora ? (n ? ' · ' : '') + fora + (dF.aguardando === fora ? ' aguardando leitura' : ' sem desfecho') : '');
+          : '') + (fora ? (n ? ' · ' : '') + fora + (dF.aguardando === fora ? ' aguardando leitura' : ' sem ninguém fechando o ciclo') : '');
     }
     // Sem numerador e denominador próprios: compostos (C7, CVAT), C2/C3 fora da apuração e contagens (Q12.2).
     const direto = mun.direto !== undefined || mun.semDesfecho || cat.tipo === 'contagem';
@@ -230,7 +230,7 @@ function secFalta(comp, filtro, titulo) {
           '</td><td class="n">' +
           (x.m == null ? '–' : fmt(x.m, x.tipo)) +
           '<small>' +
-          (x.k ? x.k + (x.k === 1 ? ' mês' : ' meses') : SEM_DESFECHO[x.cod] ? 'nenhum mês com desfecho' : 'sem mês') +
+          (x.k ? x.k + (x.k === 1 ? ' mês' : ' meses') : SEM_DESFECHO[x.cod] ? 'nenhum mês com quem feche o ciclo' : 'sem mês') +
           '</small></td><td>' +
           (x.atual ? kpill(x.atual) : '–') +
           '</td><td>' +
@@ -240,6 +240,6 @@ function secFalta(comp, filtro, titulo) {
           '</td></tr>',
       )
       .join('') +
-    '</tbody></table><p><small>Conta: o resultado do quadrimestre é a média dos meses; a média necessária é o valor que, somado aos meses já apurados, leva a média acima da faixa seguinte. Ficam de fora a C1, a B3 e a B5, cujas faixas não são crescentes (veja a régua). Na C2 e na C3 a conta supõe que os meses restantes tenham desfecho.</small></p>'
+    '</tbody></table><p><small>Conta: o resultado do quadrimestre é a média dos meses; a média necessária é o valor que, somado aos meses já apurados, leva a média acima da faixa seguinte. Ficam de fora a C1, a B3 e a B5, cujas faixas não são crescentes (veja a régua). Na C2 e na C3 a conta supõe que, nos meses restantes, haja quem feche o ciclo.</small></p>'
   );
 }

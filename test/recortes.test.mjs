@@ -45,7 +45,7 @@ test('Quadrimestre: média dos meses; C3 só nos meses com desfecho (Quadro 1 da
   ];
   const g = agregar(ls, () => 'M').get('C3|M');
   perto(resultado(g, 'pontos'), 82.5); // média de 80 e 85, não (320 + 170) / 6 = 81,7
-  assert.match(obsResultado(g, 'pontos'), /média de 2 meses com desfecho/);
+  assert.match(obsResultado(g, 'pontos'), /média de 2 meses com quem fechou o ciclo/);
 });
 
 test('C1: média dos quatro meses do exemplo do Quadro 1 da NT (44,34%)', () => {

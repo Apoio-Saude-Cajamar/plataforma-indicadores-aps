@@ -18,8 +18,29 @@ var CATALOGO = {
     formula: '(consulta agendada + programada/cuidado continuado) ÷ todos os tipos; CBOs e equipes eSF/eAP da Nota C1',
     nota: 'escuta inicial lida do relatório de atendimento individual',
   },
-  C2: { nome: 'Cuidado no desenvolvimento infantil', tipo: 'pontos', fonte: 'Condições de saúde · Desenvolvimento infantil' },
-  C3: { nome: 'Cuidado na gestação e puerpério', tipo: 'pontos', fonte: 'Condições de saúde · Gestação e puerpério' },
+  C2: {
+    nome: 'Cuidado no desenvolvimento infantil',
+    tipo: 'pontos',
+    fonte: 'Condições de saúde · Desenvolvimento infantil (0 a 2 anos completos), lida no começo do mês pelo Coletor APS',
+    formula: 'soma dos pontos ÷ crianças que fazem 2 anos no mês (5 boas práticas de 20 pontos, contadas até a véspera dos 2 anos)',
+    denominador: 'crianças vinculadas à equipe que completam 2 anos no mês (NT nº 8/2026-DEAPS/SAPS/MS); a página Quem fecha o ciclo mostra o grupo por equipe',
+    nota: 'Mês sem a leitura de quem fecha o ciclo: sem nota (“aguardando a leitura”). Mês lido sem nenhuma criança fazendo 2 anos: fora da apuração. A situação de todas as crianças até 2 anos aparece só como acompanhamento.',
+    precisao: 'aproximado',
+    margem:
+      'A leitura é feita no começo do mês: o que for registrado no PEC depois dela entra numa nova leitura do mesmo mês. Em mês lido depois do fim, as contagens do PEC (consultas, peso e altura) das crianças que já tinham 2 anos podem incluir registros posteriores ao aniversário.',
+  },
+  C3: {
+    nome: 'Cuidado na gestação e puerpério',
+    tipo: 'pontos',
+    fonte: 'Condições de saúde · Gestação e puerpério, lida no começo do mês pelo Coletor APS ou todo dia pelo Coração de Mãe',
+    formula: 'soma dos pontos ÷ gestações que chegam ao 42º dia de puerpério no mês (prática A vale 10; B a K, 9 cada)',
+    denominador:
+      'gestações das gestantes vinculadas à equipe que fecham o ciclo no mês: 42 dias depois do parto com baixa no PEC; sem a baixa, 336 dias depois da DUM (Nota C3: 294 dias de gestação e 42 de puerpério)',
+    nota: 'Mês sem a leitura de quem fecha o ciclo: sem nota (“aguardando a leitura”). Aborto, mudança de território ou de equipe e óbito registrados tiram a gestação da conta. Em eAP, as visitas do ACS (E e J) contam como cumpridas.',
+    precisao: 'aproximado',
+    margem:
+      'A lista do PEC não traz a data do parto: na leitura do Coletor, toda gestação fecha 336 dias depois da DUM; no Coração de Mãe, vale o parto quando o PEC já tem a baixa. A lista zera o exame do 3º trimestre (prática H) depois do 294º dia: o Coletor estima a prática H pela proporção de gestantes da equipe com 266 a 294 dias que já têm o exame; o Coração de Mãe guarda o exame visto antes. Gestação com baixa no PEC que já saiu da lista não entra na leitura do Coletor. Quando há as duas fontes, vale o envio mais recente de cada equipe.',
+  },
   S20: { nome: 'Cuidado na gestação e puerpério (macro)', tipo: 'pontos', fonte: 'Igual à C3' },
   S3: {
     nome: 'Pré-natal com 7 ou mais consultas',
