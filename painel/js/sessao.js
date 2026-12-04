@@ -85,7 +85,11 @@
     .catch(() => {});
 
   // Páginas do Painel carregadas antecipadamente quando a pessoa aponta para o link (Chrome): a troca de tela fica instantânea.
-  if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules') && !document.querySelector('script[type=speculationrules]')) {
+  if (
+    HTMLScriptElement.supports &&
+    HTMLScriptElement.supports('speculationrules') &&
+    !document.querySelector('script[type=speculationrules]')
+  ) {
     const sr = document.createElement('script');
     sr.type = 'speculationrules';
     sr.textContent = JSON.stringify({
@@ -220,14 +224,17 @@
         a('/lancamentos-vacinas', 'Coberturas vacinais') +
         '<a href="/estadual#t-form">Cofinanciamento estadual</a></div></details>'
       : '';
-    const ACOMP = ['/', '/indicadores', '/notas', '/ciclo', '/estadual', '/municipal', '/producao'];
+    const ACOMP = ['/', '/indicadores', '/notas', '/ciclo', '/apresentacao', '/estadual', '/municipal', '/producao'];
     const acomp =
       '<details><summary' +
       (ACOMP.includes(aqui) ? ' aria-current="page"' : '') +
       '>Acompanhamentos ▾</summary><div>' +
       // Federal abre no Dashboard; a barra de segundo nível leva aos Dados (/indicadores).
-      '<a href="/notas"' + (aqui === '/notas' || aqui === '/indicadores' ? ' aria-current="page"' : '') + '>Federal</a>' +
+      '<a href="/notas"' +
+      (aqui === '/notas' || aqui === '/indicadores' ? ' aria-current="page"' : '') +
+      '>Federal</a>' +
       a('/ciclo', 'Quem fecha o ciclo (C2 e C3)') +
+      a('/apresentacao', 'Apresentação para reuniões') +
       a('/estadual', 'Estadual') +
       a('/municipal', 'Municipal') +
       a('/producao', 'Produção e notas') +
@@ -246,14 +253,27 @@
     const tm = topo.querySelector('.tema-aps');
     if (tm) topo.insertBefore(tm, alvo || null);
     // Barra de segundo nível logo abaixo do cabeçalho. O Dashboard (/notas) tem a mesma barra no próprio cabeçalho.
-    const SUB = { '/indicadores': ['Cofinanciamento federal', [['/notas', 'Dashboard', 'sub-dashboard'], ['/indicadores', 'Dados', 'sub-dados']]] };
+    const SUB = {
+      '/indicadores': [
+        'Cofinanciamento federal',
+        [
+          ['/notas', 'Dashboard', 'sub-dashboard'],
+          ['/indicadores', 'Dados', 'sub-dados'],
+        ],
+      ],
+    };
     const sub = SUB[aqui],
       cab = topo.closest('header');
     if (sub && cab && !document.querySelector('.sub-aps')) {
       const n = document.createElement('nav');
       n.className = 'sub-aps';
       n.setAttribute('aria-label', sub[0]);
-      n.innerHTML = '<div>' + sub[1].map(([h, t, id]) => '<a href="' + h + '" id="' + id + '"' + (aqui === h ? ' aria-current="page"' : '') + '>' + t + '</a>').join('') + '</div>';
+      n.innerHTML =
+        '<div>' +
+        sub[1]
+          .map(([h, t, id]) => '<a href="' + h + '" id="' + id + '"' + (aqui === h ? ' aria-current="page"' : '') + '>' + t + '</a>')
+          .join('') +
+        '</div>';
       cab.classList.add('com-sub');
       cab.after(n);
       // A página atualiza os links com o período e o recorte escolhidos (evento ouvido por /indicadores).
