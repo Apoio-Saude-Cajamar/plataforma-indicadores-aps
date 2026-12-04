@@ -180,7 +180,13 @@ function montarREAL(porComp, ultimaColeta) {
           nf(R.valor(n, ls, ms), n.fmt);
       const cat = (window.CATALOGO || {})[n.cod] || {};
       const def = cat.numerador ? ' Numerador: ' + cat.numerador + '. Denominador: ' + cat.denominador + '.' : '';
-      const aviso = acomp
+      // Nenhuma linha de desfecho no período, para ninguém: a leitura de quem fecha o ciclo ainda não foi feita.
+      const semLeitura = acomp && !(porCod[n.cod] || []).some((l) => l.rec === 'desfecho' && ms.indexOf(l.a) >= 0);
+      const aviso = semLeitura
+        ? ' AGUARDANDO: a leitura de quem fecha o ciclo (' +
+          (n.cod === 'C2' ? 'crianças que completaram 2 anos' : 'gestações no 42º dia de puerpério') +
+          ') ainda não foi feita para este período. Sem ela, pela NT nº 8/2026-DEAPS/SAPS/MS, o indicador fica sem resultado; o valor mostrado é só acompanhamento, pela situação das pessoas ativas, e fica abaixo da nota real.'
+        : acomp
         ? ' ATENÇÃO: no período não há ' +
           (n.cod === 'C2' ? 'criança que completou 2 anos' : 'gestação que chegou ao 42º dia de puerpério') +
           '; pela NT nº 8/2026-DEAPS/SAPS/MS o indicador fica sem resultado. O valor mostrado é só acompanhamento, pela situação das pessoas ativas.'

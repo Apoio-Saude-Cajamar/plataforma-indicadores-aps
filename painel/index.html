@@ -543,7 +543,7 @@
           };
           const pills = (t) =>
             '<div class="dist">' +
-            [['o', 'ótimo'], ['b', 'bom'], ['s', 'suficiente'], ['r', 'regular'], ['f', 'sem desfecho (C2/C3)']]
+            [['o', 'ótimo'], ['b', 'bom'], ['s', 'suficiente'], ['r', 'regular'], ['f', 'C2/C3 sem nota (aguardando quem fecha o ciclo)']]
               .filter(([k]) => t[k])
               .map(([k, n]) => '<span class="k-' + k + '">' + t[k] + ' ' + n + '</span>')
               .join('') +

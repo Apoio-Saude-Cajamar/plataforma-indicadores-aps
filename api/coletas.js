@@ -6,6 +6,9 @@ import { ErroHttp, agora, competencia, dataIso, texto, inteiro } from './util.js
 import { dadosVigentes } from './consultas.js';
 
 const TIPOS_COLETA = new Set(['completa', 'avulsa', 'final_gerenciais', 'importada']);
+// Leitura de quem fecha o ciclo da C2 e da C3 no mês (recorte de desfecho): coleta avulsa com identificador "coorte-AAAA-MM",
+// sempre a mesma no mês (regravada no lugar), que "substituir todos" não apaga e que sozinha não cria competência na lista.
+export const PREFIXO_COORTE = 'coorte-';
 const STATUS_FINAIS = new Set(['concluida', 'parcial', 'cancelada']);
 const MAX_ITENS = 20000;
 
@@ -205,7 +208,8 @@ export async function concluirColeta(env, coletaId, corpo) {
         `UPDATE etapa SET status = 'falhou', erro = ?
          WHERE status = 'ok' AND coleta_id <> ? AND competencia = (SELECT competencia FROM coleta WHERE id = ?)
            AND coleta_id IN (SELECT a.id FROM coleta a JOIN coleta n ON n.id = ?
-                             WHERE a.competencia = n.competencia AND a.id <> n.id AND a.iniciado_em <= n.iniciado_em)`,
+                             WHERE a.competencia = n.competencia AND a.id <> n.id AND a.iniciado_em <= n.iniciado_em
+                               AND a.id NOT LIKE 'coorte-%')`,
       ).bind(MARCA_SUBSTITUIDA + coletaId + '.', coletaId, coletaId, coletaId),
     );
   ops.push(marcarAlteracao(env, quando), marcarCompetencia(env, coleta.competencia, quando));

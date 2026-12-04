@@ -126,7 +126,7 @@ export async function competencias(env) {
   const { results } = await env.DB.prepare(
     `
     SELECT competencia, COUNT(*) AS coletas, MAX(COALESCE(concluido_em, iniciado_em)) AS ultimaColetaEm
-    FROM coleta WHERE status <> 'cancelada' GROUP BY competencia ORDER BY competencia DESC`,
+    FROM coleta WHERE status <> 'cancelada' AND id NOT LIKE 'coorte-%' GROUP BY competencia ORDER BY competencia DESC`,
   ).all();
   return { competencias: results };
 }

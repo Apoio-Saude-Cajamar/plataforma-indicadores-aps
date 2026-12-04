@@ -767,3 +767,60 @@ test('relatório: emissão fica registrada para quem emitiu e valida o tipo', as
   assert.ok(r.registros.some(x => x.acao === 'relatorio.emitido' && /federal · 2026-10 · csv · UBS A/.test(x.detalhe)));
   assert.equal((await nav.pedir('GET', '/relatorio')).status, 200);
 });
+
+test('extensão sem chave: envia coleta pela sessão do Painel (admin/gestor), só com o cabeçalho da extensão e de origem aceita', async () => {
+  const env = comPaginas(ambiente());
+  await admin(env, { login: 'gest', nome: 'Gestora', perfil: 'gestor', senha: 'Painel#Seguro2026a' });
+  await admin(env, { login: 'leit', nome: 'Leitor', perfil: 'leitor', senha: 'Painel#Seguro2026b' });
+  const g = navegador(env);
+  assert.equal((await g.pedir('POST', '/api/v1/auth/entrar', { login: 'gest', senha: 'Painel#Seguro2026a' })).status, 200);
+  const EXT = { 'x-painel-extensao': '0.12.0', origin: 'chrome-extension://abcdefghijklmnop' };
+  const corpo = { id: 'sess-1', competencia: '2026-10', tipo: 'completa', iniciadoEm: '2026-11-01T10:00:00.000Z' };
+  // sem o cabeçalho da extensão, a sessão não envia coleta
+  assert.equal((await g.pedir('POST', '/api/v1/coletas', corpo, { headers: { origin: EXT.origin } })).status, 401);
+  // com o cabeçalho, vale; e fica registrado quem enviou
+  assert.equal((await g.pedir('POST', '/api/v1/coletas', corpo, { headers: EXT })).status, 201);
+  const reg = await env.DB.prepare("SELECT COUNT(*) AS n FROM registro_acesso WHERE acao = 'coleta_enviada'").first();
+  assert.equal(reg.n, 1);
+  assert.equal((await g.pedir('PUT', '/api/v1/coletas/sess-1/etapa', { chave: 'unidade:UBS A', bloco: 'unidade', unidade: 'UBS A', status: 'ok', coletadoEm: '2026-11-01T10:05:00.000Z', linhas: [{ codigo: 'C1', unidade: 'UBS A', equipe: 'EQ 1', numerador: 1, denominador: 2 }] }, { headers: EXT })).status, 200);
+  // origem de outro site: recusada
+  assert.equal((await g.pedir('POST', '/api/v1/coletas', { ...corpo, id: 'sess-2' }, { headers: { ...EXT, origin: 'https://malicioso.example' } })).status, 403);
+  // lista de extensões permitidas: outra extensão é recusada
+  env.EXTENSOES_PERMITIDAS = 'outraextensao';
+  assert.equal((await g.pedir('POST', '/api/v1/coletas', { ...corpo, id: 'sess-3' }, { headers: EXT })).status, 403);
+  delete env.EXTENSOES_PERMITIDAS;
+  // leitor não envia
+  const l = navegador(env);
+  await l.pedir('POST', '/api/v1/auth/entrar', { login: 'leit', senha: 'Painel#Seguro2026b' });
+  assert.equal((await l.pedir('POST', '/api/v1/coletas', { ...corpo, id: 'sess-4' }, { headers: EXT })).status, 403);
+  // sem sessão: pede para entrar no Painel
+  const anon = navegador(env);
+  assert.equal((await anon.pedir('POST', '/api/v1/coletas', { ...corpo, id: 'sess-5' }, { headers: EXT })).status, 401);
+});
+
+test('leitura de quem fecha o ciclo (coorte-AAAA-MM): "substituir todos" não apaga e, sozinha, não cria competência', async () => {
+  const env = comPaginas(ambiente());
+  const H = { headers: { authorization: 'Bearer ' + CHAVES.TOKEN_COLETA } };
+  const n = navegador(env);
+  const L = (codigo, recorte, den, pts) => ({ codigo, recorte, unidade: 'UBS A', equipe: 'EQ 1', ine: '0000000001', denominador: den, somaPontos: pts });
+  // grupo de outubro lido no começo de outubro
+  await n.pedir('POST', '/api/v1/coletas', { id: 'coorte-2026-10', competencia: '2026-10', tipo: 'avulsa', iniciadoEm: '2026-10-02T10:00:00.000Z' }, H);
+  await n.pedir('PUT', '/api/v1/coletas/coorte-2026-10/etapa', { chave: 'coorte:0000000001', bloco: 'coorte', unidade: 'UBS A', status: 'ok', coletadoEm: '2026-10-02T10:01:00.000Z', linhas: [L('C3', 'desfecho', 2, 160)] }, H);
+  await n.pedir('POST', '/api/v1/coletas/coorte-2026-10/concluir', { status: 'concluida' }, H);
+  // só a leitura do grupo não cria a competência na lista
+  let comps = await (await n.pedir('GET', '/api/v1/competencias', undefined, H)).json();
+  assert.equal(comps.competencias.length, 0);
+  // coleta completa de outubro, feita em novembro, com "substituir todos"
+  await n.pedir('POST', '/api/v1/coletas', { id: 'c-out', competencia: '2026-10', tipo: 'completa', iniciadoEm: '2026-11-20T10:00:00.000Z' }, H);
+  await n.pedir('PUT', '/api/v1/coletas/c-out/etapa', { chave: 'lista:gestantes:0000000001', bloco: 'gestantes', unidade: 'UBS A', status: 'ok', coletadoEm: '2026-11-20T10:05:00.000Z', linhas: [L('C3', 'situacao', 30, 900)] }, H);
+  await n.pedir('POST', '/api/v1/coletas/c-out/concluir', { status: 'concluida', substituir: 'todos' }, H);
+  const d = await (await n.pedir('GET', '/api/v1/dados?competencia=2026-10', undefined, H)).json();
+  const c3 = d.indicadores.filter((l) => l.codigo === 'C3').map((l) => l.recorte).sort();
+  assert.deepEqual(c3, ['desfecho', 'situacao']);
+  comps = await (await n.pedir('GET', '/api/v1/competencias', undefined, H)).json();
+  assert.deepEqual(comps.competencias.map((c) => c.competencia), ['2026-10']);
+  // regravar o grupo do mês na mesma coleta não acumula linhas
+  await n.pedir('PUT', '/api/v1/coletas/coorte-2026-10/etapa', { chave: 'coorte:0000000001', bloco: 'coorte', unidade: 'UBS A', status: 'ok', coletadoEm: '2026-10-03T10:01:00.000Z', linhas: [L('C3', 'desfecho', 3, 240)] }, H);
+  const linhas = await env.DB.prepare("SELECT COUNT(*) AS n FROM indicador_equipe WHERE coleta_id = 'coorte-2026-10'").first();
+  assert.equal(linhas.n, 1);
+});

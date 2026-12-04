@@ -67,3 +67,13 @@ test('Indicador municipal (não federal) continua somando os meses', () => {
   const g = agregar(linhasDe('Q14.2.1', ['2026-10', '2026-11'], ''), () => 'M').get('Q14.2.1|M');
   assert.equal(resultado(g, 'percentual'), 20);
 });
+
+test('C3 sem nenhuma linha de desfecho no mês: aguardando a leitura de quem fecha o ciclo (sem nota, sem conceito)', () => {
+  setDados({ '2026-10': [c3('A', 'situacao', 30, 900)] });
+  const g = agregar(linhasDe('C3', ['2026-10'], ''), (l) => l.equipe).get('C3|A');
+  assert.equal(resultado(g, 'pontos'), null);
+  assert.match(obsResultado(g, 'pontos'), /aguardando a leitura/);
+  setDados({ '2026-10': [c3('A', 'situacao', 30, 900), c3('B', 'desfecho', 2, 160)] });
+  const g2 = agregar(linhasDe('C3', ['2026-10'], ''), (l) => l.equipe).get('C3|A');
+  assert.match(obsResultado(g2, 'pontos'), /fora da apuração/);
+});

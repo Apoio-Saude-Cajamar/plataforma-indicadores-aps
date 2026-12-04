@@ -29,14 +29,15 @@ function tabelaCods(cods, comp, un, comEquipes) {
           }
         });
       porEquipe = n > 1;
-      const fora = distEquipes(cod, ls, cat.tipo).fora;
+      const dF = distEquipes(cod, ls, cat.tipo),
+        fora = dF.fora;
       eq =
         (n
           ? ['o', 'b', 's', 'r']
               .filter((k) => c[k])
               .map((k) => c[k] + ' ' + NOMEC[k].toLowerCase())
               .join(' · ')
-          : '') + (fora ? (n ? ' · ' : '') + fora + ' sem desfecho' : '');
+          : '') + (fora ? (n ? ' · ' : '') + fora + (dF.aguardando === fora ? ' aguardando leitura' : ' sem desfecho') : '');
     }
     // Sem numerador e denominador próprios: compostos (C7, CVAT), C2/C3 fora da apuração e contagens (Q12.2).
     const direto = mun.direto !== undefined || mun.semDesfecho || cat.tipo === 'contagem';
