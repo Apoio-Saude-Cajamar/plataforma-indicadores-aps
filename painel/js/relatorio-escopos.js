@@ -224,7 +224,7 @@ function secEscopos(comp, lista, intro) {
   return out;
 }
 const INTRO_ESC =
-  'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, cada conceito tem textura própria). O marcador escuro é o resultado desta página e o contorno é o município, para comparar.';
+  'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, cada conceito tem um tom de cinza e o nome escrito). O marcador escuro é o resultado desta página e o contorno é o município, para comparar.';
 // Unidade com uma só equipe: quando o dossiê da equipe sai igual ao da unidade, a página da equipe não se repete e o
 // nome dela passa para o cabeçalho da unidade.
 function semRepetidas(comp, lista) {

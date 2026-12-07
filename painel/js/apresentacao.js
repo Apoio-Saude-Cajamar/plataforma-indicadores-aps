@@ -546,7 +546,9 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
             Math.max(1, (100 * e.v) / max).toFixed(1) +
             '%"></i></span><span class="ev">' +
             fmtV(e.v, r.tipo, r.cod) +
-            '</span></div>',
+            '</span>' +
+            (e.k ? pill(e.k) : '<span></span>') +
+            '</div>',
         )
         .join('') +
       '</div>'

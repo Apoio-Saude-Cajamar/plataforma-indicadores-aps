@@ -410,6 +410,14 @@
         overflow: hidden;
         white-space: nowrap;
       }
+      .regua .seg {
+        box-sizing: border-box;
+        border: 0.12cqw solid var(--tx);
+        border-left-width: 0;
+      }
+      .regua .seg:first-child {
+        border-left-width: 0.12cqw;
+      }
       .regua .seg:first-child {
         border-radius: 0.5cqw 0 0 0.5cqw;
       }
@@ -486,7 +494,7 @@
       }
       .eq {
         display: grid;
-        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 4.6cqw;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 4.6cqw 6.2cqw;
         align-items: center;
         gap: 0.6cqw;
       }
@@ -539,6 +547,14 @@
       .eb i.k-x,
       .bcol .b.k-x {
         background: #9aa6ba;
+      }
+      .eq .k {
+        font-size: 0.82em;
+        justify-self: start;
+      }
+      .eb,
+      .pb {
+        outline: 0.08cqw solid #9aa6ba;
       }
       .dist .dl {
         display: grid;
@@ -697,7 +713,7 @@
         height: 6.5cqw;
       }
       .denso .eq {
-        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) 4.2cqw;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.7fr) 4.2cqw 5.6cqw;
         font-size: 0.88cqw;
       }
       .lista .it {
