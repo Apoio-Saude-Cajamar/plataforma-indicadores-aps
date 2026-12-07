@@ -192,7 +192,6 @@ function secRegua(comp, un) {
     csvl +
     '</tbody></table>';
   if ([...A_CONFIRMAR].some((c) => faixasDe(c) && linhasComp(comp).some((l) => l.codigo === c)))
-    out +=
-      '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.</small></p>';
+    out += '<p><small>* Faixa a confirmar com a nota técnica vigente.</small></p>';
   return out;
 }

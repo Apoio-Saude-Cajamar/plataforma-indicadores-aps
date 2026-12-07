@@ -353,7 +353,7 @@ test('faixas federais: B4 em percentual e fronteiras como nas notas do MS', asyn
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../painel/js/federal-calculo.js', import.meta.url), 'utf8');
   const { conceito } = new Function(src + ';return { conceito }')();
-  const casos = [['B4', 54.38, 'b'], ['B4', 50, 's'], ['B4', 100, 'b'], ['B4', 100.1, 'o'], ['B6', 8, 'b'], ['B6', 3, 'r'], ['B3', 3, 'o'], ['B5', 85, 'o'], ['B5', 85.1, 'r'], ['C1', 70, 'o'], ['C1', 70.1, 'r'], ['M2', 5, 'b']];
+  const casos = [['B4', 54.38, 'o'], ['B4', 0.25, 'r'], ['B4', 0.5, 's'], ['B4', 1, 'b'], ['B4', 1.01, 'o'], ['B6', 8, 'b'], ['B6', 3, 'r'], ['B3', 3, 'o'], ['B5', 85, 'o'], ['B5', 85.1, 'r'], ['C1', 70, 'o'], ['C1', 70.1, 'r'], ['M2', 5, 'b']];
   for (const [c, v, e] of casos) assert.equal(conceito(c, v), e, c + ' ' + v);
 });
 

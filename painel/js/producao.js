@@ -885,9 +885,7 @@ async function desenhar() {
     aviso +
     corpo +
     '<div class="rodadoc"><b>Como ler este documento.</b> Atendimentos individuais: relatório gerencial de atendimentos do PEC, por equipe e categoria (CBO) do profissional. Atividades coletivas: atividades registradas no mês com profissional da equipe (uma atividade com profissionais de duas equipes conta para as duas). As notas são da equipe, calculadas pelo Painel APS conforme as notas técnicas; com mais de um mês, os indicadores de produção somam os meses e os do cofinanciamento federal (C1 a C7, CVAT, B1 a B6, M1, M2, CR) são a média dos resultados mensais, como na NT nº 8/2026-DEAPS/SAPS/MS; a C2 e a C3 contam só nos meses com desfecho. É uma prévia para acompanhamento; o resultado oficial é o do Ministério da Saúde. ' +
-    (corpo.includes('<abbr')
-      ? '* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala. '
-      : '') +
+    (corpo.includes('<abbr') ? '* Faixa a confirmar com a nota técnica vigente. ' : '') +
     (PROD && !semNomes()
       ? 'Este documento traz nomes de profissionais (produção por profissional, só para gestão) e nenhum dado de paciente.'
       : 'Este documento não contém dados de pacientes nem nomes de profissionais.') +
