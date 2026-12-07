@@ -426,15 +426,6 @@ main {
   .leg i {
     border: 1px solid #555;
   }
-  .rg {
-    outline: 1px solid #000;
-  }
-  .rg .sg {
-    border-right: 2px solid #000;
-  }
-  .rg .sg:last-child {
-    border-right: 0;
-  }
 }
 .rg .sg:first-child {
   border-radius: 4px 0 0 4px;
