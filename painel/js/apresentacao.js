@@ -752,7 +752,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
 
   // ---------------------------------------------------------------- telas
   let COLETA = '';
-  const NOTA_AST = '* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.';
+  const NOTA_AST = '* Faixa a confirmar com a nota técnica vigente.';
   function tela(titulo, corpo, classe, nota) {
     return (
       '<section class="slide' +

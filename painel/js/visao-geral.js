@@ -105,9 +105,7 @@ let LANC = [],
         'º quadrimestre até agora</th><th>Equipes por conceito</th></tr></thead><tbody>' +
         h +
         '</tbody></table></div>' +
-        (ast
-          ? '<p class="nota">* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.</p>'
-          : '') +
+        (ast ? '<p class="nota">* Faixa a confirmar com a nota técnica vigente.</p>' : '') +
         '<p class="links"><a href="/notas">Dashboard federal</a><a href="/ciclo">Quem fecha o ciclo (C2 e C3)</a><a href="/relatorio?tipo=federal&competencia=' +
         q +
         '">O que falta para subir de conceito</a><a href="/apresentacao">Apresentação para reuniões</a></p>';

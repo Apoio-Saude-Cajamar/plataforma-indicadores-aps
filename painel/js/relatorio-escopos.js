@@ -220,7 +220,7 @@ function secEscopos(comp, lista, intro) {
     csvl.join('') +
     '</tbody></table>';
   out +=
-    '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala. Indicadores sem faixa definida (como a B2) aparecem na tabela, sem régua.</small></p>';
+    '<p><small>* Faixa a confirmar com a nota técnica vigente. Indicadores sem faixa definida (como a B2) aparecem na tabela, sem régua.</small></p>';
   return out;
 }
 const INTRO_ESC =

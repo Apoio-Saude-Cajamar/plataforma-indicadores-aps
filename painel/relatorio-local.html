@@ -1495,7 +1495,8 @@ var CATALOGO = {
     tipo: 'pontos',
     fonte: 'Condições de saúde · Desenvolvimento infantil (0 a 2 anos completos), lida no começo do mês pelo Coletor APS',
     formula: 'soma dos pontos ÷ crianças que fazem 2 anos no mês (5 boas práticas de 20 pontos, contadas até a véspera dos 2 anos)',
-    denominador: 'crianças vinculadas à equipe que completam 2 anos no mês (NT nº 8/2026-DEAPS/SAPS/MS); a página Quem fecha o ciclo mostra o grupo por equipe',
+    denominador:
+      'crianças vinculadas à equipe que completam 2 anos no mês (NT nº 8/2026-DEAPS/SAPS/MS); a página Quem fecha o ciclo mostra o grupo por equipe',
     nota: 'Mês sem a leitura de quem fecha o ciclo: sem nota (“aguardando a leitura”). Mês lido sem nenhuma criança fazendo 2 anos: fora da apuração. A situação de todas as crianças até 2 anos aparece só como acompanhamento.',
     precisao: 'aproximado',
     margem:
@@ -2159,9 +2160,9 @@ const FAIXA = {
   CR4: 'bp',
 };
 // Faixas conferidas em 07/12/2026 com o item 30 (Parâmetro) das notas metodológicas vigentes do Ministério da Saúde:
-// C1 (SEI 0054814890, jun/2026), B1, B3, B5 e B6 (SEI 25000.053348/2026-78, mai/2026) e M2 (NT nº 44/2026-CGIAD/DEAPS/SAPS/MS).
-// Só a B4 segue com asterisco: os limites da nota (0,25; 0,5; 1) conferem, mas a nota não diz se são proporção ou percentual.
-const A_CONFIRMAR = new Set(['B4']);
+// C1 (SEI 0054814890, jun/2026), B1, B3, B4, B5 e B6 (SEI 25000.053348/2026-78, mai/2026) e M2 (NT nº 44/2026-CGIAD/DEAPS/SAPS/MS).
+// Nenhuma faixa está pendente de confirmação; o conjunto fica para marcar com asterisco as que voltarem a ficar.
+const A_CONFIRMAR = new Set([]);
 const FAIXAX = {
   C1: [
     [0, 10, 'r'],
@@ -2183,12 +2184,12 @@ const FAIXAX = {
     [12, 14, 's'],
     [14, 1e9, 'r'],
   ],
-  // B4: a nota do MS traz os limites como razão (0,25 / 0,5 / 1) e a tela mostra percentual; aqui o valor é percentual, então 25 / 50 / 100.
+  // B4: a fórmula multiplica por 100 (resultado em %) e os limites da nota estão na mesma unidade: 0,25%, 0,5% e 1%.
   B4: [
-    [0, 25, 'r'],
-    [25, 50, 's'],
-    [50, 100, 'b'],
-    [100, 1e9, 'o'],
+    [0, 0.25, 'r'],
+    [0.25, 0.5, 's'],
+    [0.5, 1, 'b'],
+    [1, 1e9, 'o'],
   ],
   B5: [
     [0, 40, 'r'],
@@ -2292,7 +2293,7 @@ const NOMEC = { o: 'Ótimo', b: 'Bom', s: 'Suficiente', r: 'Regular' },
   PILL = { o: 'c-o', b: 'c-b', s: 'c-s', r: 'c-r' };
 const aconf = (cod) =>
   A_CONFIRMAR.has(cod)
-    ? '<abbr title="Limites da nota (0,25; 0,5; 1) lidos como proporção (25%, 50% e 100%); a nota não informa a escala" style="text-decoration:none;cursor:help">*</abbr>'
+    ? '<abbr title="Faixa a confirmar com a nota técnica vigente" style="text-decoration:none;cursor:help">*</abbr>'
     : '';
 const pc = (cod, v) => {
   const k = conceito(cod, v);
@@ -2630,8 +2631,7 @@ function secFederal(comp, un) {
   if (!algum) h += '<p class="vazio">Sem indicadores coletados nesta competência.</p>';
   h += secFalta(comp, un ? (l) => l.unidade === un : null);
   if ([...A_CONFIRMAR].some((c) => linhasComp(comp).some((l) => l.codigo === c)))
-    h +=
-      '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.</small></p>';
+    h += '<p><small>* Faixa a confirmar com a nota técnica vigente.</small></p>';
   // por unidade
   if (!un) {
     const uns = [
@@ -2980,8 +2980,7 @@ function secRegua(comp, un) {
     csvl +
     '</tbody></table>';
   if ([...A_CONFIRMAR].some((c) => faixasDe(c) && linhasComp(comp).some((l) => l.codigo === c)))
-    out +=
-      '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.</small></p>';
+    out += '<p><small>* Faixa a confirmar com a nota técnica vigente.</small></p>';
   return out;
 }
 
@@ -3209,7 +3208,7 @@ function secEscopos(comp, lista, intro) {
     csvl.join('') +
     '</tbody></table>';
   out +=
-    '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala. Indicadores sem faixa definida (como a B2) aparecem na tabela, sem régua.</small></p>';
+    '<p><small>* Faixa a confirmar com a nota técnica vigente. Indicadores sem faixa definida (como a B2) aparecem na tabela, sem régua.</small></p>';
   return out;
 }
 const INTRO_ESC =

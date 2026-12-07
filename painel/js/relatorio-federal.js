@@ -92,8 +92,7 @@ function secFederal(comp, un) {
   if (!algum) h += '<p class="vazio">Sem indicadores coletados nesta competência.</p>';
   h += secFalta(comp, un ? (l) => l.unidade === un : null);
   if ([...A_CONFIRMAR].some((c) => linhasComp(comp).some((l) => l.codigo === c)))
-    h +=
-      '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.</small></p>';
+    h += '<p><small>* Faixa a confirmar com a nota técnica vigente.</small></p>';
   // por unidade
   if (!un) {
     const uns = [
