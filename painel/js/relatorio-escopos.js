@@ -145,7 +145,7 @@ function corpoEscopo(comp, E, csvl) {
           fmt(v, cat.tipo) +
           '</b>' +
           (dEq.n > 1 ? kpillDist(dEq) : kpill(k)) +
-          (FAIXAX[cod] ? '*' : '') +
+          (A_CONFIRMAR.has(cod) ? '*' : '') +
           (E.ref ? '<span>município: ' + fmt(vm, cat.tipo) + '</span>' : '') +
           '</div></div><div>' +
           r +
@@ -220,11 +220,11 @@ function secEscopos(comp, lista, intro) {
     csvl.join('') +
     '</tbody></table>';
   out +=
-    '<p><small>* Faixa lida do desenho do dashboard, ainda a confirmar com a nota técnica vigente. Indicadores sem faixa definida (como a B2) aparecem na tabela, sem régua.</small></p>';
+    '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala. Indicadores sem faixa definida (como a B2) aparecem na tabela, sem régua.</small></p>';
   return out;
 }
 const INTRO_ESC =
-  'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, cada conceito tem textura própria). O marcador escuro é o resultado desta página e o contorno é o município, para comparar.';
+  'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, cada conceito tem um tom de cinza e o nome escrito). O marcador escuro é o resultado desta página e o contorno é o município, para comparar.';
 // Unidade com uma só equipe: quando o dossiê da equipe sai igual ao da unidade, a página da equipe não se repete e o
 // nome dela passa para o cabeçalho da unidade.
 function semRepetidas(comp, lista) {

@@ -384,21 +384,24 @@ main {
   white-space: nowrap;
   border-right: 1px solid rgba(20, 33, 43, 0.45);
 }
+.rg .sg:last-child {
+  border-right: 0;
+}
 .sg.k-r,
 .leg i.k-r {
   background: #f1b3b3;
 }
 .sg.k-s,
 .leg i.k-s {
-  background: #f5dc9b repeating-linear-gradient(45deg, rgba(20, 33, 43, 0.38) 0 1px, transparent 1px 5px);
+  background: #f5dc9b;
 }
 .sg.k-b,
 .leg i.k-b {
-  background: #a9d3ee repeating-linear-gradient(90deg, rgba(20, 33, 43, 0.38) 0 1px, transparent 1px 4px);
+  background: #a9d3ee;
 }
 .sg.k-o,
 .leg i.k-o {
-  background: #9ed8b8 radial-gradient(rgba(20, 33, 43, 0.55) 1px, transparent 1.3px) 0 0/5px 5px;
+  background: #9ed8b8;
 }
 @media print {
   .sg.k-r,

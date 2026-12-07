@@ -808,7 +808,7 @@
         .at h3 {
           font-size: 10.5px;
         }
-          .atencao {
+        .atencao {
           grid-template-columns: repeat(3, 1fr);
           gap: 4px 20px;
           margin-top: 12px;
@@ -987,53 +987,65 @@
       </nav>
       <div class="barraFiltros">
         <button type="button" class="chip" id="btnFiltros" aria-expanded="false" aria-controls="filtrosPainel">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4Z" /></svg>
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 5h18l-7 8v6l-4-2v-4Z" />
+          </svg>
           Filtros <span id="setaFiltros" aria-hidden="true">▾</span>
         </button>
         <span id="resumoFiltros" class="resumoFiltros" aria-live="polite"></span>
         <button type="button" class="limpar" id="limparFiltros" hidden>Limpar filtros</button>
       </div>
       <div id="filtrosPainel" hidden>
-      <div class="sel">
-        <label>De<select id="de"></select></label>
-        <label>Até<select id="ate"></select></label>
-        <label
-          >Unidade<select id="un">
-            <option value="">Todas</option>
-          </select></label
-        >
-        <label
-          >Equipe<select id="eq">
-            <option value="">Todas as equipes</option>
-          </select></label
-        >
-        <label
-          >Tipo de equipe<select id="hm">
-            <option value="todas">Todas as equipes</option>
-            <option value="homologadas">Homologadas</option>
-            <option value="nao">Não homologadas</option>
-          </select></label
-        >
-        <label
-          >Grupo<select id="gr">
-            <option value="">Todos</option>
-          </select></label
-        >
-        <label
-          >Conceito<select id="co">
-            <option value="">Todos</option>
-            <option value="o">Ótimo</option>
-            <option value="b">Bom</option>
-            <option value="s">Suficiente</option>
-            <option value="r">Regular</option>
-            <option value="n">Sem classificação</option>
-          </select></label
-        >
-      </div>
-      <div class="acoesFiltros">
-        <button type="button" class="limpar" id="cancelarFiltros" hidden>Cancelar</button>
-        <button type="button" id="buscarFiltros">Buscar</button>
-      </div>
+        <div class="sel">
+          <label>De<select id="de"></select></label>
+          <label>Até<select id="ate"></select></label>
+          <label
+            >Unidade<select id="un">
+              <option value="">Todas</option>
+            </select></label
+          >
+          <label
+            >Equipe<select id="eq">
+              <option value="">Todas as equipes</option>
+            </select></label
+          >
+          <label
+            >Tipo de equipe<select id="hm">
+              <option value="todas">Todas as equipes</option>
+              <option value="homologadas">Homologadas</option>
+              <option value="nao">Não homologadas</option>
+            </select></label
+          >
+          <label
+            >Grupo<select id="gr">
+              <option value="">Todos</option>
+            </select></label
+          >
+          <label
+            >Conceito<select id="co">
+              <option value="">Todos</option>
+              <option value="o">Ótimo</option>
+              <option value="b">Bom</option>
+              <option value="s">Suficiente</option>
+              <option value="r">Regular</option>
+              <option value="n">Sem classificação</option>
+            </select></label
+          >
+        </div>
+        <div class="acoesFiltros">
+          <button type="button" class="limpar" id="cancelarFiltros" hidden>Cancelar</button>
+          <button type="button" id="buscarFiltros">Buscar</button>
+        </div>
       </div>
       <p class="nota" id="estado" role="status"></p>
       <div id="dash">
@@ -1043,7 +1055,8 @@
             <h2>Resultado e conceito por indicador</h2>
             <p class="d">
               Valor do município e quantas equipes ficaram em cada conceito (Ótimo, Bom, Suficiente, Regular) no mês mais recente do
-              período. É uma prévia com dados do PEC; o conceito oficial é o do Ministério. * Faixa a confirmar com a nota técnica vigente.
+              período. É uma prévia com dados do PEC; o conceito oficial é o do Ministério. * B4: limites da nota lidos como proporção (25%,
+              50% e 100%); a nota não informa a escala.
             </p>
             <div class="tab" id="conc"></div>
           </section>
@@ -1060,7 +1073,19 @@
       <div data-aba="repasse" hidden>
         <div class="ferr nao-imprimir">
           <button type="button" class="chip" id="imprimirRep">
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v7H7z" /></svg>
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M7 14h10v7H7z" />
+            </svg>
             Imprimir ou salvar em PDF
           </button>
           <span class="nota">Sai em A4 paisagem, com os filtros aplicados, os pontos de atenção e as premissas.</span>
@@ -1085,8 +1110,9 @@
               cofinanciamento federal: absenteísmo, vínculo por equipe, pré-natal da macro e território.
             </li>
             <li>
-              C1, B1, B3, B4, B5, B6 e M2 usam faixas lidas do desenho do dashboard, marcadas com asterisco (*): confirme com a nota técnica
-              vigente.
+              As faixas de C1, B1, B3, B5, B6 e M2 foram conferidas com o item 30 (Parâmetro) das notas metodológicas vigentes do Ministério
+              da Saúde em 07/12/2026. A B4 segue com asterisco (*): os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e
+              100%), e a nota não informa a escala.
             </li>
           </ul>
         </section>
@@ -1273,7 +1299,17 @@
       const dec = (n) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const faixaRs = (a, b) => (a === b ? rs(a) : rs(a) + ' a ' + rs(b));
       // Nomes do PEC vêm em maiúsculas e com prefixos repetidos: só para exibição, ficam com iniciais maiúsculas e a unidade sem "UBS", "Psf"...
-      const SIGLA_NOME = { esf: 'eSF', eap: 'eAP', esb: 'eSB', emulti: 'eMulti', ubs: 'UBS', ubsf: 'UBSF', usf: 'USF', psf: 'PSF', km: 'km' },
+      const SIGLA_NOME = {
+          esf: 'eSF',
+          eap: 'eAP',
+          esb: 'eSB',
+          emulti: 'eMulti',
+          ubs: 'UBS',
+          ubsf: 'UBSF',
+          usf: 'USF',
+          psf: 'PSF',
+          km: 'km',
+        },
         MIN_NOME = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
       const bonito = (t) => {
         t = String(t || '').trim();
@@ -1313,15 +1349,22 @@
       function atencaoHtml(linhas, A) {
         const dn = new Map(linhas.map((l) => [l.t.key, l.t])),
           rot = (nome) => (dn.get(nome) ? rotuloEq(dn.get(nome)) : esc(nome)),
-          rotCurto = (nome) => (dn.get(nome) ? bonito(dn.get(nome).equipe) + (dn.get(nome).unidade ? ' (' + unidadeCurta(dn.get(nome).unidade) + ')' : '') : nome),
+          rotCurto = (nome) =>
+            dn.get(nome)
+              ? bonito(dn.get(nome).equipe) + (dn.get(nome).unidade ? ' (' + unidadeCurta(dn.get(nome).unidade) + ')' : '')
+              : nome,
           nomesDe = (nomes) => esc(nomes.slice(0, 3).map(rotCurto).join('; ') + (nomes.length > 3 ? '; +' + (nomes.length - 3) : ''));
         const lista = (titulo, itens, max, unidade) => {
             if (!itens.length) return '';
             const mostra = itens.slice(0, max),
               resto = itens.length - mostra.length;
             return (
-              '<div class="at"><h3>' + titulo + '</h3><ul>' +
-              mostra.map(([a, b, c]) => '<li><b>' + a + '</b><span>' + b + '</span>' + (c ? '<span class="nm">' + c + '</span>' : '') + '</li>').join('') +
+              '<div class="at"><h3>' +
+              titulo +
+              '</h3><ul>' +
+              mostra
+                .map(([a, b, c]) => '<li><b>' + a + '</b><span>' + b + '</span>' + (c ? '<span class="nm">' + c + '</span>' : '') + '</li>')
+                .join('') +
               (resto > 0 ? '<li class="mais">e mais ' + pl(resto, unidade[0], unidade[1]) + '</li>' : '') +
               '</ul></div>'
             );
@@ -1330,7 +1373,9 @@
           inds = ['indicador', 'indicadores'],
           j = A.jogo;
         const dist = A.comNota
-          ? '<div class="dist">Classe das ' + pl(A.comNota, 'equipe com todos', 'equipes com todos') + ' os indicadores: ' +
+          ? '<div class="dist">Classe das ' +
+            pl(A.comNota, 'equipe com todos', 'equipes com todos') +
+            ' os indicadores: ' +
             ORDEM_CLASSE.map((k) => '<span class="pill ' + PILL[k] + '">' + A.dist[k] + ' ' + NOMEC[k] + '</span>').join('') +
             '</div>'
           : '<p class="d">Nenhuma equipe tem todos os indicadores de qualidade neste recorte; as classes aparecem como faixa na tabela.</p>';
@@ -1338,20 +1383,38 @@
         if (j.abaixoBomN)
           jg.push([
             '+' + rs(j.abaixoBomGanho) + '/mês',
-            pl(j.abaixoBomN, 'equipe abaixo de Bom chegando', 'equipes abaixo de Bom chegando') + ' a Bom' + (j.pertoN ? ' (' + j.pertoN + ' a até 0,50 ponto: ' + rs(j.pertoGanho) + ')' : ''),
+            pl(j.abaixoBomN, 'equipe abaixo de Bom chegando', 'equipes abaixo de Bom chegando') +
+              ' a Bom' +
+              (j.pertoN ? ' (' + j.pertoN + ' a até 0,50 ponto: ' + rs(j.pertoGanho) + ')' : ''),
           ]);
-        if (j.riscoN) jg.push([rs(j.riscoPerda) + '/mês', pl(j.riscoN, 'equipe a até 0,50 ponto', 'equipes a até 0,50 ponto') + ' de cair de classe']);
-        if (j.vinculoN) jg.push(['+' + rs(j.vinculoGanho) + '/mês', 'vínculo (CVAT): ' + pl(j.vinculoN, 'equipe abaixo de Bom chegando', 'equipes abaixo de Bom chegando') + ' a Bom']);
-        if (j.semDadoN) jg.push(['até ' + rs(A.emJogo) + '/mês', 'de diferença pelo dado que falta em ' + pl(j.semDadoN, 'equipe', 'equipes')]);
+        if (j.riscoN)
+          jg.push([rs(j.riscoPerda) + '/mês', pl(j.riscoN, 'equipe a até 0,50 ponto', 'equipes a até 0,50 ponto') + ' de cair de classe']);
+        if (j.vinculoN)
+          jg.push([
+            '+' + rs(j.vinculoGanho) + '/mês',
+            'vínculo (CVAT): ' + pl(j.vinculoN, 'equipe abaixo de Bom chegando', 'equipes abaixo de Bom chegando') + ' a Bom',
+          ]);
+        if (j.semDadoN)
+          jg.push(['até ' + rs(A.emJogo) + '/mês', 'de diferença pelo dado que falta em ' + pl(j.semDadoN, 'equipe', 'equipes')]);
         const jogo = jg.length
-          ? '<h3 class="sub">O que está em jogo</h3><div class="jogo">' + jg.map(([v, t]) => '<div class="jg"><b>' + v + '</b><span>' + t + '</span></div>').join('') + '</div>'
+          ? '<h3 class="sub">O que está em jogo</h3><div class="jogo">' +
+            jg.map(([v, t]) => '<div class="jg"><b>' + v + '</b><span>' + t + '</span></div>').join('') +
+            '</div>'
           : '';
         const listas =
           lista(
             'Indicadores que mais tiraram nota',
             A.indicadores.map((x) => [
               nomeIndicador(x.cod),
-              'perde em média ' + dec(x.media) + ' de ' + x.peso + ' pontos por equipe · ' + x.baixas + ' de ' + x.equipes + ' equipes abaixo de Bom',
+              'perde em média ' +
+                dec(x.media) +
+                ' de ' +
+                x.peso +
+                ' pontos por equipe · ' +
+                x.baixas +
+                ' de ' +
+                x.equipes +
+                ' equipes abaixo de Bom',
             ]),
             3,
             inds,
@@ -1360,8 +1423,15 @@
             'Melhor retorno para subir de classe',
             A.subirGrupos.map((g) => [
               g.n === 1 ? rot(g.nomes[0]) : g.n + ' equipes a ' + pontos(g.falta) + ' de ' + NOMEC[g.para],
-              NOMEC[g.k] + ' → ' + NOMEC[g.para] + (g.n === 1 ? ' · faltam ' + pontos(g.falta) : '') + ' · +' + rs(g.ganho) + '/mês' +
-                (g.n > 1 ? ' cada (' + rs(g.total) + ' no total)' : '') + (g.foco ? ' · foco: ' + esc(g.foco) : ''),
+              NOMEC[g.k] +
+                ' → ' +
+                NOMEC[g.para] +
+                (g.n === 1 ? ' · faltam ' + pontos(g.falta) : '') +
+                ' · +' +
+                rs(g.ganho) +
+                '/mês' +
+                (g.n > 1 ? ' cada (' + rs(g.total) + ' no total)' : '') +
+                (g.foco ? ' · foco: ' + esc(g.foco) : ''),
               g.n > 1 ? nomesDe(g.nomes) : '',
             ]),
             3,
@@ -1371,7 +1441,13 @@
             'Em risco de cair de classe',
             A.riscoGrupos.map((g) => [
               g.n === 1 ? rot(g.nomes[0]) : g.n + ' equipes ' + (g.margem === 0 ? 'sem folga' : 'com folga de ' + pontos(g.margem)),
-              NOMEC[g.k] + ' → ' + NOMEC[g.para] + ' se cair · ' + rs(g.perda) + '/mês' + (g.n > 1 ? ' cada (' + rs(g.total) + ' no total)' : '') +
+              NOMEC[g.k] +
+                ' → ' +
+                NOMEC[g.para] +
+                ' se cair · ' +
+                rs(g.perda) +
+                '/mês' +
+                (g.n > 1 ? ' cada (' + rs(g.total) + ' no total)' : '') +
                 (g.n === 1 ? ' · ' + (g.margem === 0 ? 'sem folga' : 'folga de ' + pontos(g.margem)) : ''),
               g.n > 1 ? nomesDe(g.nomes) : '',
             ]),
@@ -1380,11 +1456,23 @@
           );
         const tambem = [
           A.semDado.length &&
-            '<p><b>Dados que faltam:</b> ' + A.semDadoPorIndicador.slice(0, 5).map((x) => esc(x.cod) + ' (' + pl(x.n, 'equipe', 'equipes') + ')').join(', ') +
-            ' · ' + esc(A.semDado.slice(0, 3).map((x) => rotCurto(x.nome)).join('; ') + (A.semDado.length > 3 ? '; +' + (A.semDado.length - 3) : '')) + '.</p>',
+            '<p><b>Dados que faltam:</b> ' +
+              A.semDadoPorIndicador
+                .slice(0, 5)
+                .map((x) => esc(x.cod) + ' (' + pl(x.n, 'equipe', 'equipes') + ')')
+                .join(', ') +
+              ' · ' +
+              esc(
+                A.semDado
+                  .slice(0, 3)
+                  .map((x) => rotCurto(x.nome))
+                  .join('; ') + (A.semDado.length > 3 ? '; +' + (A.semDado.length - 3) : ''),
+              ) +
+              '.</p>',
           A.sensiveis &&
-            '<p><b>Classe sensível à coleta:</b> ' + pl(A.sensiveis, 'equipe está', 'equipes estão') +
-            ' a até 0,25 ponto de um limite de classe; pequenas diferenças entre a coleta e o Siaps mudam a classe e o valor.</p>',
+            '<p><b>Classe sensível à coleta:</b> ' +
+              pl(A.sensiveis, 'equipe está', 'equipes estão') +
+              ' a até 0,25 ponto de um limite de classe; pequenas diferenças entre a coleta e o Siaps mudam a classe e o valor.</p>',
         ]
           .filter(Boolean)
           .join('');
@@ -1396,7 +1484,9 @@
           (listas ? '<div class="atencao">' + listas + '</div>' : '') +
           (tambem ? '<div class="tambem">' + tambem + '</div>' : '') +
           '<p class="rodape-at">Calculado com as equipes e os meses do recorte. Pontos são da nota final (máximo 10). Retorno: ganho mensal por ponto de nota que falta. Foco: indicador mais perto de subir de conceito. Risco: até 0,50 ponto acima do limite da classe.' +
-          (todas ? ' Quando todas as equipes ficam abaixo de Bom no mesmo indicador, vale conferir a coleta e o processo do município antes de cobrar cada equipe.' : '') +
+          (todas
+            ? ' Quando todas as equipes ficam abaixo de Bom no mesmo indicador, vale conferir a coleta e o processo do município antes de cobrar cada equipe.'
+            : '') +
           '</p></section>'
         );
       }
@@ -1418,10 +1508,24 @@
           ),
           n0 = (n) => (n ? n : '<span style="color:#8a94a6">–</span>'),
           linha = (nome, u, forte) =>
-            '<tr' + (forte ? ' class="tot"' : '') + '><td>' + nome + '</td><td class="c">' + u.equipes + '</td>' +
+            '<tr' +
+            (forte ? ' class="tot"' : '') +
+            '><td>' +
+            nome +
+            '</td><td class="c">' +
+            u.equipes +
+            '</td>' +
             ORDEM_CLASSE.map((k, i) => '<td class="c' + (i === 0 ? ' sep' : '') + '">' + n0(u.dist[k]) + '</td>').join('') +
-            '<td class="c">' + n0(u.incompletas) + '</td>' +
-            '<td class="n sep">' + faixaRs(u.vmin, u.vmax) + '</td><td class="n">' + rs(u.falta) + '</td><td class="c sep">' + n0(u.risco) + '</td></tr>';
+            '<td class="c">' +
+            n0(u.incompletas) +
+            '</td>' +
+            '<td class="n sep">' +
+            faixaRs(u.vmin, u.vmax) +
+            '</td><td class="n">' +
+            rs(u.falta) +
+            '</td><td class="c sep">' +
+            n0(u.risco) +
+            '</td></tr>';
         return (
           '<section class="bloco" id="unidades"><h2>Por unidade</h2>' +
           '<p class="d">Ordenadas pelo que falta para o potencial (todas as equipes em Ótimo, qualidade e vínculo). As colunas de classe contam só as equipes com todos os indicadores; as demais ficam em "Sem classe" (a estimativa delas vira uma faixa).</p>' +
@@ -1443,7 +1547,8 @@
         const codsRep = [...new Set([...Object.values(REPASSE.pesos).flatMap((o) => Object.keys(o)), 'CVAT'])],
           todas = codsRep.map((cod) => [cod, linhasDe(cod, varios && NAO_SOMA_MESES.has(cod) ? [ult] : comps, un)]),
           ineDoNome = new Map();
-        for (const [cod, ls] of todas) if (cod !== 'B4') for (const l of ls) if (l.ine && l.equipe) ineDoNome.set(l.unidade + ' · ' + l.equipe, l.ine);
+        for (const [cod, ls] of todas)
+          if (cod !== 'B4') for (const l of ls) if (l.ine && l.equipe) ineDoNome.set(l.unidade + ' · ' + l.equipe, l.ine);
         for (const [cod, ls] of todas)
           for (const l of ls) {
             if (!l.equipe || l.equipe === 'Município') continue;
@@ -1522,10 +1627,18 @@
           cob = coberturaRepasse(cobertura),
           foraTexto = cob.fora.map((x) => x.n + ' ' + x.tipo).join(', '),
           aviso = cob.fora.length
-            ? '<p class="aviso-cob"><b>A prévia cobre ' + cob.incluidas + ' de ' + cob.total + ' equipes.</b> Ficaram fora: ' + esc(foraTexto) + '. O total estimado não inclui essas equipes.</p>'
+            ? '<p class="aviso-cob"><b>A prévia cobre ' +
+              cob.incluidas +
+              ' de ' +
+              cob.total +
+              ' equipes.</b> Ficaram fora: ' +
+              esc(foraTexto) +
+              '. O total estimado não inclui essas equipes.</p>'
             : '';
         if (!linhas.length) {
-          el.innerHTML = aviso + '<section class="bloco"><h2>Prévia do repasse</h2><p class="d">Sem equipes com indicadores de qualidade neste recorte.</p></section>';
+          el.innerHTML =
+            aviso +
+            '<section class="bloco"><h2>Prévia do repasse</h2><p class="d">Sem equipes com indicadores de qualidade neste recorte.</p></section>';
           return;
         }
         const A = pontosAtencao(
@@ -1552,10 +1665,7 @@
           dist = { o: 0, b: 0, s: 0, r: 0 };
         linhas.forEach((l) => l.n.cmin === l.n.cmax && dist[l.n.cmin]++);
         const ordTipo = ['esf', 'eap20', 'eap30', 'esb', 'emultiCom', 'emultiEst', 'emultiAmp'];
-        linhas.sort(
-          (a, b) =>
-            ordTipo.indexOf(a.tr.valor) - ordTipo.indexOf(b.tr.valor) || a.t.key.localeCompare(b.t.key, 'pt-BR'),
-        );
+        linhas.sort((a, b) => ordTipo.indexOf(a.tr.valor) - ordTipo.indexOf(b.tr.valor) || a.t.key.localeCompare(b.t.key, 'pt-BR'));
         let corpo = '',
           atual = '';
         for (const l of linhas) {
@@ -1572,7 +1682,9 @@
               '</td></tr>';
           }
           const vinc = l.vin
-              ? (l.vin.sc == null ? '<span style="color:#4a5670">sem dado</span>' : dec(l.vin.sc) + ' <span class="pill ' + PILL[l.vin.k] + '">' + NOMEC[l.vin.k] + '</span>') +
+              ? (l.vin.sc == null
+                  ? '<span style="color:#4a5670">sem dado</span>'
+                  : dec(l.vin.sc) + ' <span class="pill ' + PILL[l.vin.k] + '">' + NOMEC[l.vin.k] + '</span>') +
                 '<br><small>' +
                 faixaRs(l.vin.vmin, l.vin.vmax) +
                 '</small>'
@@ -1582,7 +1694,15 @@
             conc =
               l.n.cmin === l.n.cmax
                 ? '<span class="pill ' + PILL[l.n.cmin] + '">' + NOMEC[l.n.cmin] + '</span>'
-                : '<span class="pill ' + PILL[l.n.cmin] + '">' + NOMEC[l.n.cmin] + '</span> a <span class="pill ' + PILL[l.n.cmax] + '">' + NOMEC[l.n.cmax] + '</span>';
+                : '<span class="pill ' +
+                  PILL[l.n.cmin] +
+                  '">' +
+                  NOMEC[l.n.cmin] +
+                  '</span> a <span class="pill ' +
+                  PILL[l.n.cmax] +
+                  '">' +
+                  NOMEC[l.n.cmax] +
+                  '</span>';
           corpo +=
             '<tr><td title="' +
             esc(l.t.key) +
@@ -1592,8 +1712,20 @@
             cods
               .map((c) =>
                 l.classes[c]
-                  ? '<span class="pill pi ' + PILL[l.classes[c]] + '" data-k="' + ABREV[l.classes[c]] + '" title="' + esc(c + ' · peso ' + REPASSE.pesos[l.tr.pesos][c] + ' · ' + NOMEC[l.classes[c]]) + '">' + esc(c) + '</span>'
-                  : '<span class="pill" style="background:#eef1f6;color:#4a5670" title="' + esc(c + ': sem conceito neste recorte') + '">' + esc(c) + ' ?</span>',
+                  ? '<span class="pill pi ' +
+                    PILL[l.classes[c]] +
+                    '" data-k="' +
+                    ABREV[l.classes[c]] +
+                    '" title="' +
+                    esc(c + ' · peso ' + REPASSE.pesos[l.tr.pesos][c] + ' · ' + NOMEC[l.classes[c]]) +
+                    '">' +
+                    esc(c) +
+                    '</span>'
+                  : '<span class="pill" style="background:#eef1f6;color:#4a5670" title="' +
+                    esc(c + ': sem conceito neste recorte') +
+                    '">' +
+                    esc(c) +
+                    ' ?</span>',
               )
               .join(' ') +
             '</td><td class="n">' +
@@ -1626,8 +1758,17 @@
               tem = q.meses.filter((m) => comps.includes(m)),
               fora = comps.filter((m) => !q.meses.includes(m));
             return (
-              'Quadrimestre <b>' + mesNome(q.meses[0]) + ' a ' + mesNome(q.meses[3]) + '</b> (' + tem.length + ' de 4 meses com dados) · pago de <b>' +
-              mesNome(q.pagoDe) + ' a ' + mesNome(q.pagoAte) + '</b>' +
+              'Quadrimestre <b>' +
+              mesNome(q.meses[0]) +
+              ' a ' +
+              mesNome(q.meses[3]) +
+              '</b> (' +
+              tem.length +
+              ' de 4 meses com dados) · pago de <b>' +
+              mesNome(q.pagoDe) +
+              ' a ' +
+              mesNome(q.pagoAte) +
+              '</b>' +
               (fora.length ? '<br>O período inclui meses de outro quadrimestre (' + fora.map(mesNome).join(', ') + ').' : '')
             );
           })() +
@@ -1647,9 +1788,20 @@
           'eSF e eAP somam o vínculo (CVAT), nota de 0 a 10: Ótimo acima de 8,5 · Bom de 7 a 8,5 · Suficiente de 5 a 6,9 · Regular abaixo de 5. ' +
           'O valor mensal por classe depende do tipo de equipe e é pago por 4 meses depois de cada avaliação quadrimestral.</p>' +
           '<p class="d so-impressao">Conceito por indicador: Ót = Ótimo, Bom, Suf = Suficiente, Reg = Regular; "?" = sem conceito neste recorte. Pesos na nota (soma 10): ' +
-          [['esf', 'eSF e eAP'], ['esb', 'eSB'], ['emulti', 'eMulti']]
+          [
+            ['esf', 'eSF e eAP'],
+            ['esb', 'eSB'],
+            ['emulti', 'eMulti'],
+          ]
             .filter(([g]) => linhas.some((l) => l.tr.pesos === g))
-            .map(([g, n]) => n + ': ' + Object.entries(REPASSE.pesos[g]).map(([c, w]) => c + ' ' + w).join(', '))
+            .map(
+              ([g, n]) =>
+                n +
+                ': ' +
+                Object.entries(REPASSE.pesos[g])
+                  .map(([c, w]) => c + ' ' + w)
+                  .join(', '),
+            )
             .join('; ') +
           '.</p>' +
           '<div class="tab"><table><thead><tr><th>Equipe</th><th>Conceito por indicador</th><th class="n">Nota (0 a 10)</th><th>Classe e valor da qualidade</th><th>Vínculo (CVAT): nota, classe e valor</th><th class="n">Total/mês</th></tr></thead><tbody>' +
@@ -1962,7 +2114,8 @@
           menos = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (!document.startViewTransition || menos || (abrir && window.scrollY > 120)) {
           fazer();
-          if (abrir && window.scrollY > 120) document.querySelector('.barraFiltros, #filtrosPainel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (abrir && window.scrollY > 120)
+            document.querySelector('.barraFiltros, #filtrosPainel').scrollIntoView({ behavior: 'smooth', block: 'start' });
           return;
         }
         r.classList.add('vt-filtros');
@@ -2014,7 +2167,10 @@
         if ($('co').value) meta.push(['Conceito', t('co')]);
         meta.push(
           ['Emitido por', u && u.nome ? u.nome : '—'],
-          ['Emitido em', agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })],
+          [
+            'Emitido em',
+            agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          ],
         );
         $('pagina').textContent = '@page{size:A4 ' + (paisagem ? 'landscape' : 'portrait') + '}';
         $('ciTitulo').textContent = TITULOS_ABA[abaAtual] || 'Cofinanciamento federal';
