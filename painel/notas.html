@@ -57,9 +57,12 @@ button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{ou
     </div>
   </div>
   <nav id="sub-painel" aria-label="Cofinanciamento federal" style="background: #163059; border-bottom: 4px solid #00A7E7; font-family: 'Montserrat', system-ui, sans-serif">
-    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; display: flex; gap: 28px; font-weight: 600; font-size: 14px">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 0 24px; display: flex; gap: 28px; font-weight: 600; font-size: 14px; overflow-x: auto">
       <a href="/notas" aria-current="page" style="color: #FFFFFF; text-decoration: none; padding: 10px 0 9px; border-bottom: 3px solid #FFFFFF; margin-bottom: -4px">Dashboard</a>
       <a href="{{linkDados}}" title="Tabelas para conferir os números, no mesmo período e recorte" style="color: rgba(255,255,255,.82); text-decoration: none; padding: 10px 0 9px; border-bottom: 3px solid transparent; margin-bottom: -4px">Dados</a>
+      <a href="/ciclo" style="color: rgba(255,255,255,.82); text-decoration: none; padding: 10px 0 9px; border-bottom: 3px solid transparent; margin-bottom: -4px; white-space: nowrap">Quem fecha o ciclo (C2 e C3)</a>
+      <a href="/producao" style="color: rgba(255,255,255,.82); text-decoration: none; padding: 10px 0 9px; border-bottom: 3px solid transparent; margin-bottom: -4px; white-space: nowrap">Produção e notas</a>
+      <a href="/apresentacao" style="color: rgba(255,255,255,.82); text-decoration: none; padding: 10px 0 9px; border-bottom: 3px solid transparent; margin-bottom: -4px; white-space: nowrap">Apresentação para reuniões</a>
     </div>
   </nav>
   <header style="background: {{tTopoFundo}}; color: {{tTopoTexto}}; border-bottom: {{tTopoBorda}}">
