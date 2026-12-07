@@ -146,7 +146,7 @@
           esc(mesLong(mes)) +
           ' ainda não foi feita' +
           (un ? ' nesta unidade' : '') +
-          '. Faça pela extensão Coletor APS, no cartão "Quem fecha o ciclo", nos primeiros dias do mês. Sem ela, a C2 e a C3 do mês ficam sem nota.</p>';
+          '. Ela é feita pela extensão Coletor APS, junto com a "Coleta do mês", nos primeiros dias do mês. Sem ela, a C2 e a C3 do mês ficam sem nota.</p>';
       } else {
         const leitura = g
           .map((l) => (l.extras || {}).leituraEm || l.coletadoEm)
