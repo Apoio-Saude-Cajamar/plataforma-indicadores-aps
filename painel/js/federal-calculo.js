@@ -58,7 +58,8 @@ function acompanhamento(g, tipo) {
   return g.acomp ? resultado(g.acomp, tipo) : null;
 }
 // Meses com resultado (os que entram na média).
-const mesesValidos = (g, tipo) => (g.porMes ? g.porMes.filter((x) => resultado(x, tipo) != null).length : resultado(g, tipo) == null ? 0 : 1);
+const mesesValidos = (g, tipo) =>
+  g.porMes ? g.porMes.filter((x) => resultado(x, tipo) != null).length : resultado(g, tipo) == null ? 0 : 1;
 // Indicadores com meta por equipe: o agregado é a média das equipes (e a observação conta quantas passam da meta).
 const POR_EQUIPE = new Set(['Q12.2']);
 const LIMITE_EQUIPE = { 'Q12.2': 4000 };
@@ -77,13 +78,21 @@ function obsResultado(g, tipo) {
     t = semLeitura
       ? 'aguardando a leitura de quem fecha o ciclo no mês (' + SEM_DESFECHO[cod] + ')'
       : (n > 1 ? 'nenhum mês com ' : 'mês sem ') + SEM_DESFECHO[cod] + ': fora da apuração';
-  else if (g.porMes && nv) t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com quem fechou o ciclo' : '');
+  else if (g.porMes && nv)
+    t = 'média de ' + nv + (nv === 1 ? ' mês' : ' meses') + (nv < n && SEM_DESFECHO[cod] ? ' com quem fechou o ciclo' : '');
   if (ac != null && SEM_DESFECHO[cod]) t += (t ? ' · ' : '') + 'acompanhamento (situação): ' + fmt(ac, tipo);
   if (g.vals && g.vals.length > 1) {
     const acima = LIMITE_EQUIPE[cod] != null ? g.vals.filter((x) => x > LIMITE_EQUIPE[cod]).length : 0;
-    t += (t ? ' · ' : '') + 'média de ' + g.vals.length + ' equipes' + (LIMITE_EQUIPE[cod] != null ? '; ' + acima + ' acima de ' + fmt(LIMITE_EQUIPE[cod], 'contagem') : '');
+    t +=
+      (t ? ' · ' : '') +
+      'média de ' +
+      g.vals.length +
+      ' equipes' +
+      (LIMITE_EQUIPE[cod] != null ? '; ' + acima + ' acima de ' + fmt(LIMITE_EQUIPE[cod], 'contagem') : '');
   }
-  return t ? '<small class="obs-ap" style="display:block;font-weight:400;white-space:normal;text-align:left;min-width:12em">' + esc(t) + '</small>' : '';
+  return t
+    ? '<small class="obs-ap" style="display:block;font-weight:400;white-space:normal;text-align:left;min-width:12em">' + esc(t) + '</small>'
+    : '';
 }
 // C2 e C3 chegam em dois recortes que nunca se somam. O resultado usa só o desfecho (C2: crianças que completaram 2 anos;
 // C3: gestações que chegaram ao 42º dia de puerpério); a situação fica como acompanhamento.
@@ -115,7 +124,8 @@ function agregar(linhas, chave) {
       out.set(k, t);
     }
   // Compostos (C7, CVAT): sem numerador e denominador próprios; o resultado é a média dos meses.
-  for (const t of out.values()) if (t.porMes && t.porMes.some((x) => x.direto !== undefined)) t.direto = mediaMeses(t.porMes.map((x) => x.direto));
+  for (const t of out.values())
+    if (t.porMes && t.porMes.some((x) => x.direto !== undefined)) t.direto = mediaMeses(t.porMes.map((x) => x.direto));
   return out;
 }
 function agregarMes(linhas, chave) {
@@ -190,7 +200,10 @@ const FAIXA = {
   CR3: 'bp',
   CR4: 'bp',
 };
-// Faixas lidas do desenho do dashboard, ainda a confirmar com a nota técnica vigente: marcadas com asterisco na tela.
+// Faixas conferidas em 07/12/2026 com o item 30 (Parâmetro) das notas metodológicas vigentes do Ministério da Saúde:
+// C1 (SEI 0054814890, jun/2026), B1, B3, B5 e B6 (SEI 25000.053348/2026-78, mai/2026) e M2 (NT nº 44/2026-CGIAD/DEAPS/SAPS/MS).
+// Só a B4 segue com asterisco: os limites da nota (0,25; 0,5; 1) conferem, mas a nota não diz se são proporção ou percentual.
+const A_CONFIRMAR = new Set(['B4']);
 const FAIXAX = {
   C1: [
     [0, 10, 'r'],
@@ -314,13 +327,15 @@ function equipesPorClasse(cod, ls, tipo) {
   return r;
 }
 const nomesDe = (cod, ls, tipo, k) =>
-  equipesPorClasse(cod, ls, tipo)[k]
-    .map((e) => e.nome)
+  equipesPorClasse(cod, ls, tipo)
+    [k].map((e) => e.nome)
     .join('\n');
 const NOMEC = { o: 'Ótimo', b: 'Bom', s: 'Suficiente', r: 'Regular' },
   PILL = { o: 'c-o', b: 'c-b', s: 'c-s', r: 'c-r' };
 const aconf = (cod) =>
-  FAIXAX[cod] ? '<abbr title="Faixa a confirmar com a nota técnica vigente" style="text-decoration:none;cursor:help">*</abbr>' : '';
+  A_CONFIRMAR.has(cod)
+    ? '<abbr title="Limites da nota (0,25; 0,5; 1) lidos como proporção (25%, 50% e 100%); a nota não informa a escala" style="text-decoration:none;cursor:help">*</abbr>'
+    : '';
 const pc = (cod, v) => {
   const k = conceito(cod, v);
   return k ? ' <span class="pill ' + PILL[k] + '">' + NOMEC[k] + '</span>' + aconf(cod) : '';
@@ -335,7 +350,15 @@ const pcAgg = (cod, v, ls, tipo) => {
       .filter((k) => d.c[k])
       .map(
         (k) =>
-          '<span class="pill ' + PILL[k] + '" style="margin:2px 4px 0 0" title="' + esc(nomesDe(cod, ls, tipo, k)) + '">' + d.c[k] + ' ' + NOMEC[k] + '</span>',
+          '<span class="pill ' +
+          PILL[k] +
+          '" style="margin:2px 4px 0 0" title="' +
+          esc(nomesDe(cod, ls, tipo, k)) +
+          '">' +
+          d.c[k] +
+          ' ' +
+          NOMEC[k] +
+          '</span>',
       )
       .join('') +
     aconf(cod)

@@ -14,7 +14,7 @@ let LANC = [],
   const tipoDe = (cod) => (window.CATALOGO[cod] || {}).tipo;
   const nomeDe = (cod) => nomeSem(cod, (window.CATALOGO[cod] || {}).nome || cod);
   const NOMEK = { o: 'Ótimo', b: 'Bom', s: 'Suficiente', r: 'Regular' };
-  const pk = (k, cod) => (k ? '<span class="k k-' + k + '">' + NOMEK[k] + (FAIXAX[cod] ? '*' : '') + '</span>' : '');
+  const pk = (k, cod) => (k ? '<span class="k k-' + k + '">' + NOMEK[k] + (A_CONFIRMAR.has(cod) ? '*' : '') + '</span>' : '');
   const vazio = (t) => '<p class="vazio">' + esc(t) + '</p>';
 
   // ------------------------------------------------------------ federal
@@ -76,7 +76,7 @@ let LANC = [],
         if (!ls.length) continue;
         h += '<tr class="grupo"><td colspan="7">' + esc(grupo) + '</td></tr>';
         for (const x of ls) {
-          if (FAIXAX[x.c]) ast = true;
+          if (A_CONFIRMAR.has(x.c)) ast = true;
           h +=
             '<tr><td class="cod">' +
             esc(x.c) +
@@ -105,7 +105,9 @@ let LANC = [],
         'º quadrimestre até agora</th><th>Equipes por conceito</th></tr></thead><tbody>' +
         h +
         '</tbody></table></div>' +
-        (ast ? '<p class="nota">* faixa a confirmar com a nota técnica vigente.</p>' : '') +
+        (ast
+          ? '<p class="nota">* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.</p>'
+          : '') +
         '<p class="links"><a href="/notas">Dashboard federal</a><a href="/ciclo">Quem fecha o ciclo (C2 e C3)</a><a href="/relatorio?tipo=federal&competencia=' +
         q +
         '">O que falta para subir de conceito</a><a href="/apresentacao">Apresentação para reuniões</a></p>';

@@ -46,7 +46,9 @@ const kpillDist = (d) =>
         .filter((k) => d.c[k])
         .map((k) => '<span class="cc k-' + k + '">' + d.c[k] + ' ' + NOMEC[k] + '</span>')
         .join(' ') +
-      (d.fora ? ' <span class="cc">' + d.fora + (d.aguardando === d.fora ? ' aguardando leitura' : ' sem ninguém fechando o ciclo') + '</span>' : '')
+      (d.fora
+        ? ' <span class="cc">' + d.fora + (d.aguardando === d.fora ? ' aguardando leitura' : ' sem ninguém fechando o ciclo') + '</span>'
+        : '')
     : '';
 // Barra horizontal (classes .bar do relatorio.css): valor v numa escala de 0 a max, com traço na meta.
 const barra = (v, max, meta, cor) => {

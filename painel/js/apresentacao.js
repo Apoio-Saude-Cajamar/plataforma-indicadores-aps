@@ -439,7 +439,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
   }
 
   // ---------------------------------------------------------------- desenho
-  const aconfK = (cod) => (FAIXAX[cod] ? '<sup class="ast">*</sup>' : '');
+  const aconfK = (cod) => (A_CONFIRMAR.has(cod) ? '<sup class="ast">*</sup>' : '');
   const pill = (k, cod) => (k ? '<span class="k k-' + k + '">' + NOMEK[k] + (cod ? aconfK(cod) : '') + '</span>' : '');
   function regua(cod, v, tipo) {
     const f = FAIXA[cod];
@@ -752,7 +752,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
 
   // ---------------------------------------------------------------- telas
   let COLETA = '';
-  const NOTA_AST = '* faixa a confirmar com a nota técnica vigente';
+  const NOTA_AST = '* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.';
   function tela(titulo, corpo, classe, nota) {
     return (
       '<section class="slide' +
@@ -820,7 +820,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
         );
       })
       .join('');
-    const ast = res.some((r) => FAIXAX[r.cod] && r.k);
+    const ast = res.some((r) => A_CONFIRMAR.has(r.cod) && r.k);
     return tela(
       'Resumo do cofinanciamento federal',
       '<div class="cards' +
@@ -830,7 +830,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
         '</div><p class="nota">Cor = conceito do resultado' +
         (umaEquipe() ? '' : '; os números pequenos contam as equipes em cada conceito') +
         '.' +
-        (ast ? ' ' + NOTA_AST + '.' : '') +
+        (ast ? ' ' + NOTA_AST : '') +
         '</p>',
     );
   }
@@ -931,7 +931,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
   }
   function telasIndicador(r) {
     const titulo = esc(r.cod) + ' · ' + esc(nomeDe(r.cod));
-    const nota = FAIXAX[r.cod] && r.k ? NOTA_AST : '';
+    const nota = A_CONFIRMAR.has(r.cod) && r.k ? NOTA_AST : '';
     const P = temPraticas(r);
     const nEq = umaEquipe() ? 0 : r.eqs.length;
     const out = [];

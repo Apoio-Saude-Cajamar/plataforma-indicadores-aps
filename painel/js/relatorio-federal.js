@@ -37,7 +37,8 @@ function tabelaCods(cods, comp, un, comEquipes) {
               .filter((k) => c[k])
               .map((k) => c[k] + ' ' + NOMEC[k].toLowerCase())
               .join(' · ')
-          : '') + (fora ? (n ? ' · ' : '') + fora + (dF.aguardando === fora ? ' aguardando leitura' : ' sem ninguém fechando o ciclo') : '');
+          : '') +
+        (fora ? (n ? ' · ' : '') + fora + (dF.aguardando === fora ? ' aguardando leitura' : ' sem ninguém fechando o ciclo') : '');
     }
     // Sem numerador e denominador próprios: compostos (C7, CVAT), C2/C3 fora da apuração e contagens (Q12.2).
     const direto = mun.direto !== undefined || mun.semDesfecho || cat.tipo === 'contagem';
@@ -62,7 +63,7 @@ function tabelaCods(cods, comp, un, comEquipes) {
       aprox +
       obsResultado(mun, cat.tipo) +
       '</td><td>' +
-      (porEquipe ? (comEquipes ? '<small>por equipe →</small>' : kpillDist(dEq)) : kpill(km) + (km && FAIXAX[cod] ? ' *' : '')) +
+      (porEquipe ? (comEquipes ? '<small>por equipe →</small>' : kpillDist(dEq)) : kpill(km) + (km && A_CONFIRMAR.has(cod) ? ' *' : '')) +
       '</td>' +
       (comEquipes ? '<td>' + esc(eq) + '</td>' : '') +
       '</tr>';
@@ -90,8 +91,9 @@ function secFederal(comp, un) {
   }
   if (!algum) h += '<p class="vazio">Sem indicadores coletados nesta competência.</p>';
   h += secFalta(comp, un ? (l) => l.unidade === un : null);
-  if (Object.keys(FAIXAX).some((c) => linhasComp(comp).some((l) => l.codigo === c)))
-    h += '<p><small>* Faixa lida do desenho do dashboard, ainda a confirmar com a nota técnica vigente.</small></p>';
+  if ([...A_CONFIRMAR].some((c) => linhasComp(comp).some((l) => l.codigo === c)))
+    h +=
+      '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.</small></p>';
   // por unidade
   if (!un) {
     const uns = [

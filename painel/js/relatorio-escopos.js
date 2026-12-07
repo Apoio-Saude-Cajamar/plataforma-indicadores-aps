@@ -145,7 +145,7 @@ function corpoEscopo(comp, E, csvl) {
           fmt(v, cat.tipo) +
           '</b>' +
           (dEq.n > 1 ? kpillDist(dEq) : kpill(k)) +
-          (FAIXAX[cod] ? '*' : '') +
+          (A_CONFIRMAR.has(cod) ? '*' : '') +
           (E.ref ? '<span>município: ' + fmt(vm, cat.tipo) + '</span>' : '') +
           '</div></div><div>' +
           r +
@@ -220,7 +220,7 @@ function secEscopos(comp, lista, intro) {
     csvl.join('') +
     '</tbody></table>';
   out +=
-    '<p><small>* Faixa lida do desenho do dashboard, ainda a confirmar com a nota técnica vigente. Indicadores sem faixa definida (como a B2) aparecem na tabela, sem régua.</small></p>';
+    '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala. Indicadores sem faixa definida (como a B2) aparecem na tabela, sem régua.</small></p>';
   return out;
 }
 const INTRO_ESC =
