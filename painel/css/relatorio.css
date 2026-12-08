@@ -65,16 +65,39 @@ main {
   margin: 0 auto;
   padding: 24px 32px 24px;
 }
+/* Opções do relatório: três faixas (o quê, de quem, o que mostrar) e as ações embaixo. */
 .ferr {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px 18px;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 14px;
   background: #fff;
   border: 2px solid #d5dce8;
   border-radius: 14px;
-  padding: 14px 18px;
+  padding: 18px 20px;
   margin-bottom: 20px;
+}
+.ferr .fl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px 16px;
+  align-items: end;
+}
+.ferr .f1 {
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.ferr .f3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+/* Faixa sem nenhum campo à mostra não ocupa espaço. */
+.ferr .fl:not(:has(> :not([hidden]))) {
+  display: none;
+}
+@media (max-width: 720px) {
+  .ferr .f1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .ferr label {
   display: flex;
@@ -98,13 +121,21 @@ main {
   border-radius: 10px;
   background: #fff;
   color: #1b2340;
-  min-width: 170px;
+  width: 100%;
+  min-width: 0;
+}
+.ferr select:focus-visible,
+.ferr .opc label:has(input:focus-visible) {
+  outline: 3px solid #00a7e7;
+  outline-offset: 1px;
 }
 .ferr .acoes {
-  margin-left: auto;
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+  justify-content: flex-end;
+  border-top: 2px solid #e3e8f0;
+  padding-top: 14px;
 }
 .btn {
   font: inherit;
@@ -497,35 +528,53 @@ main {
   color: #14212b;
   font-variant-numeric: tabular-nums;
 }
+/* Caixas de marcar em forma de etiqueta: o que entra no documento. */
 .opc {
   border: 0;
   margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 8px;
   align-items: center;
   min-width: 0;
 }
 .opc legend {
-  padding: 0;
   float: left;
-  width: 100%;
-  margin-bottom: 6px;
+  padding: 0;
+  margin-right: 4px;
   font-size: 12px;
   font-weight: 700;
   color: #4a5670;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.opc label {
-  display: flex;
+.ferr .opc label {
   flex-direction: row;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px 0 10px;
+  border: 2px solid #d5dce8;
+  border-radius: 99px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #33405c;
   text-transform: none;
   letter-spacing: 0;
-  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.ferr .opc label:has(input:checked) {
+  border-color: #1f3c72;
+  background: #eaf1fa;
+  color: #1f3c72;
+}
+.ferr .opc input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #1f3c72;
 }
 .pag {
   margin-top: 6px;
