@@ -22,6 +22,30 @@
       main {
         max-width: 1560px;
       }
+      .ferr .acoes {
+        flex-direction: row;
+        align-items: center;
+        margin: 0 0 0 auto;
+        padding-left: 0;
+        gap: 10px;
+        font-size: inherit;
+      }
+      .filtros {
+        flex: 1 0 100%;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px 14px;
+        border-top: 2px solid var(--li);
+        padding-top: 12px;
+      }
+      .filtros select {
+        min-width: 0;
+        width: 100%;
+      }
+      .filtros select:disabled {
+        background: #f1f4f9;
+        color: #6a7488;
+      }
       .visoes {
         display: flex;
         border: 2px solid var(--li);
@@ -988,6 +1012,134 @@
         align-items: center;
         margin-top: 0.4cqw;
       }
+      /* Comparativo com outro período */
+      .sobe {
+        color: #14693f;
+      }
+      .cai {
+        color: #b3122a;
+      }
+      .lx {
+        font-size: 0.92cqw;
+        font-weight: 700;
+        text-align: right;
+        white-space: nowrap;
+        color: #5a6478;
+      }
+      .lx.sobe {
+        color: #14693f;
+      }
+      .lx.cai {
+        color: #b3122a;
+      }
+      .placar.cmp .ln {
+        grid-template-columns: 3.6cqw minmax(0, 1fr) 6.4cqw 5.8cqw 6.6cqw 5.2cqw;
+        gap: 0.55cqw;
+      }
+      .capa .abr small {
+        display: block;
+        font-size: 0.62em;
+        font-weight: 600;
+        color: #cfe0f3;
+        margin-top: 0.5cqw;
+      }
+      .ecmp {
+        display: block;
+        margin-top: 1.1cqw;
+        font-size: 0.95cqw;
+        color: #cfe0f3;
+        line-height: 1.35;
+      }
+      .ecmp b {
+        display: block;
+        font-size: 1.5cqw;
+        font-weight: 800;
+        color: #fff;
+      }
+      .ecmp b.sobe {
+        color: #8fe0b4;
+      }
+      .ecmp b.cai {
+        color: #ffb3bd;
+      }
+      .csum {
+        font-size: 1.25cqw;
+        margin: 0 0 1cqw;
+      }
+      .csum b {
+        font-size: 1.5cqw;
+        font-weight: 800;
+      }
+      .comp {
+        display: grid;
+        gap: 0 3cqw;
+      }
+      .comp.c2 {
+        grid-template-columns: 1fr 1fr;
+      }
+      .cl {
+        display: grid;
+        grid-template-columns: 3.4cqw minmax(0, 1fr) 8.6cqw 8.6cqw 5.4cqw 4.6cqw;
+        align-items: center;
+        gap: 0.6cqw;
+        height: 3.25cqw;
+        border-bottom: 0.1cqw solid #e3e8f1;
+        font-size: 1cqw;
+      }
+      .comp.seq .cl {
+        grid-template-columns: 3.4cqw minmax(0, 1fr) 8.6cqw 8.6cqw 5.4cqw;
+      }
+      .comp.c1 .cl {
+        grid-template-columns: 4cqw minmax(0, 1fr) 13cqw 13cqw 9cqw 9cqw;
+        font-size: 1.15cqw;
+      }
+      .comp.c1.seq .cl {
+        grid-template-columns: 4cqw minmax(0, 1fr) 13cqw 13cqw 9cqw;
+      }
+      .cl.cab {
+        height: 2.2cqw;
+        font-size: 0.85cqw;
+        font-weight: 700;
+        color: var(--az);
+        border-bottom: 0.2cqw solid var(--az);
+      }
+      .cl.cab span:nth-child(n + 3) {
+        text-align: right;
+      }
+      .cv {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.15cqw;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .cv b {
+        font-weight: 800;
+        color: var(--az);
+        font-size: 1.15em;
+      }
+      .cv .k {
+        font-size: 0.72cqw;
+      }
+      .ce {
+        display: flex;
+        gap: 0.5cqw;
+        justify-content: flex-end;
+        font-size: 0.88cqw;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .ce i {
+        font-style: normal;
+        color: #5a6478;
+      }
+      .ce i.sobe {
+        color: #14693f;
+      }
+      .ce i.cai {
+        color: #b3122a;
+      }
       /* Indicador: lombada azul com o código, o nome, o resultado e o conceito */
       .slide.ind {
         flex-direction: row;
@@ -1204,8 +1356,6 @@
           <label><input type="radio" name="visao" value="solucoes" /> Soluções propostas</label>
           <label><input type="radio" name="visao" value="combinada" /> Combinada</label>
         </div>
-        <label>Período<select id="periodo"></select></label>
-        <label>Abrangência<select id="abr"></select></label>
         <div class="acoes">
           <div class="nav">
             <button type="button" class="btn sec" id="ant" aria-label="Tela anterior">◀</button><span id="pos" aria-live="polite">–</span
@@ -1217,11 +1367,23 @@
             Restaurar plano
           </button>
         </div>
+        <div class="filtros">
+          <label
+            >Município<select id="mun" disabled>
+              <option>Cajamar</option>
+            </select></label
+          >
+          <label>Unidade<select id="un"></select></label>
+          <label>Equipe<select id="eq" disabled></select></label>
+          <label>Período<select id="periodo"></select></label>
+          <label>Comparar com<select id="comp"></select></label>
+        </div>
       </div>
       <p class="dica">
-        Para reuniões: escolha a visão, o período e a abrangência, passe as telas com as setas do teclado (ou com ◀ ▶) e use “Tela cheia” no
-        projetor (em tela cheia, um clique à direita avança e à esquerda volta). “Salvar em PDF” gera uma página por tela. Nas visões de
-        soluções, o plano de ação do fim pode ser preenchido na própria reunião. Só totais por equipe; nenhum dado de paciente.
+        Para reuniões: escolha a visão, a unidade e a equipe (ou deixe o município inteiro), o período e, se quiser, outro período para
+        comparar; passe as telas com as setas do teclado (ou com ◀ ▶) e use “Tela cheia” no projetor (em tela cheia, um clique à direita
+        avança e à esquerda volta). “Salvar em PDF” gera uma página por tela. Nas visões de soluções, o plano de ação do fim pode ser
+        preenchido na própria reunião. Só totais por equipe; nenhum dado de paciente.
       </p>
       <div id="palco">
         <div id="deck">

@@ -4,6 +4,7 @@
 //  - solucoes: o que falta para subir de conceito, onde agir primeiro, ações propostas e equipes prioritárias, e um plano
 //    de ação editável no fim;
 //  - combinada: as duas na mesma tela.
+// Comparativo opcional com outro período do mesmo tipo (variação no resumo, na lombada e numa tela própria).
 // Abrangência: município, unidade ou equipe. Período: mês ou quadrimestre (média dos resultados mensais, NT nº 8/2026-DEAPS/SAPS/MS).
 // Usa só o que já está no Painel (GET /api/v1/dados), com o mesmo cálculo das outras telas (federal-calculo.js). Só totais.
 var dados = {}; // competência -> linhas de indicador (lida por federal-calculo.js)
@@ -176,15 +177,19 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
   };
 
   // ---------------------------------------------------------------- estado e dados
-  const SEL = { visao: 'notas', periodo: '', abr: '' };
+  const SEL = { visao: 'notas', periodo: '', abr: '', comp: '' };
   const lerUrl = () => {
     const p = new URLSearchParams(location.search);
     SEL.visao = ['notas', 'solucoes', 'combinada'].includes(p.get('visao')) ? p.get('visao') : 'notas';
     SEL.periodo = p.get('periodo') || '';
     SEL.abr = p.get('abr') || '';
+    SEL.comp = p.get('comp') || '';
   };
-  const gravarUrl = () =>
-    history.replaceState(null, '', '?' + new URLSearchParams({ visao: SEL.visao, periodo: SEL.periodo, abr: SEL.abr }).toString());
+  const gravarUrl = () => {
+    const q = { visao: SEL.visao, periodo: SEL.periodo, abr: SEL.abr };
+    if (SEL.comp) q.comp = SEL.comp;
+    history.replaceState(null, '', '?' + new URLSearchParams(q).toString());
+  };
 
   async function carregar(m) {
     if (dados[m]) return;
@@ -208,14 +213,57 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     !SEL.abr ? 'Município' : SEL.abr.startsWith('u:') ? SEL.abr.slice(2) : SEL.abr.slice(2).split('|').reverse().join(' · ');
   const umaEquipe = () => SEL.abr.startsWith('e:');
 
+  // Comparativo (opcional): os mesmos indicadores calculados em outro período, da mesma abrangência.
+  let CMP = new Map();
+  function noPeriodo(per, fn) {
+    const atual = SEL.periodo;
+    SEL.periodo = per;
+    try {
+      return fn();
+    } finally {
+      SEL.periodo = atual;
+    }
+  }
+  // Variação do resultado e sentido do conceito (1 subiu, -1 caiu, 0 igual) em relação ao período de comparação.
+  function variacao(r) {
+    const c = CMP.get(r.cod);
+    if (!c || c.v == null || r.v == null) return null;
+    const d = r.v - c.v;
+    const n = r.tipo === 'contagem' ? 0 : casas(r.tipo, r.cod);
+    const zero = Math.abs(d) < 0.5 / Math.pow(10, n);
+    const txt = zero
+      ? 'igual'
+      : (d > 0 ? '+' : '−') +
+        Math.abs(d).toLocaleString('pt-BR', { minimumFractionDigits: n, maximumFractionDigits: n }) +
+        (r.tipo === 'percentual' ? ' p.p.' : '');
+    return { c, d, zero, txt, sent: r.k && c.k ? Math.sign(RANK[r.k] - RANK[c.k]) : 0 };
+  }
+  const classeVar = (x) => (x.sent > 0 ? 'sobe' : x.sent < 0 ? 'cai' : 'mesmo');
+  // Equipes que mudaram de conceito entre os dois períodos.
+  function equipesMudaram(r) {
+    const c = CMP.get(r.cod);
+    const out = { sobe: 0, cai: 0, n: 0 };
+    if (!c) return out;
+    const antes = new Map(c.eqs.map((e) => [e.unidade + '\u0001' + e.equipe, e.k]));
+    r.eqs.forEach((e) => {
+      const k0 = antes.get(e.unidade + '\u0001' + e.equipe);
+      if (!k0 || !e.k) return;
+      out.n++;
+      if (RANK[e.k] > RANK[k0]) out.sobe++;
+      else if (RANK[e.k] < RANK[k0]) out.cai++;
+    });
+    return out;
+  }
+
   // ---------------------------------------------------------------- cálculo por indicador
   const tipoDe = (cod) => (window.CATALOGO[cod] || {}).tipo;
   const nomeDe = (cod) => nomeSem(cod, (window.CATALOGO[cod] || {}).nome || cod);
+  const casas = (tipo, cod) => (tipo === 'razao' || FAIXA[cod] === 'm1' ? 2 : 1);
   function fmtV(v, tipo, cod) {
     if (v == null || isNaN(v)) return '–';
     if (tipo === 'percentual') return v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
     if (tipo === 'contagem') return num(v);
-    const d = tipo === 'razao' || FAIXA[cod] === 'm1' ? 2 : 1;
+    const d = casas(tipo, cod);
     return v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
   }
   const grupoTotal = (cod, ms, un) => agregar(linhasDe(cod, ms, un), () => 'T').get(cod + '|T') || null;
@@ -786,6 +834,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       fmtV(r.v, r.tipo, r.cod) +
       '</b>' +
       (r.k ? pill(r.k, r.cod) : r.v == null ? '<span class="k k-x">sem nota</span>' : '') +
+      comparaLombada(r) +
       (r.obs ? '<span class="eobs">' + r.obs + '</span>' : '') +
       '<span class="eper">' +
       esc(nomeAbr()) +
@@ -798,6 +847,22 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       '</div>' +
       FAIXA4 +
       '</section>'
+    );
+  }
+  function comparaLombada(r) {
+    const x = variacao(r);
+    if (!x) return '';
+    return (
+      '<span class="ecmp"><b class="' +
+      classeVar(x) +
+      '">' +
+      x.txt +
+      '</b>' +
+      esc(nomePeriodo(SEL.comp)) +
+      ': ' +
+      fmtV(x.c.v, r.tipo, r.cod) +
+      (x.c.k ? ' · ' + NOMEK[x.c.k] : '') +
+      '</span>'
     );
   }
   const NOMEV = { notas: 'Notas e acompanhamentos', solucoes: 'Soluções propostas', combinada: 'Notas e soluções propostas' };
@@ -813,6 +878,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       esc(nomeAbr()) +
       '<br>' +
       esc(nomePeriodo(SEL.periodo)) +
+      (SEL.comp ? '<small>comparado com o ' + esc(nomeComp()) + '</small>' : '') +
       '</p><p class="fonte">Dados do PEC e-SUS lidos pelo Painel APS' +
       (COLETA ? ' (coleta de ' + COLETA + ')' : '') +
       ', com o método das notas técnicas do Ministério da Saúde. O resultado oficial é o publicado pelo Ministério.</p></div>' +
@@ -845,6 +911,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
         fmtV(r.v, r.tipo, r.cod) +
         '</b>' +
         (r.k ? pill(r.k, r.cod) : '<span class="k k-x">' + (r.v == null ? 'aguardando' : 'sem faixa') + '</span>') +
+        (SEL.comp ? ((x) => '<span class="lx ' + (x ? classeVar(x) : 'mesmo') + '">' + (x ? x.txt : '–') + '</span>')(variacao(r)) : '') +
         '</div>'
       );
     };
@@ -867,16 +934,99 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       'Resumo do cofinanciamento federal',
       '<div class="placar c' +
         colunas.length +
+        (SEL.comp ? ' cmp' : '') +
         '">' +
         colunas.map((c) => '<div>' + c + '</div>').join('') +
         '</div><p class="nota leg">' +
         ['o', 'b', 's', 'r'].map((k) => '<span class="k k-' + k + '">' + NOMEK[k] + '</span>').join(' ') +
         (umaEquipe() ? '' : ' A barra mostra quantas equipes estão em cada conceito.') +
+        (SEL.comp
+          ? ' À direita, a variação em relação ao ' + esc(nomeComp()) + ': em verde quando o conceito subiu, em vermelho quando caiu.'
+          : '') +
         (ast ? ' ' + NOTA_AST : '') +
         '</p>',
       'resumo',
     );
   }
+  const nomeComp = () => (ehQuad(SEL.comp) ? '' : 'mês de ') + nomePeriodo(SEL.comp);
+  // Comparativo: cada indicador nos dois períodos, a variação e as equipes que mudaram de conceito.
+  function telaComparativo(res) {
+    const ls = res.filter((r) => variacao(r));
+    if (!ls.length) return '';
+    const comEq = !umaEquipe();
+    const linha = (r) => {
+      const x = variacao(r);
+      const e = comEq ? equipesMudaram(r) : null;
+      return (
+        '<div class="cl"><span class="lc k-' +
+        (r.k || 'x') +
+        '">' +
+        esc(r.cod) +
+        '</span><span class="lnm">' +
+        esc(nomeDe(r.cod)) +
+        '</span><span class="cv">' +
+        fmtV(x.c.v, r.tipo, r.cod) +
+        (x.c.k ? pill(x.c.k) : '') +
+        '</span><span class="cv"><b>' +
+        fmtV(r.v, r.tipo, r.cod) +
+        '</b>' +
+        (r.k ? pill(r.k, r.cod) : '') +
+        '</span><span class="lx ' +
+        classeVar(x) +
+        '">' +
+        x.txt +
+        '</span>' +
+        (comEq
+          ? '<span class="ce">' +
+            (e.n > 0
+              ? (e.sobe ? '<i class="sobe">▲ ' + e.sobe + '</i>' : '') + (e.cai ? '<i class="cai">▼ ' + e.cai + '</i>' : '') || '<i>–</i>'
+              : '') +
+            '</span>'
+          : '') +
+        '</div>'
+      );
+    };
+    const sobe = ls.filter((r) => variacao(r).sent > 0).length,
+      cai = ls.filter((r) => variacao(r).sent < 0).length;
+    const cab =
+      '<div class="cl cab"><span></span><span>Indicador</span><span>' +
+      esc(rotuloCurto(SEL.comp)) +
+      '</span><span>' +
+      esc(rotuloCurto(SEL.periodo)) +
+      '</span><span>Variação</span>' +
+      (comEq ? '<span>Equipes</span>' : '') +
+      '</div>';
+    const meio = ls.length > 9 ? Math.ceil(ls.length / 2) : ls.length;
+    const cols = [ls.slice(0, meio), ls.slice(meio)].filter((c) => c.length);
+    const ast = ls.some((r) => A_CONFIRMAR.has(r.cod) && r.k);
+    return tela(
+      'Comparativo com o ' + esc(nomeComp()),
+      '<p class="csum"><b class="sobe">' +
+        sobe +
+        '</b> ' +
+        (sobe === 1 ? 'indicador subiu' : 'indicadores subiram') +
+        ' de conceito, <b class="cai">' +
+        cai +
+        '</b> ' +
+        (cai === 1 ? 'caiu' : 'caíram') +
+        ' e <b>' +
+        (ls.length - sobe - cai) +
+        '</b> ' +
+        (ls.length - sobe - cai === 1 ? 'manteve' : 'mantiveram') +
+        '.</p><div class="comp c' +
+        cols.length +
+        (comEq ? '' : ' seq') +
+        '">' +
+        cols.map((c) => '<div>' + cab + c.map(linha).join('') + '</div>').join('') +
+        '</div><p class="nota">' +
+        (comEq ? 'Equipes: quantas subiram (▲) e quantas caíram (▼) de conceito entre os dois períodos. ' : '') +
+        'Variação em verde quando o conceito subiu e em vermelho quando caiu.' +
+        (ast ? ' ' + NOTA_AST : '') +
+        '</p>',
+      'comparativo',
+    );
+  }
+  const rotuloCurto = (c) => (ehQuad(c) ? c.slice(-1) + 'º quad. ' + c.slice(0, 4) : mesCurto(c));
   function telaOndeAgir(res) {
     const perto = res
       .map((r) => ({ r, m: metas(r) }))
@@ -1101,6 +1251,16 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     await Promise.all([...new Set(mesesEvolucao().concat(mesesDoPeriodo()))].map(carregar));
     const res = NOTAS.map((c) => calcular(c, un)).filter((r) => r && (r.v != null || SEM_DESFECHO[r.cod]));
     const mun = MUNICIPAIS.map((c) => calcular(c, un)).filter((r) => r && r.v != null);
+    CMP = new Map();
+    if (SEL.comp) {
+      await Promise.all(noPeriodo(SEL.comp, () => [...new Set(mesesEvolucao().concat(mesesDoPeriodo()))]).map(carregar));
+      noPeriodo(SEL.comp, () =>
+        NOTAS.concat(MUNICIPAIS).forEach((c) => {
+          const r = calcular(c, un);
+          if (r) CMP.set(c, r);
+        }),
+      );
+    }
     const coleta = mesesDoPeriodo()
       .flatMap((m) => (dados[m] || []).map((l) => l.coletadoEm))
       .filter(Boolean)
@@ -1111,6 +1271,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     if (!res.length && !mun.length)
       s.push(tela('Sem dados', '<p class="vazio">Nenhum indicador com dados nesta abrangência e neste período.</p>'));
     if (res.length) s.push(telaResumo(res, un));
+    if (res.length && SEL.comp) s.push(telaComparativo(res));
     if (res.length && SEL.visao !== 'notas') s.push(telaOndeAgir(res));
     res.forEach((r) => s.push(...telasIndicador(r)));
     if (mun.length) s.push(telaMunicipal(mun));
@@ -1166,7 +1327,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
   function ajustar() {
     if (document.fullscreenElement) return ($('deck').style.width = '');
     const larg = $('palco').clientWidth - 28;
-    $('deck').style.width = Math.max(480, Math.min(larg, ((window.innerHeight - 36) * 16) / 9)) + 'px';
+    $('deck').style.width = Math.min(larg, Math.max(480, ((window.innerHeight - 36) * 16) / 9)) + 'px';
   }
   window.addEventListener('resize', ajustar);
   document.addEventListener('fullscreenchange', ajustar);
@@ -1187,19 +1348,40 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     ir(ATUAL + (e.clientX > window.innerWidth / 2 ? 1 : -1));
   });
 
+  // Abrangência em cascata: o município é fixo; a unidade libera o campo das equipes dela.
   function opcoesAbrangencia() {
     const ls = (dados[ultimoMes()] || []).filter(comEquipe);
     const uns = [...new Set(ls.map((l) => l.unidade))].sort((a, b) => a.localeCompare(b, 'pt'));
-    const eqs = [...new Set(ls.map((l) => l.unidade + '|' + l.equipe))].sort((a, b) => a.localeCompare(b, 'pt'));
-    $('abr').innerHTML =
-      '<option value="">Município</option><optgroup label="Unidade">' +
-      uns.map((u) => '<option value="u:' + esc(u) + '">' + esc(u) + '</option>').join('') +
-      '</optgroup>' +
-      '<optgroup label="Equipe">' +
-      eqs.map((e) => '<option value="e:' + esc(e) + '">' + esc(e.split('|').reverse().join(' · ')) + '</option>').join('') +
-      '</optgroup>';
-    if (![...$('abr').options].some((o) => o.value === SEL.abr)) SEL.abr = '';
-    $('abr').value = SEL.abr;
+    let un = SEL.abr.startsWith('u:') ? SEL.abr.slice(2) : SEL.abr.startsWith('e:') ? SEL.abr.slice(2).split('|')[0] : '';
+    if (un && !uns.includes(un)) ((un = ''), (SEL.abr = ''));
+    $('un').innerHTML =
+      '<option value="">Todas as unidades</option>' + uns.map((u) => '<option value="' + esc(u) + '">' + esc(u) + '</option>').join('');
+    $('un').value = un;
+    const eqs = un ? [...new Set(ls.filter((l) => l.unidade === un).map((l) => l.equipe))].sort((a, b) => a.localeCompare(b, 'pt')) : [];
+    $('eq').innerHTML =
+      '<option value="">' +
+      (un ? 'Todas as equipes da unidade' : 'Escolha a unidade') +
+      '</option>' +
+      eqs.map((e) => '<option value="' + esc(e) + '">' + esc(e) + '</option>').join('');
+    $('eq').disabled = !un;
+    let eq = SEL.abr.startsWith('e:') ? SEL.abr.slice(2).split('|').slice(1).join('|') : '';
+    if (eq && !eqs.includes(eq)) ((eq = ''), (SEL.abr = un ? 'u:' + un : ''));
+    $('eq').value = eq;
+  }
+  // Comparativo: opcional; só períodos do mesmo tipo (mês com mês, quadrimestre com quadrimestre).
+  function opcoesComparativo() {
+    const quad = ehQuad(SEL.periodo);
+    const todos = (quad ? [...new Set(COMPS.map(quadDoMes))] : COMPS.slice())
+      .sort()
+      .reverse()
+      .filter((p) => p !== SEL.periodo);
+    const anterior = todos.find((p) => p < SEL.periodo);
+    if (!todos.includes(SEL.comp)) SEL.comp = '';
+    $('comp').innerHTML =
+      '<option value="">Sem comparação</option>' +
+      todos.map((p) => '<option value="' + p + '">' + nomePeriodo(p) + (p === anterior ? ' (anterior)' : '') + '</option>').join('');
+    $('comp').value = SEL.comp;
+    $('comp').disabled = !todos.length;
   }
   async function iniciar() {
     lerUrl();
@@ -1236,6 +1418,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     try {
       await carregar(ultimoMes());
       opcoesAbrangencia();
+      opcoesComparativo();
       gravarUrl();
       await montar();
     } catch (e) {
@@ -1244,7 +1427,13 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     }
   }
   $('periodo').onchange = () => ((SEL.periodo = $('periodo').value), (ATUAL = 0), redesenhar());
-  $('abr').onchange = () => ((SEL.abr = $('abr').value), (ATUAL = 0), redesenhar());
+  $('un').onchange = () => ((SEL.abr = $('un').value ? 'u:' + $('un').value : ''), (ATUAL = 0), redesenhar());
+  $('eq').onchange = () => (
+    (SEL.abr = $('eq').value ? 'e:' + $('un').value + '|' + $('eq').value : 'u:' + $('un').value),
+    (ATUAL = 0),
+    redesenhar()
+  );
+  $('comp').onchange = () => ((SEL.comp = $('comp').value), (ATUAL = 0), redesenhar());
   document.querySelectorAll('[name=visao]').forEach((i) => (i.onchange = () => ((SEL.visao = i.value), redesenhar())));
   $('ant').onclick = () => passar(-1);
   $('prox').onclick = () => passar(1);
