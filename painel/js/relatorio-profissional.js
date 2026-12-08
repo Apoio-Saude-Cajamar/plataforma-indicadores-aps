@@ -163,10 +163,12 @@ function blocoEquipe(comp, p) {
     (corpoEscopo(comp, E, []) || '<p class="vazio">Sem indicadores nesta competência.</p>')
   );
 }
-// Uma página (ou mais) por profissional, com o nome no topo de todas elas. inc: quais blocos entram.
-function secProfissionais(comp, un, sel, inc) {
+// Uma página (ou mais) por profissional, com o nome no topo de todas elas, na ordem unidade > equipe > profissional.
+// inc: quais blocos entram. equipe: nome da equipe escolhida ('' = sem equipe) ou null para todas.
+function secProfissionais(comp, un, sel, inc, equipe) {
   if (!ehGestor()) return '<h2>Relatório por profissional</h2><p class="vazio">Este relatório é restrito a administradores e gestores.</p>';
   let ps = profissionaisDe(un);
+  if (equipe != null) ps = ps.filter((p) => (p.equipe || '') === equipe);
   if (sel) ps = ps.filter((p) => chaveProf(p) === sel);
   if (!ps.length)
     return (

@@ -190,24 +190,33 @@ function desenharTudo() {
   $('lbUn').hidden = tipo === 'estadual' || tipo === 'agrupado';
   $('lbEq').hidden = tipo !== 'equipes';
   $('lbProf').hidden = $('opcProf').hidden = tipo !== 'profissionais';
+  $('eq').disabled = $('prof').disabled = false;
+  // Por profissional: unidade > equipe > profissional. A unidade libera as equipes dela e os profissionais; a equipe
+  // escolhida reduz a lista de profissionais.
   if (tipo === 'profissionais') {
-    const atual = $('prof').value,
-      ps = profissionaisDe(un);
+    $('lbEq').hidden = false;
+    const daUn = profissionaisDe(un),
+      eqs = [...new Set(daUn.map((p) => p.equipe || ''))].sort(ordPt),
+      eqAtual = $('eq').value;
+    $('eq').innerHTML =
+      '<option value="">' +
+      (un ? 'Todas (' + eqs.length + ')' : 'Escolha a unidade') +
+      '</option>' +
+      (un ? eqs.map((e) => '<option value="' + esc('=' + e) + '">' + esc(e || 'Sem equipe') + '</option>').join('') : '');
+    $('eq').value = un && eqs.some((e) => '=' + e === eqAtual) ? eqAtual : '';
+    $('eq').disabled = !un;
+    const eqSel = $('eq').value,
+      ps = daUn.filter((p) => !eqSel || '=' + (p.equipe || '') === eqSel),
+      atual = $('prof').value;
     $('prof').innerHTML =
-      '<option value="">Todos (' +
-      ps.length +
-      ')</option>' +
-      ps
-        .map(
-          (p) =>
-            '<option value="' +
-            esc(chaveProf(p)) +
-            '">' +
-            esc(p.nome + ' · ' + (p.categoria || '') + (un ? '' : ' · ' + p.unidade)) +
-            '</option>',
-        )
-        .join('');
-    $('prof').value = ps.some((p) => chaveProf(p) === atual) ? atual : '';
+      '<option value="">' +
+      (un ? 'Todos (' + ps.length + ')' : 'Todos (' + ps.length + ') · escolha a unidade') +
+      '</option>' +
+      (un
+        ? ps.map((p) => '<option value="' + esc(chaveProf(p)) + '">' + esc(p.nome + ' · ' + (p.categoria || '')) + '</option>').join('')
+        : '');
+    $('prof').value = un && ps.some((p) => chaveProf(p) === atual) ? atual : '';
+    $('prof').disabled = !un;
   }
   $('lbAb').hidden = tipo !== 'agrupado';
   if (tipo === 'equipes') {
@@ -244,13 +253,18 @@ function desenharTudo() {
         '</p>';
   }
   if (tipo === 'profissionais') {
-    corpo += secProfissionais(comp, un, $('prof').value, {
-      abs: $('incAbs').checked,
-      hor: $('incHor').checked,
-      ocio: $('incOcio').checked,
-      eq: $('incEq').checked,
-    });
-    abr = (un || 'Todas as unidades') + ($('prof').value ? ' · profissional selecionado' : ' · todos os profissionais');
+    const eqP = $('eq').value;
+    corpo += secProfissionais(
+      comp,
+      un,
+      $('prof').value,
+      { abs: $('incAbs').checked, hor: $('incHor').checked, ocio: $('incOcio').checked, eq: $('incEq').checked },
+      eqP ? eqP.slice(1) : null,
+    );
+    abr =
+      (un || 'Todas as unidades') +
+      (eqP ? ' · ' + (eqP.slice(1) || 'sem equipe') : '') +
+      ($('prof').value ? ' · profissional selecionado' : eqP ? ' · todos os profissionais da equipe' : ' · todos os profissionais');
   }
   if (tipo === 'estadual' || tipo === 'completo') corpo += secEstadual();
   if (tipo === 'municipal' || tipo === 'completo') corpo += secMunicipal(comp, un, tipo === 'completo');
