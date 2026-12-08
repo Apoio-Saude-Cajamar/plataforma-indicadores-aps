@@ -87,7 +87,12 @@ const ROTAS = [
   ['GET', /^\/coletas\/([\w.:-]+)\/registro$/, 'leitura', async (req, env, m) => json(await registroDaColeta(env, m[1]))],
 
   ['GET', /^\/situacao$/, 'leitura', async (req, env, m, url) => json(await situacao(env, url.searchParams.get('competencia')))],
-  ['GET', /^\/dados$/, 'leitura', async (req, env, m, url) => jsonTexto(await dadosVigentes(env, url.searchParams.get('competencia'), url.searchParams.get('partes')))],
+  [
+    'GET',
+    /^\/dados$/,
+    'leitura',
+    async (req, env, m, url) => jsonTexto(await dadosVigentes(env, url.searchParams.get('competencia'), url.searchParams.get('partes'))),
+  ],
   ['GET', /^\/competencias$/, 'leitura', async (req, env) => json(await competencias(env))],
 
   ['PUT', /^\/composicao$/, 'coleta', async (req, env) => json(await gravarComposicao(env, await lerJson(req)))],
@@ -100,7 +105,13 @@ const ROTAS = [
     'usuarios',
     async (req, env, m, url, quem) => {
       const r = await gravarHomologacao(env, await lerJson(req), quem);
-      await registrar(env, quem, 'equipes.homologacao', r.ine + ' · ' + (r.homologada === null ? 'regra padrão' : r.homologada ? 'homologada' : 'não homologada'), req);
+      await registrar(
+        env,
+        quem,
+        'equipes.homologacao',
+        r.ine + ' · ' + (r.homologada === null ? 'regra padrão' : r.homologada ? 'homologada' : 'não homologada'),
+        req,
+      );
       return json(r);
     },
   ],
@@ -138,6 +149,7 @@ const ROTAS = [
         'absenteismo',
         'completo',
         'regua',
+        'profissionais',
         'equipes',
         'unidades',
         'agrupado',
@@ -317,7 +329,9 @@ async function paginas(request, env, url) {
   }
   if (SO_ADMIN.some((r) => r.test(caminho)) && s.usuario.perfil !== 'admin') return Response.redirect(new URL('/', url).toString(), 302);
   // O dashboard (/notas) é página própria; se um dia voltar a ser exibido em quadro, só o próprio Painel pode fazê-lo.
-  const emQuadro = /^\/notas(\.html)?$/.test(caminho) ? { 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "frame-ancestors 'self'" } : {};
+  const emQuadro = /^\/notas(\.html)?$/.test(caminho)
+    ? { 'x-frame-options': 'SAMEORIGIN', 'content-security-policy': "frame-ancestors 'self'" }
+    : {};
   return comCabecalhos(await env.ASSETS.fetch(request), { 'cache-control': 'private, no-store', ...emQuadro });
 }
 
@@ -334,7 +348,13 @@ export default {
         const limite = /exceeded D1'?s? free tier daily row (write|read) limit/i.exec(String((e && e.message) || ''));
         if (limite) {
           console.error('Limite diário do D1', limite[1], request.method, url.pathname);
-          return json({ erro: `Limite diário de ${limite[1].toLowerCase() === 'write' ? 'gravação' : 'leitura'} do banco do Painel atingido (plano gratuito da Cloudflare). Volta às 00:00 UTC (21:00 em Brasília).`, limite: limite[1].toLowerCase() }, 503);
+          return json(
+            {
+              erro: `Limite diário de ${limite[1].toLowerCase() === 'write' ? 'gravação' : 'leitura'} do banco do Painel atingido (plano gratuito da Cloudflare). Volta às 00:00 UTC (21:00 em Brasília).`,
+              limite: limite[1].toLowerCase(),
+            },
+            503,
+          );
         }
         console.error('Erro inesperado', request.method, url.pathname, (e && e.stack) || e);
         return json({ erro: 'Erro interno. Tente novamente; se persistir, veja os registros do Worker.' }, 500);

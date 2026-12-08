@@ -42,6 +42,7 @@
             <option value="regua">Federal · réguas (uma página por grupo)</option>
             <option value="unidades">Por unidade (páginas de cada unidade em sequência)</option>
             <option value="equipes">Por equipe (páginas de cada equipe em sequência)</option>
+            <option value="profissionais">Por profissional (páginas de cada profissional em sequência)</option>
             <option value="agrupado">Agrupado (município, unidades ou equipes consolidadas)</option>
             <option value="estadual">Estadual (IGM SUS Paulista)</option>
             <option value="municipal">Acompanhamento municipal</option>
@@ -83,6 +84,18 @@
             <option value="">Todas</option>
           </select></label
         >
+        <label id="lbProf"
+          >Profissional<select id="prof">
+            <option value="">Todos</option>
+          </select></label
+        >
+        <fieldset id="opcProf" class="opc">
+          <legend>Incluir</legend>
+          <label><input type="checkbox" id="incAbs" checked /> Absenteísmo e espera</label>
+          <label><input type="checkbox" id="incHor" checked /> Faltas por horário</label>
+          <label><input type="checkbox" id="incOcio" checked /> Ociosidade da agenda</label>
+          <label><input type="checkbox" id="incEq" checked /> Indicadores da equipe</label>
+        </fieldset>
         <fieldset id="opcoes" class="opc">
           <legend>Mostrar no relatório</legend>
           <label id="lbOpRef"><input type="checkbox" id="opRef" checked /> Município (referência)</label>
@@ -126,7 +139,8 @@
       </dialog>
       <p class="dica">
         O documento abaixo é o que será impresso ou salvo em PDF (no navegador, escolha “Salvar como PDF”). Só entram totais por município,
-        unidade e equipe; nunca nomes de pacientes nem de profissionais. Cada emissão fica registrada no histórico de quem emitiu.
+        unidade e equipe; nunca nomes de pacientes. Nomes de profissionais só aparecem no relatório “Por profissional”, restrito a
+        administradores e gestores. Cada emissão fica registrada no histórico de quem emitiu.
       </p>
       <article id="doc" aria-live="polite">
         <p class="vazio"><span class="carr">Carregando…</span></p>
@@ -143,6 +157,7 @@
     <script src="/js/relatorio-reguas.js"></script>
     <script src="/js/relatorio-escopos.js"></script>
     <script src="/js/relatorio-outros.js"></script>
+    <script src="/js/relatorio-profissional.js"></script>
     <script src="/js/relatorio.js"></script>
   </body>
 </html>

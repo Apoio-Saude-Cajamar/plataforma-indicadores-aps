@@ -141,7 +141,7 @@ function comGrupo(fn) {
   }
 }
 // Opções do emissor (referência do município, legenda e série histórica): valem nos relatórios com régua.
-const COM_OPC = ['regua', 'unidades', 'equipes', 'agrupado'];
+const COM_OPC = ['regua', 'unidades', 'equipes', 'agrupado', 'profissionais'];
 function lerOpcoes() {
   const tipo = $('tipo').value;
   $('opcoes').hidden = !COM_OPC.includes(tipo);
@@ -189,6 +189,26 @@ function desenharTudo() {
   $('lbParcela').hidden = !(tipo === 'estadual' || tipo === 'completo' || tipo === 'geral');
   $('lbUn').hidden = tipo === 'estadual' || tipo === 'agrupado';
   $('lbEq').hidden = tipo !== 'equipes';
+  $('lbProf').hidden = $('opcProf').hidden = tipo !== 'profissionais';
+  if (tipo === 'profissionais') {
+    const atual = $('prof').value,
+      ps = profissionaisDe(un);
+    $('prof').innerHTML =
+      '<option value="">Todos (' +
+      ps.length +
+      ')</option>' +
+      ps
+        .map(
+          (p) =>
+            '<option value="' +
+            esc(chaveProf(p)) +
+            '">' +
+            esc(p.nome + ' · ' + (p.categoria || '') + (un ? '' : ' · ' + p.unidade)) +
+            '</option>',
+        )
+        .join('');
+    $('prof').value = ps.some((p) => chaveProf(p) === atual) ? atual : '';
+  }
   $('lbAb').hidden = tipo !== 'agrupado';
   if (tipo === 'equipes') {
     const atual = $('eq').value;
@@ -222,6 +242,15 @@ function desenharTudo() {
       : '<h2>Relatório</h2><p class="vazio">' +
         (tipo === 'agrupado' ? 'Marque ao menos uma unidade ou equipe na lista acima.' : 'Sem dados nesta competência.') +
         '</p>';
+  }
+  if (tipo === 'profissionais') {
+    corpo += secProfissionais(comp, un, $('prof').value, {
+      abs: $('incAbs').checked,
+      hor: $('incHor').checked,
+      ocio: $('incOcio').checked,
+      eq: $('incEq').checked,
+    });
+    abr = (un || 'Todas as unidades') + ($('prof').value ? ' · profissional selecionado' : ' · todos os profissionais');
   }
   if (tipo === 'estadual' || tipo === 'completo') corpo += secEstadual();
   if (tipo === 'municipal' || tipo === 'completo') corpo += secMunicipal(comp, un, tipo === 'completo');
@@ -309,7 +338,11 @@ async function iniciar() {
     const e = await fetch('/api/v1/auth/eu', { credentials: 'same-origin' });
     if (e.ok) USUARIO = (await e.json()).usuario || null;
   } catch (_) {}
-  if (!ehGestor()) $('tipo').querySelector('option[value=absenteismo]').textContent = 'Absenteísmo (sem filas por equipe)';
+  if (!ehGestor()) {
+    $('tipo').querySelector('option[value=absenteismo]').textContent = 'Absenteísmo (sem filas por equipe)';
+    // Relatório com nome de profissional: só administradores e gestores.
+    $('tipo').querySelector('option[value=profissionais]').remove();
+  }
   try {
     const r = await fetch('/api/v1/competencias', { credentials: 'same-origin' });
     if (r.status === 401) {
@@ -382,7 +415,7 @@ async function iniciar() {
     desenhar();
   };
   $('eq').onchange = () => desenhar();
-  ['opRef', 'opLeg', 'opSerie'].forEach((id) => ($(id).onchange = () => desenhar()));
+  ['opRef', 'opLeg', 'opSerie', 'prof', 'incAbs', 'incHor', 'incOcio', 'incEq'].forEach((id) => ($(id).onchange = () => desenhar()));
   $('orient').onchange = () => desenhar();
   $('un').onchange = () => {
     $('eq').value = '';
