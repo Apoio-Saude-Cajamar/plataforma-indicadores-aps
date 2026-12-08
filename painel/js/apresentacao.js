@@ -638,7 +638,9 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
           .slice(0, so)
       : p.lista;
     return (
-      '<div class="prat"><small>' +
+      '<div class="prat' +
+      (lista.length <= 6 ? ' folga' : '') +
+      '"><small>' +
       (so ? 'Práticas com menor cumprimento' : 'Boas práticas') +
       ' · ' +
       esc(p.base) +
@@ -741,18 +743,18 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       '</div>'
     );
   }
-  const cabecalho = (r) =>
-    '<div class="topo-ind"><b class="vv">' +
-    fmtV(r.v, r.tipo, r.cod) +
-    '</b>' +
-    (r.k ? pill(r.k, r.cod) : r.v == null ? '<span class="k k-x">sem nota</span>' : '') +
-    (r.obs ? '<span class="obs">' + r.obs + '</span>' : '') +
-    '</div>' +
-    regua(r.cod, r.v, r.tipo);
+  const cabecalho = (r) => regua(r.cod, r.v, r.tipo);
 
   // ---------------------------------------------------------------- telas
   let COLETA = '';
   const NOTA_AST = '* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.';
+  const rodape = (nota) =>
+    '<footer class="sf"><span>Painel APS · dados do PEC e-SUS' +
+    (COLETA ? ' · coleta de ' + COLETA : '') +
+    (nota ? ' · ' + esc(nota) : '') +
+    '</span><span class="pg"></span></footer>';
+  const FAIXA4 = '<div class="faixa4"><i></i><i></i><i></i><i></i></div>';
+  // Tela geral: faixa de título no alto e o conteúdo embaixo.
   function tela(titulo, corpo, classe, nota) {
     return (
       '<section class="slide' +
@@ -761,14 +763,41 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       titulo +
       '</h2><span class="sab">' +
       esc(nomeAbr()) +
-      ' · ' +
+      '<br>' +
       esc(nomePeriodo(SEL.periodo)) +
       '</span></header><div class="sc">' +
       corpo +
-      '</div><footer class="sf"><span>Painel APS · dados do PEC e-SUS' +
-      (COLETA ? ' · coleta de ' + COLETA : '') +
-      (nota ? ' · ' + esc(nota) : '') +
-      '</span><span class="pg"></span></footer><div class="faixa4"><i></i><i></i><i></i><i></i></div></section>'
+      '</div>' +
+      rodape(nota) +
+      FAIXA4 +
+      '</section>'
+    );
+  }
+  // Tela de indicador: lombada azul à esquerda com o código, o nome, o resultado e o conceito; o detalhe fica à direita.
+  function telaInd(r, corpo, classe, nota) {
+    return (
+      '<section class="slide ind' +
+      (classe ? ' ' + classe : '') +
+      '"><aside class="esp"><span class="ecod">' +
+      esc(r.cod) +
+      '</span><h2>' +
+      esc(nomeDe(r.cod)) +
+      '</h2><b class="evalor">' +
+      fmtV(r.v, r.tipo, r.cod) +
+      '</b>' +
+      (r.k ? pill(r.k, r.cod) : r.v == null ? '<span class="k k-x">sem nota</span>' : '') +
+      (r.obs ? '<span class="eobs">' + r.obs + '</span>' : '') +
+      '<span class="eper">' +
+      esc(nomeAbr()) +
+      '<br>' +
+      esc(nomePeriodo(SEL.periodo)) +
+      '</span></aside><div class="lado"><div class="sc">' +
+      corpo +
+      '</div>' +
+      rodape(nota) +
+      '</div>' +
+      FAIXA4 +
+      '</section>'
     );
   }
   const NOMEV = { notas: 'Notas e acompanhamentos', solucoes: 'Soluções propostas', combinada: 'Notas e soluções propostas' };
@@ -778,60 +807,74 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
 
   function telaCapa() {
     return (
-      '<section class="slide capa"><div class="logos"><img src="/img/cajamar-prefeitura.png" alt="Prefeitura de Cajamar · Saúde"><img src="/img/atencao-primaria-cajamar.png" alt="Atenção Primária Cajamar"></div>' +
-      '<h1>Acompanhamento dos indicadores</h1><p class="sub">' +
+      '<section class="slide capa"><div class="cesq"><p class="sub">' +
       esc(NOMEV[SEL.visao]) +
-      '</p><p class="abr">' +
+      '</p><h1>Acompanhamento dos indicadores</h1><p class="abr">' +
       esc(nomeAbr()) +
-      ' · ' +
+      '<br>' +
       esc(nomePeriodo(SEL.periodo)) +
-      '</p>' +
-      '<p class="fonte">Dados do PEC e-SUS lidos pelo Painel APS' +
+      '</p><p class="fonte">Dados do PEC e-SUS lidos pelo Painel APS' +
       (COLETA ? ' (coleta de ' + COLETA + ')' : '') +
-      ', com o método das notas técnicas do Ministério da Saúde. O resultado oficial é o publicado pelo Ministério.</p>' +
-      '<div class="faixa4"><i></i><i></i><i></i><i></i></div></section>'
+      ', com o método das notas técnicas do Ministério da Saúde. O resultado oficial é o publicado pelo Ministério.</p></div>' +
+      '<div class="cdir"><img src="/img/cajamar-prefeitura.png" alt="Prefeitura de Cajamar"></div>' +
+      FAIXA4 +
+      '</section>'
     );
   }
+  // Resumo em placar: uma linha por indicador, agrupadas por tipo de equipe, com o resultado, o conceito e as equipes em cada conceito.
   function telaResumo(res, un) {
-    const cards = res
-      .map((r) => {
-        const d = umaEquipe() ? null : distEquipes(r.cod, linhasDe(r.cod, mesesDoCod(r.cod), un), r.tipo);
-        return (
-          '<div class="card k-borda-' +
-          (r.k || 'x') +
-          '"><div class="cl"><span class="cc">' +
-          esc(r.cod) +
-          '</span>' +
-          (r.k ? pill(r.k, r.cod) : '<span class="k k-x">' + (r.v == null ? 'aguardando' : 'sem faixa') + '</span>') +
-          '</div><span class="cn">' +
-          esc(nomeDe(r.cod)) +
-          '</span><div class="cl"><b class="cv">' +
-          fmtV(r.v, r.tipo, r.cod) +
-          '</b>' +
-          (d && d.n > 1
-            ? '<span class="cd" title="equipes em cada conceito">' +
-              ['o', 'b', 's', 'r']
-                .filter((k) => d.c[k])
-                .map((k) => '<i class="k-' + k + '">' + d.c[k] + '</i>')
-                .join('') +
-              '</span>'
-            : '') +
-          '</div></div>'
-        );
-      })
-      .join('');
+    const porCod = new Map(res.map((r) => [r.cod, r]));
+    const linha = (r) => {
+      const d = umaEquipe() ? null : distEquipes(r.cod, linhasDe(r.cod, mesesDoCod(r.cod), un), r.tipo);
+      const tot = d ? ['o', 'b', 's', 'r'].reduce((t, k) => t + (d.c[k] || 0), 0) : 0;
+      return (
+        '<div class="ln"><span class="lc k-' +
+        (r.k || 'x') +
+        '">' +
+        esc(r.cod) +
+        '</span><span class="lnm">' +
+        esc(nomeDe(r.cod)) +
+        '</span><span class="ld">' +
+        (tot > 1
+          ? ['o', 'b', 's', 'r']
+              .filter((k) => d.c[k])
+              .map((k) => '<i class="k-' + k + '" style="flex:' + d.c[k] + '" title="' + NOMEK[k] + '">' + d.c[k] + '</i>')
+              .join('')
+          : '') +
+        '</span><b class="lv">' +
+        fmtV(r.v, r.tipo, r.cod) +
+        '</b>' +
+        (r.k ? pill(r.k, r.cod) : '<span class="k k-x">' + (r.v == null ? 'aguardando' : 'sem faixa') + '</span>') +
+        '</div>'
+      );
+    };
+    const NOMEG = ['eSF e eAP', 'Vínculo e acompanhamento territorial', 'Saúde bucal', 'eMulti', 'Consultório na Rua'];
+    const grupo = ([nome, cods]) => {
+      const ls = cods.map((c) => porCod.get(c)).filter(Boolean);
+      return ls.length
+        ? '<div class="gr"><h3>' + esc(NOMEG[GRUPOS.findIndex((g) => g[1] === cods)] || nome) + '</h3>' + ls.map(linha).join('') + '</div>'
+        : '';
+    };
+    const G = GRUPOS.slice(0, 5);
+    const colunas = [
+      [G[0], G[1]],
+      [G[2], G[3], G[4]],
+    ]
+      .map((gs) => gs.map(grupo).join(''))
+      .filter(Boolean);
     const ast = res.some((r) => A_CONFIRMAR.has(r.cod) && r.k);
     return tela(
       'Resumo do cofinanciamento federal',
-      '<div class="cards' +
-        (res.length > 15 ? ' seis' : '') +
+      '<div class="placar c' +
+        colunas.length +
         '">' +
-        cards +
-        '</div><p class="nota">Cor = conceito do resultado' +
-        (umaEquipe() ? '' : '; os números pequenos contam as equipes em cada conceito') +
-        '.' +
+        colunas.map((c) => '<div>' + c + '</div>').join('') +
+        '</div><p class="nota leg">' +
+        ['o', 'b', 's', 'r'].map((k) => '<span class="k k-' + k + '">' + NOMEK[k] + '</span>').join(' ') +
+        (umaEquipe() ? '' : ' A barra mostra quantas equipes estão em cada conceito.') +
         (ast ? ' ' + NOTA_AST : '') +
         '</p>',
+      'resumo',
     );
   }
   function telaOndeAgir(res) {
@@ -945,8 +988,8 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     if (SEL.visao === 'notas') {
       const inline = nEq <= 16;
       out.push(
-        tela(
-          titulo,
+        telaInd(
+          r,
           '<div class="g2"><div>' +
             cabecalho(r) +
             (P ? listaPraticas(r) : evolucao(r)) +
@@ -961,8 +1004,8 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       if (nEq > 16) out.push(telaEquipes());
     } else if (SEL.visao === 'solucoes') {
       out.push(
-        tela(
-          titulo,
+        telaInd(
+          r,
           '<div class="g2"><div>' + cabecalho(r) + evolucao(r) + listaPraticas(r, 3) + '</div><div>' + blocoSolucoes(r) + '</div></div>',
           '',
           nota,
@@ -971,8 +1014,8 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     } else {
       const eqNaTela = nEq >= 2 && nEq <= (P ? 6 : 14);
       out.push(
-        tela(
-          titulo,
+        telaInd(
+          r,
           '<div class="g3"><div>' +
             cabecalho(r) +
             evolucao(r) +
@@ -1080,6 +1123,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       if (pg) pg.textContent = i + 1 + '/' + total;
     });
     ligarPlano();
+    ajustar();
     ir(Math.min(ATUAL, total - 1));
   }
   function gravarPlano() {
@@ -1118,10 +1162,22 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     ss.forEach((el, k) => el.classList.toggle('atual', k === ATUAL));
     $('pos').textContent = ATUAL + 1 + ' / ' + ss.length;
   }
+  // A tela ocupa a altura da janela (16:9); ao passar de tela pelo teclado ou pelos botões, ela é trazida para a vista.
+  function ajustar() {
+    if (document.fullscreenElement) return ($('deck').style.width = '');
+    const larg = $('palco').clientWidth - 28;
+    $('deck').style.width = Math.max(480, Math.min(larg, ((window.innerHeight - 36) * 16) / 9)) + 'px';
+  }
+  window.addEventListener('resize', ajustar);
+  document.addEventListener('fullscreenchange', ajustar);
+  function passar(d) {
+    ir(ATUAL + d);
+    if (!document.fullscreenElement) $('palco').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
   document.addEventListener('keydown', (e) => {
     if (e.target.isContentEditable || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) (e.preventDefault(), ir(ATUAL + 1));
-    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) (e.preventDefault(), ir(ATUAL - 1));
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) (e.preventDefault(), passar(1));
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) (e.preventDefault(), passar(-1));
     else if (e.key === 'Home') ir(0);
     else if (e.key === 'End') ir(1e9);
   });
@@ -1190,8 +1246,8 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
   $('periodo').onchange = () => ((SEL.periodo = $('periodo').value), (ATUAL = 0), redesenhar());
   $('abr').onchange = () => ((SEL.abr = $('abr').value), (ATUAL = 0), redesenhar());
   document.querySelectorAll('[name=visao]').forEach((i) => (i.onchange = () => ((SEL.visao = i.value), redesenhar())));
-  $('ant').onclick = () => ir(ATUAL - 1);
-  $('prox').onclick = () => ir(ATUAL + 1);
+  $('ant').onclick = () => passar(-1);
+  $('prox').onclick = () => passar(1);
   $('tela').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else if ($('palco').requestFullscreen)

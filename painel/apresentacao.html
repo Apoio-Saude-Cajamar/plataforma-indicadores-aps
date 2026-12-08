@@ -817,6 +817,291 @@
         min-height: 0;
         padding: 0.4cqw 1cqw;
       }
+
+      /* ---------- Desenho das telas (v2): faixa de título azul, lombada nos indicadores, placar no resumo ---------- */
+      .slide {
+        font-variant-numeric: tabular-nums;
+      }
+      .faixa4 {
+        height: 0.45cqw;
+      }
+      .st {
+        background: var(--az);
+        border-bottom: 0;
+        align-items: center;
+        padding: 1.7cqw 3cqw 1.6cqw;
+      }
+      .st h2 {
+        color: #fff;
+        font-size: 2.3cqw;
+        letter-spacing: -0.02em;
+      }
+      .sab {
+        color: #cfe0f3;
+        text-align: right;
+        font-size: 1.05cqw;
+        line-height: 1.35;
+      }
+      .sc {
+        padding-top: 2cqw;
+      }
+      .sf {
+        padding-bottom: 1.4cqw;
+      }
+      .sc small,
+      .sc h3 {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 1.05cqw;
+        font-weight: 700;
+        color: var(--az);
+        margin: 0 0 0.7cqw;
+      }
+      /* Capa: campo azul com o título à esquerda; a marca da Prefeitura no painel branco */
+      .capa {
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: flex-start;
+        text-align: left;
+        padding: 0;
+      }
+      .capa .cesq {
+        flex: 0 0 62%;
+        background: var(--az);
+        color: #fff;
+        padding: 0 5cqw 2cqw 6cqw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        box-sizing: border-box;
+      }
+      .capa .cdir {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+      }
+      .capa .cdir img {
+        width: 20cqw;
+        height: auto;
+      }
+      .capa h1 {
+        color: #fff;
+        font-size: 5cqw;
+        line-height: 1.02;
+        margin: 0 0 2.4cqw;
+        letter-spacing: -0.035em;
+      }
+      .capa .sub {
+        color: #7fd3f5;
+        font-size: 1.7cqw;
+        margin: 0 0 1cqw;
+      }
+      .capa .abr {
+        font-size: 2.1cqw;
+        font-weight: 700;
+        line-height: 1.25;
+        margin: 0 0 3cqw;
+        padding-left: 1.4cqw;
+        border-left: 0.5cqw solid var(--vm);
+      }
+      .capa .fonte {
+        color: #cfe0f3;
+        max-width: 44cqw;
+        font-size: 1cqw;
+      }
+      /* Resumo: placar */
+      .placar {
+        display: grid;
+        gap: 0 2.6cqw;
+        align-items: start;
+      }
+      .placar.c3 {
+        grid-template-columns: 1.15fr 1fr 1fr;
+      }
+      .placar.c2 {
+        grid-template-columns: 1fr 1fr;
+        gap: 0 3.4cqw;
+      }
+      .gr {
+        margin-bottom: 1.3cqw;
+      }
+      .gr h3 {
+        border-bottom: 0.2cqw solid var(--az);
+        padding-bottom: 0.4cqw;
+        margin-bottom: 0.2cqw !important;
+      }
+      .ln {
+        display: grid;
+        grid-template-columns: 3.6cqw minmax(0, 1fr) 8cqw 6cqw 6.8cqw;
+        align-items: center;
+        gap: 0.7cqw;
+        height: 3.1cqw;
+        border-bottom: 0.1cqw solid #e3e8f1;
+        font-size: 1.05cqw;
+      }
+      .lc {
+        font-weight: 800;
+        font-size: 1cqw;
+        text-align: center;
+        border-radius: 0.4cqw;
+        padding: 0.35cqw 0;
+      }
+      .lnm {
+        line-height: 1.15;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .ld {
+        display: flex;
+        height: 1.25cqw;
+        border-radius: 0.3cqw;
+        overflow: hidden;
+        gap: 0.12cqw;
+      }
+      .ld i {
+        font-style: normal;
+        font-size: 0.78cqw;
+        font-weight: 700;
+        min-width: 1.2cqw;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .lv {
+        font-size: 1.55cqw;
+        font-weight: 800;
+        text-align: right;
+        color: var(--az);
+      }
+      .ln .k {
+        font-size: 0.85cqw;
+        justify-self: start;
+      }
+      .nota.leg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5cqw;
+        align-items: center;
+        margin-top: 0.4cqw;
+      }
+      /* Indicador: lombada azul com o código, o nome, o resultado e o conceito */
+      .slide.ind {
+        flex-direction: row;
+      }
+      .esp {
+        flex: 0 0 25%;
+        background: var(--az);
+        color: #fff;
+        padding: 2.6cqw 2.2cqw 2.4cqw 2.8cqw;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .ecod {
+        font-size: 1.5cqw;
+        font-weight: 800;
+        background: #fff;
+        color: var(--az);
+        border-radius: 0.5cqw;
+        padding: 0.2cqw 0.9cqw;
+        margin-bottom: 1.2cqw;
+      }
+      .esp h2 {
+        margin: 0 0 2.4cqw;
+        font-size: 1.9cqw;
+        line-height: 1.15;
+        font-weight: 700;
+        color: #fff;
+      }
+      .evalor {
+        font-size: 5.6cqw;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        margin-bottom: 1.1cqw;
+        white-space: nowrap;
+      }
+      .esp .k {
+        font-size: 1.35cqw;
+        padding: 0.25em 0.9em;
+      }
+      .eobs {
+        font-size: 0.92cqw;
+        color: #cfe0f3;
+        margin-top: 1.2cqw;
+        line-height: 1.35;
+      }
+      .eper {
+        margin-top: auto;
+        font-size: 1cqw;
+        font-weight: 600;
+        color: #cfe0f3;
+        line-height: 1.4;
+        border-left: 0.35cqw solid var(--vm);
+        padding-left: 0.9cqw;
+      }
+      .lado {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .ind .sc {
+        padding: 2.2cqw 2.8cqw 0;
+      }
+      .ind .sf {
+        padding: 0.8cqw 2.8cqw 1.4cqw;
+      }
+      .ind .regua {
+        margin-top: 1.6cqw;
+      }
+      .ind .g2 {
+        grid-template-columns: 1.1fr 1fr;
+        gap: 2.6cqw;
+      }
+      .ind .g3 {
+        gap: 1.8cqw;
+      }
+      .ind .pr {
+        grid-template-columns: 1.9cqw minmax(0, 1fr) 6cqw 6.2cqw;
+      }
+      .ind.denso .pr {
+        grid-template-columns: 1.9cqw minmax(0, 1fr) auto;
+      }
+      .ind .eq {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) 4.4cqw;
+      }
+      .ind:not(.denso) .prat.folga {
+        gap: 0.85cqw;
+      }
+      .ind:not(.denso) .prat.folga .pr {
+        font-size: 1.12cqw;
+      }
+      .ind:not(.denso) .prat.folga .pb {
+        height: 1.3cqw;
+      }
+      .ind:not(.denso) .barras {
+        height: 9.5cqw;
+      }
+      .ind:not(.denso) .prio-l,
+      .ind:not(.denso) .dist .dl {
+        font-size: 1.08cqw;
+      }
+      .ind:not(.denso) .prio-l > div {
+        padding: 0.5cqw 0;
+      }
+      .meta small {
+        font-weight: 600;
+        color: var(--sv);
+      }
+      .slide.ind .faixa4 {
+        left: 25%;
+      }
       @media print {
         @page {
           size: 297mm 167.06mm;
@@ -884,6 +1169,9 @@
         .regua .seg.k-b,
         .regua .seg.k-o {
           color: #fff;
+        }
+        #deck {
+          width: 297mm !important;
         }
         .slide,
         .slide * {
