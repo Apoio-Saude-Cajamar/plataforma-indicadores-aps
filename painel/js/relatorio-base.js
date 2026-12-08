@@ -19,6 +19,65 @@ function mesesDe(c) {
   return COMPS.filter((m) => !ehQuad(m) && quadDoMes(m) === c).sort();
 }
 const ultimoMes = (c) => mesesDe(c).slice(-1)[0] || c;
+// Opções do emissor nos relatórios com régua: referência do município, legenda e série histórica.
+const OPC = { ref: true, leg: true, serie: false };
+const N_SERIE = 6;
+// Meses da série histórica: os últimos com coleta, até o último mês da competência do relatório.
+const mesesSerie = (c) =>
+  COMPS.filter((m) => !ehQuad(m) && m <= ultimoMes(c))
+    .sort()
+    .slice(-N_SERIE);
+const MES_ABR = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+// Série histórica de um indicador: o resultado de cada mês, com um traço da evolução. valorDoMes(m) devolve o resultado ou null.
+function serieHtml(comp, tipo, valorDoMes) {
+  if (!OPC.serie) return '';
+  const pts = mesesSerie(comp).map((m) => ({ m, v: valorDoMes(m) }));
+  const ok = pts.filter((p) => p.v != null);
+  if (ok.length < 2) return '';
+  const mn = Math.min(...ok.map((p) => p.v)),
+    mx = Math.max(...ok.map((p) => p.v));
+  const L = 110,
+    A = 22,
+    x = (i) => 4 + (pts.length > 1 ? (i / (pts.length - 1)) * (L - 8) : 0),
+    y = (v) => (mx === mn ? A / 2 : A - 4 - ((v - mn) / (mx - mn)) * (A - 8));
+  const xy = pts.map((p, i) => (p.v == null ? null : [x(i).toFixed(1), y(p.v).toFixed(1)])).filter(Boolean);
+  return (
+    '<div class="serie"><svg viewBox="0 0 ' +
+    L +
+    ' ' +
+    A +
+    '" width="' +
+    L +
+    '" height="' +
+    A +
+    '" role="img" aria-label="Evolução nos últimos meses"><polyline fill="none" stroke="#1f3c72" stroke-width="1.5" points="' +
+    xy.map((p) => p.join(',')).join(' ') +
+    '"/>' +
+    xy
+      .map((p, i) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === xy.length - 1 ? 2.6 : 1.8) + '" fill="#1f3c72"/>')
+      .join('') +
+    '</svg>' +
+    pts
+      .map(
+        (p) =>
+          '<span><small>' +
+          MES_ABR[+p.m.slice(5, 7) - 1] +
+          '/' +
+          p.m.slice(2, 4) +
+          '</small><b>' +
+          (p.v == null ? '–' : fmt(p.v, tipo)) +
+          '</b></span>',
+      )
+      .join('') +
+    '</div>'
+  );
+}
+const NOTA_SERIE = () =>
+  OPC.serie
+    ? '<p><small>Série histórica: resultado de cada mês nos últimos ' +
+      N_SERIE +
+      ' meses com coleta. Nos indicadores de acompanhamento de pessoas, mês coletado depois do seu fechamento é estimativa.</small></p>'
+    : '';
 const linhasComp = (c) => mesesDe(c).flatMap((m) => dados[m] || []);
 // Meses usados por indicador: os municipais de retrato do mês usam o último mês; os federais, todos (média dos meses).
 const mesesPara = (cod, c) => (NAO_SOMA_MESES.has(cod) ? [ultimoMes(c)] : mesesDe(c));

@@ -449,16 +449,76 @@ main {
   border-radius: 3px;
   background: rgba(20, 33, 43, 0.55);
 }
+/* Município (referência): triângulo invertido acima da régua, apontando o valor. */
 .rg .rf {
   position: absolute;
-  top: -3px;
-  width: 10px;
-  height: 22px;
-  margin-left: -5px;
-  background: #fff;
-  border: 3px solid #1f3c72;
-  border-radius: 3px;
-  box-sizing: border-box;
+  top: -10px;
+  width: 0;
+  height: 0;
+  margin-left: -6px;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 9px solid #1f3c72;
+}
+.leg i.tri {
+  width: 0;
+  height: 0;
+  background: none;
+  border-radius: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 8px solid #1f3c72;
+}
+/* Série histórica: traço e o resultado de cada mês, abaixo da régua. */
+#doc .reg .serie {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: 10.5px;
+  color: #4a5670;
+  margin-top: -6px;
+}
+#doc .reg .serie span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+#doc .reg .serie b {
+  color: #14212b;
+  font-variant-numeric: tabular-nums;
+}
+.opc {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  min-width: 0;
+}
+.opc legend {
+  padding: 0;
+  float: left;
+  width: 100%;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4a5670;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.opc label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
 }
 .pag {
   margin-top: 6px;

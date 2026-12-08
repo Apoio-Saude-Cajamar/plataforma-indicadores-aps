@@ -68,7 +68,7 @@ const escEquipes = (ts) => ({
 const filtroDe = (E) => (l) => (!E.uns || E.uns.has(l.unidade)) && (!E.eqs || E.eqs.has(l.unidade + '|' + l.equipe));
 const legEnt = (E) =>
   '<div class="leg"><span><i class="k-r"></i>Regular</span><span><i class="k-s"></i>Suficiente</span><span><i class="k-b"></i>Bom</span><span><i class="k-o"></i>Ótimo</span><span><i style="background:#1F3C72"></i>Resultado</span>' +
-  (E.ref ? '<span><i style="background:#fff;border:3px solid #1F3C72;box-sizing:border-box"></i>Município (referência)</span>' : '') +
+  (E.ref ? '<span><i class="tri"></i>Município (referência)</span>' : '') +
   '</div>';
 // Corpo de um dossiê: réguas por grupo e, para o que não tem faixa, uma tabela. csvl acumula as linhas do CSV.
 function corpoEscopo(comp, E, csvl) {
@@ -149,7 +149,13 @@ function corpoEscopo(comp, E, csvl) {
           (E.ref ? '<span>município: ' + fmt(vm, cat.tipo) + '</span>' : '') +
           '</div></div><div>' +
           r +
-          '</div></div>';
+          '</div>' +
+          serieHtml(comp, cat.tipo, (m) => {
+            const tm = linhasDe(cod, [m], '');
+            const gs = agregar(E.uns || E.eqs ? tm.filter(f) : tm, () => 'T').get(cod + '|T');
+            return gs ? resultado(gs, cat.tipo) : null;
+          }) +
+          '</div>';
       else
         tab +=
           '<tr' +
@@ -198,6 +204,8 @@ function secEscopos(comp, lista, intro) {
   if (!lista.length) return '<h2>Relatório</h2><p class="vazio">Nada selecionado ou sem dados nesta competência.</p>';
   const csvl = [];
   let out = '';
+  // Referência do município: opção do emissor.
+  if (!OPC.ref) lista = lista.map((E) => (E.ref ? { ...E, ref: false } : E));
   lista.forEach((E, i) => {
     const corpo = corpoEscopo(comp, E, csvl);
     out +=
@@ -211,20 +219,22 @@ function secEscopos(comp, lista, intro) {
       esc(E.sub) +
       '</span></div></th></tr></thead><tbody><tr><td>' +
       (i === 0 && intro ? '<p>' + intro + '</p>' : '') +
-      legEnt(E) +
+      (OPC.leg ? legEnt(E) : '') +
       (corpo || '<p class="vazio">Sem indicadores nesta competência.</p>') +
       '</td></tr></tbody></table></section>';
   });
   out +=
     '<table class="csv so-csv"><thead><tr><th>Nível</th><th>Abrangência</th><th>Detalhe</th><th>Código</th><th>Indicador</th><th>Numerador (ou pontos)</th><th>Denominador</th><th>Resultado</th><th>Conceito</th><th>Município</th></tr></thead><tbody>' +
     csvl.join('') +
-    '</tbody></table>';
+    '</tbody></table>' +
+    NOTA_SERIE();
   out +=
     '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala. Indicadores sem faixa definida (como a B2) aparecem na tabela, sem régua.</small></p>';
   return out;
 }
-const INTRO_ESC =
-  'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, do tom mais claro, regular, ao mais escuro, ótimo). O marcador escuro é o resultado desta página e o contorno é o município, para comparar.';
+const introEsc = (comRef) =>
+  'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, do tom mais claro, regular, ao mais escuro, ótimo). O marcador escuro é o resultado desta página' +
+  (OPC.ref && comRef ? ' e o triângulo acima da régua é o município, para comparar.' : '.');
 // Unidade com uma só equipe: quando o dossiê da equipe sai igual ao da unidade, a página da equipe não se repete e o
 // nome dela passa para o cabeçalho da unidade.
 function semRepetidas(comp, lista) {

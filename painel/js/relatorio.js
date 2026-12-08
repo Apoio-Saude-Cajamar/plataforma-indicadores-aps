@@ -140,8 +140,45 @@ function comGrupo(fn) {
     for (const m of Object.keys(inteiro)) dados[m] = inteiro[m];
   }
 }
+// Opções do emissor (referência do município, legenda e série histórica): valem nos relatórios com régua.
+const COM_OPC = ['regua', 'unidades', 'equipes', 'agrupado'];
+function lerOpcoes() {
+  const tipo = $('tipo').value;
+  $('opcoes').hidden = !COM_OPC.includes(tipo);
+  $('lbOpRef').hidden = tipo === 'regua';
+  // Fora desses relatórios as opções não aparecem e vale o padrão (com referência e legenda, sem série).
+  const vale = COM_OPC.includes(tipo);
+  OPC.ref = !vale || $('opRef').checked;
+  OPC.leg = !vale || $('opLeg').checked;
+  OPC.serie = vale && $('opSerie').checked;
+}
+// A série histórica usa meses anteriores à competência: carrega os que faltam antes de desenhar.
+async function carregarSerie(comp) {
+  await Promise.all(
+    mesesSerie(comp)
+      .filter((m) => !dados[m])
+      .map(async (m) => {
+        try {
+          const d = await fetch('/api/v1/dados?partes=indicadores,absenteismo&competencia=' + m, { credentials: 'same-origin' });
+          if (d.ok) {
+            const j = await d.json();
+            dados[m] = j.indicadores || [];
+            ABS[m] = j.absenteismo || [];
+          } else dados[m] = [];
+        } catch (_) {
+          dados[m] = [];
+        }
+      }),
+  );
+}
 function desenhar() {
   $('lbGrupo').hidden = !COM_GRUPO.includes($('tipo').value);
+  lerOpcoes();
+  const comp = $('comp').value;
+  if (OPC.serie && comp && mesesSerie(comp).some((m) => !dados[m])) {
+    carregarSerie(comp).then(desenhar);
+    return;
+  }
   comGrupo(desenharTudo);
 }
 function desenharTudo() {
@@ -177,7 +214,11 @@ function desenharTudo() {
     const r = escoposDaTela(tipo, comp, un);
     abr = r.abr;
     corpo += r.lista.length
-      ? secEscopos(comp, r.lista, INTRO_ESC + (r.lista[0].lista ? ' <b>Consolidado:</b> ' + esc(r.lista[0].lista) + '.' : ''))
+      ? secEscopos(
+          comp,
+          r.lista,
+          introEsc(r.lista[0].ref) + (r.lista[0].lista ? ' <b>Consolidado:</b> ' + esc(r.lista[0].lista) + '.' : ''),
+        )
       : '<h2>Relatório</h2><p class="vazio">' +
         (tipo === 'agrupado' ? 'Marque ao menos uma unidade ou equipe na lista acima.' : 'Sem dados nesta competência.') +
         '</p>';
@@ -341,6 +382,7 @@ async function iniciar() {
     desenhar();
   };
   $('eq').onchange = () => desenhar();
+  ['opRef', 'opLeg', 'opSerie'].forEach((id) => ($(id).onchange = () => desenhar()));
   $('orient').onchange = () => desenhar();
   $('un').onchange = () => {
     $('eq').value = '';
@@ -391,7 +433,7 @@ async function iniciar() {
   };
   document.querySelectorAll('#fdlg [name=modo]').forEach((r) => (r.onchange = montarLote));
   $('cancLote').onclick = () => $('dlg').close();
-  $('geraLote').onclick = () => {
+  $('geraLote').onclick = async () => {
     const comp = $('comp').value,
       m = modo(),
       sel = m === 'todos' ? [] : marcadosDe($('selLote'));
@@ -411,7 +453,11 @@ async function iniciar() {
       ' · ' +
       lista.length +
       ' dossiê(s)';
-    comGrupo(() => moldura('lote', comp, abr + sufixoGrupo(), secEscopos(comp, lista, INTRO_ESC)));
+    OPC.ref = $('opRef').checked;
+    OPC.leg = $('opLeg').checked;
+    OPC.serie = $('opSerie').checked;
+    if (OPC.serie) await carregarSerie(comp);
+    comGrupo(() => moldura('lote', comp, abr + sufixoGrupo(), secEscopos(comp, lista, introEsc(lista.some((E) => E.ref)))));
     registrar('pdf', 'lote', (m + ' · ' + lista.length + ' dossiês').slice(0, 80));
     window.addEventListener('afterprint', () => desenhar(), { once: true });
     setTimeout(() => window.print(), 150);
