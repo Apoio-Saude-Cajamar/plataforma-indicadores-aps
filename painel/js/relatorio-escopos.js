@@ -74,9 +74,11 @@ const legEnt = (E) =>
 function corpoEscopo(comp, E, csvl) {
   const f = filtroDe(E);
   let corpo = '';
-  for (const [gn, gc] of GRUPOS) {
-    let reg = '',
-      tab = '';
+  // Ficha: os indicadores com régua vão para três blocos pela situação (a melhorar, em Ótimo, sem resultado);
+  // os componentes e os indicadores sem faixa ficam numa tabela só, no fim.
+  const fichas = [];
+  let tab = '';
+  for (const [, gc] of GRUPOS) {
     for (const cod of gc) {
       const todas = linhasDe(cod, mesesPara(cod, comp), '');
       const ls = E.uns || E.eqs ? todas.filter(f) : todas;
@@ -126,36 +128,48 @@ function corpoEscopo(comp, E, csvl) {
       const r = faixasDe(cod) ? reguaHtml(cod, v, E.ref ? { ref: vm } : {}) : '';
       // C2/C3 sem desfecho no mês: fica no bloco das réguas, sem régua, com a observação (não vai para a tabela).
       if (!r && v == null && SEM_DESFECHO[cod] && faixasDe(cod))
-        reg +=
-          '<div class="reg"><div class="nm"><b>' +
-          esc(cod) +
-          '</b> · ' +
-          esc(nomeSem(cod, cat.nome)) +
-          '<div class="vl"><b>–</b>' +
-          (E.ref ? '<span>município: ' + fmt(vm, cat.tipo) + '</span>' : '') +
-          obsResultado(g, cat.tipo) +
-          '</div></div><div></div></div>';
+        fichas.push({
+          cod,
+          ka: null,
+          html:
+            '<div class="reg"><div class="nm"><b>' +
+            esc(cod) +
+            '</b> · ' +
+            esc(nomeSem(cod, cat.nome)) +
+            '<div class="vl"><b>–</b>' +
+            (E.ref ? '<span>município: ' + fmt(vm, cat.tipo) + '</span>' : '') +
+            obsResultado(g, cat.tipo) +
+            '</div></div><div></div></div>',
+        });
       else if (r)
-        reg +=
-          '<div class="reg"><div class="nm"><b>' +
-          esc(cod) +
-          '</b> · ' +
-          esc(nomeSem(cod, cat.nome)) +
-          '<div class="vl"><b>' +
-          fmt(v, cat.tipo) +
-          '</b>' +
-          (dEq.n > 1 ? kpillDist(dEq) : kpill(k)) +
-          (A_CONFIRMAR.has(cod) ? '*' : '') +
-          (E.ref ? '<span>município: ' + fmt(vm, cat.tipo) + '</span>' : '') +
-          '</div></div><div>' +
-          r +
-          '</div>' +
-          serieHtml(comp, cat.tipo, (m) => {
-            const tm = linhasDe(cod, [m], '');
-            const gs = agregar(E.uns || E.eqs ? tm.filter(f) : tm, () => 'T').get(cod + '|T');
-            return gs ? resultado(gs, cat.tipo) : null;
-          }) +
-          '</div>';
+        fichas.push({
+          cod,
+          ka: conceito(cod, v),
+          v,
+          g,
+          ls,
+          tipo: cat.tipo,
+          html:
+            '<div class="reg"><div class="nm"><b>' +
+            esc(cod) +
+            '</b> · ' +
+            esc(nomeSem(cod, cat.nome)) +
+            '<div class="vl"><b>' +
+            fmt(v, cat.tipo) +
+            '</b>' +
+            (dEq.n > 1 ? kpillDist(dEq) : kpill(k)) +
+            (A_CONFIRMAR.has(cod) ? '*' : '') +
+            (E.ref ? '<span>município: ' + fmt(vm, cat.tipo) + '</span>' : '') +
+            '</div></div><div>' +
+            r +
+            '</div>' +
+            serieHtml(comp, cat.tipo, (m) => {
+              const tm = linhasDe(cod, [m], '');
+              const gs = agregar(E.uns || E.eqs ? tm.filter(f) : tm, () => 'T').get(cod + '|T');
+              return gs ? resultado(gs, cat.tipo) : null;
+            }) +
+            '</div>',
+        });
       else
         tab +=
           '<tr' +
@@ -176,22 +190,74 @@ function corpoEscopo(comp, E, csvl) {
           (E.ref ? '<td class="n">' + fmt(vm, cat.tipo) + '</td>' : '') +
           '</tr>';
     }
-    if (reg || tab)
-      corpo +=
-        '<h3>' +
-        esc(gn) +
-        '</h3>' +
-        reg +
-        (tab
-          ? '<table><thead><tr><th>Indicador sem régua</th><th class="n">Numerador (ou pontos)</th><th class="n">Denominador</th><th class="n">Resultado</th>' +
-            (E.ref ? '<th class="n">Município</th>' : '') +
-            '</tr></thead><tbody>' +
-            tab +
-            '</tbody></table>'
-          : '');
   }
-  // Pontos de melhoria da abrangência do dossiê: indicadores abaixo de Ótimo e as ações propostas.
-  corpo += secMelhoria(comp, E.uns || E.eqs ? f : null);
+  const ORD = ['r', 's', 'b'];
+  const comK = fichas.filter((x) => x.ka);
+  const melhorar = comK.filter((x) => x.ka !== 'o').sort((a, b) => ORD.indexOf(a.ka) - ORD.indexOf(b.ka));
+  const otimos = comK.filter((x) => x.ka === 'o');
+  const semRes = fichas.filter((x) => !x.ka);
+  const fEsc = E.uns || E.eqs ? f : null;
+  if (comK.length)
+    corpo +=
+      '<div class="plc" role="img" aria-label="Indicadores por conceito">' +
+      ['r', 's', 'b', 'o']
+        .map((k) => {
+          const q = comK.filter((x) => x.ka === k).length;
+          return '<div class="pc' + (q ? '' : ' zero') + '"><b>' + q + '</b><span class="cc k-' + k + '">' + NOMEC[k] + '</span></div>';
+        })
+        .join('') +
+      '<p>' +
+      comK.length +
+      (comK.length === 1 ? ' indicador com conceito' : ' indicadores com conceito') +
+      (E.nivel === 'Equipe' ? '' : ', pelo resultado do conjunto') +
+      '.</p></div>';
+  if (melhorar.length)
+    corpo +=
+      '<h3>Pontos de melhoria (' +
+      melhorar.length +
+      ')</h3>' +
+      melhorar
+        .map((x) => {
+          const acs = acoesDe(x.cod, x.v, comp, fEsc);
+          const fp = ehQuad(comp) ? faltaPara(x.cod, x.g, x.tipo, comp) : null;
+          const eqs = [...agregar(x.ls, (l) => l.unidade + ' · ' + l.equipe).values()]
+            .filter((y) => y.codigo === x.cod)
+            .map((y) => ({ rot: y.rot, k: conceito(x.cod, resultado(y, x.tipo)) }));
+          const baixas = eqs.length > 1 ? eqs.filter((y) => y.k === 'r' || y.k === 's') : [];
+          return (
+            '<div class="fic f-' +
+            x.ka +
+            '">' +
+            x.html +
+            '<div class="fa">' +
+            (acs.length
+              ? '<b>O que fazer</b><ul>' +
+                acs.map((a) => '<li>' + esc(a.texto) + (a.alvo ? ' <small>(' + esc(a.alvo) + ')</small>' : '') + '</li>').join('') +
+                '</ul>'
+              : '') +
+            (fp && fp.r ? '<p><b>Para ' + NOMEC[fp.prox] + ' no quadrimestre:</b> ' + esc(fp.precisa) + '.</p>' : '') +
+            (baixas.length
+              ? '<p><b>Equipes em Regular ou Suficiente:</b> ' +
+                (baixas.length <= 4 ? esc(baixas.map((e) => e.rot).join('; ')) : baixas.length + ' de ' + eqs.length) +
+                '.</p>'
+              : '') +
+            '</div></div>'
+          );
+        })
+        .join('');
+  else if (comK.length)
+    corpo += '<h3>Pontos de melhoria</h3><p>Todos os indicadores com conceito estão em Ótimo. Manter as práticas atuais.</p>';
+  if (otimos.length) corpo += '<h3>Em Ótimo (' + otimos.length + ')</h3>' + otimos.map((x) => x.html).join('');
+  if (semRes.length) corpo += '<h3>Sem resultado no período</h3>' + semRes.map((x) => x.html).join('');
+  if (tab)
+    corpo +=
+      '<h3>Componentes e indicadores sem faixa</h3><table><thead><tr><th>Indicador</th><th class="n">Numerador (ou pontos)</th><th class="n">Denominador</th><th class="n">Resultado</th>' +
+      (E.ref ? '<th class="n">Município</th>' : '') +
+      '</tr></thead><tbody>' +
+      tab +
+      '</tbody></table>';
+  // As ações também vão para o CSV (tabela que não aparece no documento).
+  corpo += secMelhoria(comp, fEsc, true);
   return corpo;
 }
 // Uma lista de dossiês, cada um começando em página nova e com o nome no topo de todas as suas páginas.
@@ -224,11 +290,11 @@ function secEscopos(comp, lista, intro) {
     '</tbody></table>' +
     NOTA_SERIE();
   out +=
-    '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala. Indicadores sem faixa definida (como a B2) aparecem na tabela, sem régua.</small></p>';
+    '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala. Indicadores sem faixa definida aparecem na tabela, sem régua.</small></p>';
   return out;
 }
 const introEsc = (comRef) =>
-  'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, do tom mais claro, regular, ao mais escuro, ótimo). O marcador escuro é o resultado desta página' +
+  'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, do tom mais claro, regular, ao mais escuro, ótimo). Todas as faixas têm a mesma largura e os números abaixo da régua são os limites de cada conceito. O marcador escuro é o resultado desta página' +
   (OPC.ref && comRef ? ' e o triângulo acima da régua é o município, para comparar.' : '.');
 // Unidade com uma só equipe: quando o dossiê da equipe sai igual ao da unidade, a página da equipe não se repete e o
 // nome dela passa para o cabeçalho da unidade.

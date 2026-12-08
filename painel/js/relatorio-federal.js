@@ -253,7 +253,9 @@ function acoesDe(cod, v, comp, filtro) {
   }
   return (ACAO[cod] ? ACAO[cod](v) : []).map((t) => ({ texto: t, alvo: '' }));
 }
-function secMelhoria(comp, filtro, titulo) {
+// soCsv: só a tabela, escondida do documento (vai para o CSV); usado quando as ações já aparecem junto de cada régua.
+function secMelhoria(comp, filtro, soCsv) {
+  const titulo = '';
   const f = filtro || (() => true);
   const itens = [];
   let comConceito = 0;
@@ -280,11 +282,14 @@ function secMelhoria(comp, filtro, titulo) {
   }
   if (!comConceito) return '';
   const h3 = '<h3>' + esc(titulo || 'Pontos de melhoria') + '</h3>';
+  if (soCsv && !itens.length) return '';
   if (!itens.length) return h3 + '<p>Todos os indicadores com conceito estão em Ótimo. Manter as práticas atuais.</p>';
   itens.sort((a, b) => ORDEM_K.indexOf(a.k) - ORDEM_K.indexOf(b.k) || NOTAS.indexOf(a.cod) - NOTAS.indexOf(b.cod));
   return (
-    h3 +
-    '<table class="csv melh"><thead><tr><th>Indicador</th><th>Situação</th><th>Ações a tomar</th></tr></thead><tbody>' +
+    (soCsv ? '' : h3) +
+    '<table class="csv melh' +
+    (soCsv ? ' so-csv' : '') +
+    '"><thead><tr><th>Indicador</th><th>Situação</th><th>Ações a tomar</th></tr></thead><tbody>' +
     itens
       .map(
         (x) =>
@@ -308,10 +313,13 @@ function secMelhoria(comp, filtro, titulo) {
           '</ul></td></tr>',
       )
       .join('') +
-    '</tbody></table><p><small>Entram os indicadores abaixo de Ótimo, do conceito mais baixo ao mais alto. Onde o PEC permite contar as boas práticas por pessoa, as ações são as das três práticas com mais pessoas sem cumprir, com a quantidade entre parênteses.' +
-    (ehQuad(comp)
-      ? ' No quadrimestre, o resultado é a média dos meses; "Para" indica a média necessária nos meses que restam para chegar ao conceito seguinte (não se aplica à C1, à B3 e à B5, cuja faixa não é crescente).'
-      : '') +
-    '</small></p>'
+    '</tbody></table>' +
+    (soCsv
+      ? ''
+      : '<p><small>Entram os indicadores abaixo de Ótimo, do conceito mais baixo ao mais alto. Onde o PEC permite contar as boas práticas por pessoa, as ações são as das três práticas com mais pessoas sem cumprir, com a quantidade entre parênteses.' +
+        (ehQuad(comp)
+          ? ' No quadrimestre, o resultado é a média dos meses; "Para" indica a média necessária nos meses que restam para chegar ao conceito seguinte (não se aplica à C1, à B3 e à B5, cuja faixa não é crescente).'
+          : '') +
+        '</small></p>')
   );
 }
