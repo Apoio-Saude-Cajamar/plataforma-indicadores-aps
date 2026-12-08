@@ -676,6 +676,14 @@ test('faltas por horário: a extensão envia a grade por profissional, grade inv
   assert.equal((await n.pedir('PUT', '/api/v1/filas/horarios', { competencia: '2026-10', profissionais: [P({ grade: { 3: { 14: [4, 2, 1] } } })] }, H)).status, 200);
   const d2 = await (await gestor.pedir('GET', '/api/v1/filas')).json();
   assert.deepEqual(d2.horarios[0].grade, { 3: { 14: [4, 2, 1] } });
+  assert.equal(d2.horarios[0].ociosidade, null);
+  // Ociosidade da agenda (extensão 0.13.0): células com seis números; reservados + vagos não passam dos ofertados.
+  assert.equal((await n.pedir('PUT', '/api/v1/filas/horarios', { competencia: '2026-10', profissionais: [P({ grade: {
+    1: { 8: [7, 6, 1, 0, 6, 0], 9: [1, 1, 0, 4, 6, 1], 10: [1, 1, 0, 5, 6, 2] }, 2: { 9: [0, 0, 0, 0, 3, 3] },
+    x: { d: 20, s: 5, ate: '2026-10-31', m: { REUNIAO: 1, ATIVIDADE_COLETIVA: 4, 'texto livre': 9 }, nome: 'não entra' } } })] }, H)).status, 200);
+  const d3 = await (await gestor.pedir('GET', '/api/v1/filas')).json();
+  assert.deepEqual(d3.horarios[0].grade, { 1: { 8: [7, 6, 1, 0, 6, 0], 9: [1, 1, 0, 4, 6, 1] }, 2: { 9: [0, 0, 0, 0, 3, 3] } });
+  assert.deepEqual(d3.horarios[0].ociosidade, { d: 20, s: 5, ate: '2026-10-31', m: { REUNIAO: 1, ATIVIDADE_COLETIVA: 4 } });
 });
 
 test('estadual: gestor lança por quadrimestre, vale o mais recente, leitor só consulta', async () => {

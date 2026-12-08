@@ -49,7 +49,13 @@
     <script src="/js/publico/mobile.js" defer></script>
   </head>
   <body>
-    <div id="tela"><div class="carr-tela" role="status" aria-live="polite"><div class="carr-marca"><img src="/img/painelaps.svg" alt="" width="40" height="40"><span>Painel APS</span></div><div class="carr-barras" aria-hidden="true"><i></i><i></i><i></i></div><p id="aviso">Carregando filas e faltas…</p></div></div>
+    <div id="tela">
+      <div class="carr-tela" role="status" aria-live="polite">
+        <div class="carr-marca"><img src="/img/painelaps.svg" alt="" width="40" height="40" /><span>Painel APS</span></div>
+        <div class="carr-barras" aria-hidden="true"><i></i><i></i><i></i></div>
+        <p id="aviso">Carregando filas e faltas…</p>
+      </div>
+    </div>
     <template id="modelo">
       <div
         style="
@@ -138,9 +144,7 @@
                     style="color: #1b2340; text-decoration: none; padding: 8px 12px; border-radius: 8px; white-space: nowrap"
                     >Visão geral</a
                   >
-                  <a
-                    href="/notas"
-                    style="color: #1b2340; text-decoration: none; padding: 8px 12px; border-radius: 8px; white-space: nowrap"
+                  <a href="/notas" style="color: #1b2340; text-decoration: none; padding: 8px 12px; border-radius: 8px; white-space: nowrap"
                     >Federal</a
                   >
                   <a
@@ -305,7 +309,9 @@
               <div style="display: flex; align-items: center; gap: 12px">
                 <div style="display: flex; flex-direction: column; line-height: 1.2">
                   <span style="font-weight: 700; font-size: 17px">Filas e faltas</span>
-                  <span style="font-size: 13px; color: rgba(255, 255, 255, 0.85)">Médicos, enfermeiros e cirurgiões-dentistas da Atenção Primária · Cajamar</span>
+                  <span style="font-size: 13px; color: rgba(255, 255, 255, 0.85)"
+                    >Médicos, enfermeiros e cirurgiões-dentistas da Atenção Primária · Cajamar</span
+                  >
                 </div>
               </div>
               <span style="font-size: 13px; color: rgba(255, 255, 255, 0.85)">{{periodoTxt}}</span>
@@ -1293,14 +1299,164 @@
             </section>
           </template>
 
+          <template data-sc="if" value="{{abaOcio}}">
+            <section
+              aria-labelledby="t-oci"
+              style="
+                background: #ffffff;
+                border: 1px solid #dce2e0;
+                border-radius: 12px;
+                padding: 18px 20px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+              "
+            >
+              <div style="display: flex; flex-direction: column; gap: 2px">
+                <h2 id="t-oci" style="margin: 0; font-size: 20px; font-weight: 700">Ociosidade da agenda</h2>
+                <span style="font-size: 14px; color: #566370"
+                  >Horários ofertados na agenda que ficaram reservados ou sem agendamento. {{ocioResumo}}</span
+                >
+              </div>
+              <template data-sc="if" value="{{ocioSem}}">
+                <p style="margin: 0; padding: 16px; background: #f4f6f5; border-radius: 8px; color: #33414c">{{ocioSemTxt}}</p>
+              </template>
+              <template data-sc="if" value="{{ocioTem}}">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px">
+                  <template data-sc="for" list="{{ocioCartoes}}" as="k">
+                    <div
+                      style="
+                        border: 1px solid #dce2e0;
+                        border-radius: 10px;
+                        padding: 14px 16px;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 2px;
+                      "
+                    >
+                      <span style="font-size: 13px; color: #566370">{{k.rotulo}}</span>
+                      <span style="font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: {{k.cor}}"
+                        >{{k.valor}}</span
+                      >
+                      <span style="font-size: 13px; color: #566370">{{k.sub}}</span>
+                    </div>
+                  </template>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+                  <div style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column">
+                    <div
+                      style="
+                        display: grid;
+                        grid-template-columns: minmax(0, 1.4fr) 90px minmax(0, 1.6fr) 84px;
+                        gap: 14px;
+                        padding: 8px;
+                        border-bottom: 2px solid #dce2e0;
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #33414c;
+                      "
+                    >
+                      <span>{{ocioNivel}}</span><span style="text-align: right">Ofertados</span
+                      ><span>Com agendamento · reservados · vagos</span><span style="text-align: right">Ociosidade</span>
+                    </div>
+                    <template data-sc="for" list="{{ocioLinhas}}" as="o">
+                      <div
+                        title="{{o.titulo}}"
+                        style="
+                          display: grid;
+                          grid-template-columns: minmax(0, 1.4fr) 90px minmax(0, 1.6fr) 84px;
+                          gap: 14px;
+                          align-items: center;
+                          padding: 10px 8px;
+                          border-bottom: 1px solid #eef1f0;
+                        "
+                      >
+                        <div style="display: flex; flex-direction: column; line-height: 1.3; min-width: 0">
+                          <span style="font-weight: 600; overflow-wrap: anywhere">{{o.nome}}</span
+                          ><span style="font-size: 13px; color: #566370">{{o.sub}}</span>
+                        </div>
+                        <span style="text-align: right; font-variant-numeric: tabular-nums">{{o.of}}</span>
+                        <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+                          <div style="display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: #eef1f0; gap: 1px">
+                            <span style="width: {{o.lOc}}; background: #2f6fb3"></span
+                            ><span style="width: {{o.lRs}}; background: #8a979f"></span
+                            ><span style="width: {{o.lVg}}; background: #e3a52e"></span>
+                          </div>
+                          <span style="font-size: 12.5px; color: #566370; font-variant-numeric: tabular-nums"
+                            >{{o.oc}} · {{o.rs}} · {{o.vg}}</span
+                          >
+                        </div>
+                        <span style="text-align: right; font-weight: 700; font-variant-numeric: tabular-nums">{{o.tot}}</span>
+                      </div>
+                    </template>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: #33414c; padding: 10px 8px 0">
+                      <span style="display: flex; align-items: center; gap: 6px"
+                        ><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #2f6fb3"></span>com
+                        agendamento</span
+                      >
+                      <span style="display: flex; align-items: center; gap: 6px"
+                        ><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #8a979f"></span
+                        >reservados</span
+                      >
+                      <span style="display: flex; align-items: center; gap: 6px"
+                        ><span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #e3a52e"></span>sem
+                        agendamento</span
+                      >
+                    </div>
+                  </div>
+                  <template data-sc="if" value="{{ocioTemMotivos}}">
+                    <div style="flex: 1 1 280px; min-width: 0; border: 1px solid #dce2e0; border-radius: 8px; overflow: hidden">
+                      <div style="padding: 10px 14px; background: #e7eef3; font-weight: 700">Motivo das reservas</div>
+                      <template data-sc="for" list="{{ocioMotivos}}" as="m">
+                        <div style="padding: 9px 14px; border-top: 1px solid #eef1f0; display: flex; flex-direction: column; gap: 4px">
+                          <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 14px">
+                            <span>{{m.nome}}</span
+                            ><span style="font-weight: 600; font-variant-numeric: tabular-nums">{{m.n}} ({{m.pct}})</span>
+                          </div>
+                          <div style="height: 6px; border-radius: 3px; background: #eef1f0">
+                            <div style="width: {{m.larg}}; height: 6px; border-radius: 3px; background: #8a979f"></div>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </template>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <h3 style="margin: 6px 0 0; font-size: 16px; font-weight: 700">Ociosidade por dia da semana e horário</h3>
+                  <div style="display: grid; grid-template-columns: 56px repeat({{ocioCols}}, minmax(0, 1fr)); gap: 2px">
+                    <template data-sc="for" list="{{ocioCelulas}}" as="c">
+                      <div
+                        title="{{c.titulo}}"
+                        style="background: {{c.fundo}}; color: {{c.cor}}; font-weight: {{c.peso}}; font-size: 13px; min-height: {{c.alt}}; display: flex; align-items: center; justify-content: {{c.alinha}}; padding: 0 6px; border-radius: 3px; font-variant-numeric: tabular-nums"
+                      >
+                        {{c.txt}}
+                      </div>
+                    </template>
+                  </div>
+                  <span style="font-size: 13px; color: #33414c"
+                    >Parcela dos horários ofertados que ficou reservada ou sem agendamento. Em cinza: menos de {{ocioMinimo}} horários
+                    ofertados. Passe o mouse sobre uma célula para ver os números.</span
+                  >
+                </div>
+                <p style="margin: 0; padding: 12px 14px; background: #f4f6f5; border-radius: 8px; font-size: 14px; color: #33414c">
+                  <b>Como ler.</b> Horário sem agendamento não quer dizer profissional parado: a demanda espontânea atendida sem agendar não
+                  aparece na agenda. Reserva também não é ociosidade por si só; por isso os motivos vêm à parte. Os horários ofertados saem
+                  da grade configurada hoje no PEC (para meses anteriores é uma aproximação, se a grade mudou), descontados os fechamentos
+                  da agenda. {{ocioSemReg}}
+                </p>
+              </template>
+            </section>
+          </template>
+
           <section
             style="background: #ffffff; border: 1px solid #dce2e0; border-radius: 12px; padding: 16px 20px; font-size: 14px; color: #33414c"
           >
             <b>Fontes.</b> Absenteísmo: relatórios de atendimentos e de absenteísmo do PEC e-SUS APS, coletados pela extensão. Próxima vaga:
             agenda de cada profissional com agenda ativa no PEC, na data da coleta. Faltas por horário: agendamentos do mês de cada
-            profissional (reservas de horário ficam de fora), somados por dia da semana e hora. Entram só médicos, enfermeiros e cirurgiões-dentistas
-            (da Estratégia de Saúde da Família e clínico geral) das unidades de Atenção Primária. O Painel guarda totais por profissional; nada de paciente. Esta tela é restrita a administradores e
-            gestores.
+            profissional (reservas de horário ficam de fora), somados por dia da semana e hora. Ociosidade da agenda: grade e duração do
+            horário configuradas no PEC, fechamentos da agenda e reservas do mês, na mesma leitura. Entram só médicos, enfermeiros e
+            cirurgiões-dentistas (da Estratégia de Saúde da Família e clínico geral) das unidades de Atenção Primária. O Painel guarda
+            totais por profissional; nada de paciente. Esta tela é restrita a administradores e gestores.
           </section>
         </main>
       </div>
@@ -2095,19 +2251,153 @@
           const nosel = new Set(sel.map((p) => chaveP(p.un, p.eq, p.nome)));
           const celH = {};
           let profsH = 0;
+          // Ociosidade da agenda: horários ofertados que ficaram reservados ou sem agendamento (extensão 0.13.0 ou mais nova).
+          const nivelO = !unidadeSel ? 'un' : !equipeSel ? 'eq' : 'prof';
+          const ocio = { of: 0, rs: 0, vg: 0, profs: 0, semReg: 0, mot: {}, ate: '', cel: {}, grupos: {} };
           (FILAS.horarios || []).forEach((h) => {
             if (!nosel.has(chaveP(h.unidade, h.equipe, h.nome))) return;
             profsH++;
-            Object.keys(h.grade || {}).forEach((d) =>
+            let pOf = 0,
+              pRs = 0,
+              pVg = 0;
+            Object.keys(h.grade || {}).forEach((d) => {
+              if (!(+d >= 1 && +d <= 7)) return;
               Object.keys(h.grade[d]).forEach((hr) => {
                 const v = h.grade[d][hr],
                   c = (celH[d + '|' + hr] = celH[d + '|' + hr] || { d: +d, h: +hr, ag: 0, at: 0, fa: 0 });
                 c.ag += v[0];
                 c.at += v[1];
                 c.fa += v[2];
-              }),
-            );
+                if (v.length >= 6 && v[4]) {
+                  const o = (ocio.cel[d + '|' + hr] = ocio.cel[d + '|' + hr] || { d: +d, h: +hr, of: 0, rs: 0, vg: 0 });
+                  o.rs += v[3];
+                  o.of += v[4];
+                  o.vg += v[5];
+                  pRs += v[3];
+                  pOf += v[4];
+                  pVg += v[5];
+                }
+              });
+            });
+            if (!pOf) return;
+            ocio.profs++;
+            ocio.of += pOf;
+            ocio.rs += pRs;
+            ocio.vg += pVg;
+            const x = h.ociosidade || {};
+            ocio.semReg += x.s || 0;
+            if (x.ate && x.ate > ocio.ate) ocio.ate = x.ate;
+            Object.keys(x.m || {}).forEach((m) => (ocio.mot[m] = (ocio.mot[m] || 0) + x.m[m]));
+            const eq = h.equipe || 'Sem equipe';
+            const kg = nivelO === 'un' ? h.unidade : nivelO === 'eq' ? eq : h.nome;
+            const g = (ocio.grupos[kg] = ocio.grupos[kg] || {
+              nome: kg,
+              of: 0,
+              rs: 0,
+              vg: 0,
+              n: 0,
+              sub: nivelO === 'prof' ? h.categoria : '',
+            });
+            g.of += pOf;
+            g.rs += pRs;
+            g.vg += pVg;
+            g.n++;
           });
+          const pctO = (a, b) => (b ? num((a / b) * 100, 1) + '%' : '–');
+          const ocioTem = ocio.of > 0;
+          const MOTIVO = {
+            ATENDIMENTO_EXTERNO: 'Atendimento externo',
+            ATIVIDADE_COLETIVA: 'Atividade coletiva',
+            REUNIAO: 'Reunião',
+            OUTRO: 'Outro',
+          };
+          const nomeMotivo = (m) => MOTIVO[m] || (m.charAt(0) + m.slice(1).toLowerCase()).replace(/_/g, ' ');
+          const totMot = Object.values(ocio.mot).reduce((a, b) => a + b, 0);
+          const ocioMotivos = Object.keys(ocio.mot)
+            .sort((a, b) => ocio.mot[b] - ocio.mot[a])
+            .map((m) => ({
+              nome: nomeMotivo(m),
+              n: ocio.mot[m].toLocaleString('pt-BR'),
+              pct: pctO(ocio.mot[m], totMot),
+              larg: ((ocio.mot[m] / totMot) * 100).toFixed(1) + '%',
+            }));
+          const ocioLinhas = Object.values(ocio.grupos)
+            .sort((a, b) => (b.rs + b.vg) / b.of - (a.rs + a.vg) / a.of)
+            .map((g) => ({
+              nome: g.nome,
+              sub: nivelO === 'prof' ? g.sub : g.n + (g.n === 1 ? ' profissional' : ' profissionais'),
+              of: g.of.toLocaleString('pt-BR'),
+              oc: pctO(g.of - g.rs - g.vg, g.of),
+              rs: pctO(g.rs, g.of),
+              vg: pctO(g.vg, g.of),
+              tot: pctO(g.rs + g.vg, g.of),
+              lOc: (((g.of - g.rs - g.vg) / g.of) * 100).toFixed(1) + '%',
+              lRs: ((g.rs / g.of) * 100).toFixed(1) + '%',
+              lVg: ((g.vg / g.of) * 100).toFixed(1) + '%',
+              titulo:
+                g.nome +
+                ': ' +
+                g.of +
+                ' horários ofertados, ' +
+                (g.of - g.rs - g.vg) +
+                ' com agendamento, ' +
+                g.rs +
+                ' reservados e ' +
+                g.vg +
+                ' vagos',
+            }));
+          const celsO = Object.values(ocio.cel);
+          const horasO = celsO.length
+            ? Array.from(
+                { length: Math.max(...celsO.map((c) => c.h)) - Math.min(...celsO.map((c) => c.h)) + 1 },
+                (_, i) => Math.min(...celsO.map((c) => c.h)) + i,
+              )
+            : [];
+          const diasO = celsO.length ? [1, 2, 3, 4, 5].concat([6, 7].filter((d) => celsO.some((c) => c.d === d))) : [];
+          const RAMPA_O = ['#FDF3DC', '#F9E0A6', '#F2C766', '#E3A52E', '#C47F12', '#9A5B08', '#6E3D04'];
+          const tmaxO = Math.max(0.01, ...celsO.filter((c) => c.of >= MINIMO).map((c) => (c.rs + c.vg) / c.of));
+          const ocioCelulas = [];
+          if (celsO.length) {
+            const rot = (txt, alinha, titulo) => ({
+              txt,
+              titulo: titulo || '',
+              fundo: 'transparent',
+              cor: '#33414C',
+              peso: 600,
+              alt: '24px',
+              alinha,
+            });
+            ocioCelulas.push(rot('', 'flex-start'));
+            diasO.forEach((d) => ocioCelulas.push(rot(DIAS[d], 'center', DIAS_LONGO[d])));
+            horasO.forEach((hr) => {
+              ocioCelulas.push(Object.assign(rot(String(hr).padStart(2, '0') + 'h', 'flex-start'), { alt: '38px' }));
+              diasO.forEach((d) => {
+                const c = ocio.cel[d + '|' + hr],
+                  quando = DIAS_LONGO[d] + ', ' + String(hr).padStart(2, '0') + 'h';
+                if (!c || c.of < MINIMO)
+                  return ocioCelulas.push({
+                    txt: '',
+                    titulo: quando + (c ? ': menos de ' + MINIMO + ' horários ofertados' : ': sem horário ofertado'),
+                    fundo: '#F4F6F5',
+                    cor: '#8A979F',
+                    peso: 400,
+                    alt: '38px',
+                    alinha: 'center',
+                  });
+                const t = (c.rs + c.vg) / c.of,
+                  i = Math.min(RAMPA_O.length - 1, Math.floor((t / tmaxO) * RAMPA_O.length));
+                ocioCelulas.push({
+                  txt: Math.round(t * 100) + '%',
+                  titulo: quando + ': ' + c.of + ' horários ofertados, ' + c.rs + ' reservados e ' + c.vg + ' vagos',
+                  fundo: RAMPA_O[i],
+                  cor: i >= 4 ? '#FFFFFF' : '#3D2A04',
+                  peso: 600,
+                  alt: '38px',
+                  alinha: 'center',
+                });
+              });
+            });
+          }
           const cels = Object.values(celH).map((c) =>
             Object.assign(c, { base: c.at + c.fa, taxa: c.at + c.fa ? (c.fa / (c.at + c.fa)) * 100 : null }),
           );
@@ -2297,6 +2587,50 @@
             tra: hist.tra,
             linhasAcesso,
             resumoAcesso,
+            abaOcio: st.aba === 'ocio',
+            ocioTem,
+            ocioSem: !ocioTem,
+            ocioSemTxt: (FILAS.horarios || []).length
+              ? 'Os profissionais deste recorte ainda não têm a ociosidade da agenda lida. Ela vem com a extensão 0.13.0 ou mais nova: marque "Faltas por horário" junto de "Filas e faltas" e rode a coleta do mês.'
+              : 'Ainda não há leitura da agenda. Na extensão (versão 0.13.0 ou mais nova), marque "Faltas por horário" junto de "Filas e faltas" e rode a coleta.',
+            ocioResumo: ocioTem
+              ? ocio.of.toLocaleString('pt-BR') +
+                ' horários ofertados na agenda de ' +
+                ocio.profs +
+                (ocio.profs === 1 ? ' profissional' : ' profissionais') +
+                (ocio.ate ? ', contados até ' + ocio.ate.split('-').reverse().join('/') : '') +
+                '.'
+              : 'Horários ofertados na agenda que ficaram reservados ou sem agendamento.',
+            ocioCartoes: ocioTem
+              ? [
+                  [
+                    'Ociosidade da agenda',
+                    pctO(ocio.rs + ocio.vg, ocio.of),
+                    (ocio.rs + ocio.vg).toLocaleString('pt-BR') + ' de ' + ocio.of.toLocaleString('pt-BR') + ' horários ofertados',
+                    '#9A5B08',
+                  ],
+                  [
+                    'Com agendamento',
+                    pctO(ocio.of - ocio.rs - ocio.vg, ocio.of),
+                    (ocio.of - ocio.rs - ocio.vg).toLocaleString('pt-BR') + ' horários (atendidos, faltas e a decidir)',
+                    '#1B4F8C',
+                  ],
+                  ['Reservados', pctO(ocio.rs, ocio.of), ocio.rs.toLocaleString('pt-BR') + ' horários com reserva', '#566370'],
+                  ['Sem agendamento', pctO(ocio.vg, ocio.of), ocio.vg.toLocaleString('pt-BR') + ' horários vagos', '#C47F12'],
+                ].map(([rotulo, valor, sub, cor]) => ({ rotulo, valor, sub, cor }))
+              : [],
+            ocioLinhas,
+            ocioNivel: nivelO === 'un' ? 'Unidade' : nivelO === 'eq' ? 'Equipe' : 'Profissional',
+            ocioMotivos,
+            ocioTemMotivos: ocioMotivos.length > 0,
+            ocioCelulas,
+            ocioCols: diasO.length,
+            ocioMinimo: MINIMO,
+            ocioSemReg: ocio.semReg
+              ? ocio.semReg.toLocaleString('pt-BR') +
+                (ocio.semReg === 1 ? ' dia de agenda ficou' : ' dias de agenda ficaram') +
+                ' de fora por não ter nenhum registro (nem agendamento, nem reserva): pode ser férias, feriado ou folga sem fechamento lançado no PEC.'
+              : '',
             horTem,
             horSem: !horTem,
             horCols: dias.length,
@@ -2328,6 +2662,7 @@
               ['lista', 'Unidades, equipes e profissionais'],
               ['mapa', 'Mapa: onde agir primeiro'],
               ['horario', 'Faltas por horário'],
+              ['ocio', 'Ociosidade da agenda'],
               ['acesso', 'Faltas × acesso'],
               ['evolucao', 'Evolução mês a mês'],
               ['trajetoria', 'Quem mudou'],
@@ -2429,7 +2764,9 @@
           FILAS = d;
           ACESSO = {};
           try {
-            const a = await fetch('/api/v1/dados?partes=indicadores&competencia=' + encodeURIComponent(d.competencia), { credentials: 'same-origin' });
+            const a = await fetch('/api/v1/dados?partes=indicadores&competencia=' + encodeURIComponent(d.competencia), {
+              credentials: 'same-origin',
+            });
             if (a.ok)
               for (const x of (await a.json()).indicadores || [])
                 if (x.codigo === 'C1' && x.denominador)
