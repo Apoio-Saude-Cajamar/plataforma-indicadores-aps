@@ -4,6 +4,7 @@
 //  - solucoes: o que falta para subir de conceito, onde agir primeiro, ações propostas e equipes prioritárias, e um plano
 //    de ação editável no fim;
 //  - combinada: as duas na mesma tela.
+// Comparativo opcional com outro período do mesmo tipo (variação no resumo, na lombada e numa tela própria).
 // Abrangência: município, unidade ou equipe. Período: mês ou quadrimestre (média dos resultados mensais, NT nº 8/2026-DEAPS/SAPS/MS).
 // Usa só o que já está no Painel (GET /api/v1/dados), com o mesmo cálculo das outras telas (federal-calculo.js). Só totais.
 var dados = {}; // competência -> linhas de indicador (lida por federal-calculo.js)
@@ -176,15 +177,19 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
   };
 
   // ---------------------------------------------------------------- estado e dados
-  const SEL = { visao: 'notas', periodo: '', abr: '' };
+  const SEL = { visao: 'notas', periodo: '', abr: '', comp: '' };
   const lerUrl = () => {
     const p = new URLSearchParams(location.search);
     SEL.visao = ['notas', 'solucoes', 'combinada'].includes(p.get('visao')) ? p.get('visao') : 'notas';
     SEL.periodo = p.get('periodo') || '';
     SEL.abr = p.get('abr') || '';
+    SEL.comp = p.get('comp') || '';
   };
-  const gravarUrl = () =>
-    history.replaceState(null, '', '?' + new URLSearchParams({ visao: SEL.visao, periodo: SEL.periodo, abr: SEL.abr }).toString());
+  const gravarUrl = () => {
+    const q = { visao: SEL.visao, periodo: SEL.periodo, abr: SEL.abr };
+    if (SEL.comp) q.comp = SEL.comp;
+    history.replaceState(null, '', '?' + new URLSearchParams(q).toString());
+  };
 
   async function carregar(m) {
     if (dados[m]) return;
@@ -208,14 +213,57 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     !SEL.abr ? 'Município' : SEL.abr.startsWith('u:') ? SEL.abr.slice(2) : SEL.abr.slice(2).split('|').reverse().join(' · ');
   const umaEquipe = () => SEL.abr.startsWith('e:');
 
+  // Comparativo (opcional): os mesmos indicadores calculados em outro período, da mesma abrangência.
+  let CMP = new Map();
+  function noPeriodo(per, fn) {
+    const atual = SEL.periodo;
+    SEL.periodo = per;
+    try {
+      return fn();
+    } finally {
+      SEL.periodo = atual;
+    }
+  }
+  // Variação do resultado e sentido do conceito (1 subiu, -1 caiu, 0 igual) em relação ao período de comparação.
+  function variacao(r) {
+    const c = CMP.get(r.cod);
+    if (!c || c.v == null || r.v == null) return null;
+    const d = r.v - c.v;
+    const n = r.tipo === 'contagem' ? 0 : casas(r.tipo, r.cod);
+    const zero = Math.abs(d) < 0.5 / Math.pow(10, n);
+    const txt = zero
+      ? 'igual'
+      : (d > 0 ? '+' : '−') +
+        Math.abs(d).toLocaleString('pt-BR', { minimumFractionDigits: n, maximumFractionDigits: n }) +
+        (r.tipo === 'percentual' ? ' p.p.' : '');
+    return { c, d, zero, txt, sent: r.k && c.k ? Math.sign(RANK[r.k] - RANK[c.k]) : 0 };
+  }
+  const classeVar = (x) => (x.sent > 0 ? 'sobe' : x.sent < 0 ? 'cai' : 'mesmo');
+  // Equipes que mudaram de conceito entre os dois períodos.
+  function equipesMudaram(r) {
+    const c = CMP.get(r.cod);
+    const out = { sobe: 0, cai: 0, n: 0 };
+    if (!c) return out;
+    const antes = new Map(c.eqs.map((e) => [e.unidade + '\u0001' + e.equipe, e.k]));
+    r.eqs.forEach((e) => {
+      const k0 = antes.get(e.unidade + '\u0001' + e.equipe);
+      if (!k0 || !e.k) return;
+      out.n++;
+      if (RANK[e.k] > RANK[k0]) out.sobe++;
+      else if (RANK[e.k] < RANK[k0]) out.cai++;
+    });
+    return out;
+  }
+
   // ---------------------------------------------------------------- cálculo por indicador
   const tipoDe = (cod) => (window.CATALOGO[cod] || {}).tipo;
   const nomeDe = (cod) => nomeSem(cod, (window.CATALOGO[cod] || {}).nome || cod);
+  const casas = (tipo, cod) => (tipo === 'razao' || FAIXA[cod] === 'm1' ? 2 : 1);
   function fmtV(v, tipo, cod) {
     if (v == null || isNaN(v)) return '–';
     if (tipo === 'percentual') return v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
     if (tipo === 'contagem') return num(v);
-    const d = tipo === 'razao' || FAIXA[cod] === 'm1' ? 2 : 1;
+    const d = casas(tipo, cod);
     return v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
   }
   const grupoTotal = (cod, ms, un) => agregar(linhasDe(cod, ms, un), () => 'T').get(cod + '|T') || null;
@@ -638,7 +686,9 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
           .slice(0, so)
       : p.lista;
     return (
-      '<div class="prat"><small>' +
+      '<div class="prat' +
+      (lista.length <= 6 ? ' folga' : '') +
+      '"><small>' +
       (so ? 'Práticas com menor cumprimento' : 'Boas práticas') +
       ' · ' +
       esc(p.base) +
@@ -741,18 +791,18 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       '</div>'
     );
   }
-  const cabecalho = (r) =>
-    '<div class="topo-ind"><b class="vv">' +
-    fmtV(r.v, r.tipo, r.cod) +
-    '</b>' +
-    (r.k ? pill(r.k, r.cod) : r.v == null ? '<span class="k k-x">sem nota</span>' : '') +
-    (r.obs ? '<span class="obs">' + r.obs + '</span>' : '') +
-    '</div>' +
-    regua(r.cod, r.v, r.tipo);
+  const cabecalho = (r) => regua(r.cod, r.v, r.tipo);
 
   // ---------------------------------------------------------------- telas
   let COLETA = '';
   const NOTA_AST = '* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.';
+  const rodape = (nota) =>
+    '<footer class="sf"><span>Painel APS · dados do PEC e-SUS' +
+    (COLETA ? ' · coleta de ' + COLETA : '') +
+    (nota ? ' · ' + esc(nota) : '') +
+    '</span><span class="pg"></span></footer>';
+  const FAIXA4 = '<div class="faixa4"><i></i><i></i><i></i><i></i></div>';
+  // Tela geral: faixa de título no alto e o conteúdo embaixo.
   function tela(titulo, corpo, classe, nota) {
     return (
       '<section class="slide' +
@@ -761,14 +811,58 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       titulo +
       '</h2><span class="sab">' +
       esc(nomeAbr()) +
-      ' · ' +
+      '<br>' +
       esc(nomePeriodo(SEL.periodo)) +
       '</span></header><div class="sc">' +
       corpo +
-      '</div><footer class="sf"><span>Painel APS · dados do PEC e-SUS' +
-      (COLETA ? ' · coleta de ' + COLETA : '') +
-      (nota ? ' · ' + esc(nota) : '') +
-      '</span><span class="pg"></span></footer><div class="faixa4"><i></i><i></i><i></i><i></i></div></section>'
+      '</div>' +
+      rodape(nota) +
+      FAIXA4 +
+      '</section>'
+    );
+  }
+  // Tela de indicador: lombada azul à esquerda com o código, o nome, o resultado e o conceito; o detalhe fica à direita.
+  function telaInd(r, corpo, classe, nota) {
+    return (
+      '<section class="slide ind' +
+      (classe ? ' ' + classe : '') +
+      '"><aside class="esp"><span class="ecod">' +
+      esc(r.cod) +
+      '</span><h2>' +
+      esc(nomeDe(r.cod)) +
+      '</h2><b class="evalor">' +
+      fmtV(r.v, r.tipo, r.cod) +
+      '</b>' +
+      (r.k ? pill(r.k, r.cod) : r.v == null ? '<span class="k k-x">sem nota</span>' : '') +
+      comparaLombada(r) +
+      (r.obs ? '<span class="eobs">' + r.obs + '</span>' : '') +
+      '<span class="eper">' +
+      esc(nomeAbr()) +
+      '<br>' +
+      esc(nomePeriodo(SEL.periodo)) +
+      '</span></aside><div class="lado"><div class="sc">' +
+      corpo +
+      '</div>' +
+      rodape(nota) +
+      '</div>' +
+      FAIXA4 +
+      '</section>'
+    );
+  }
+  function comparaLombada(r) {
+    const x = variacao(r);
+    if (!x) return '';
+    return (
+      '<span class="ecmp"><b class="' +
+      classeVar(x) +
+      '">' +
+      x.txt +
+      '</b>' +
+      esc(nomePeriodo(SEL.comp)) +
+      ': ' +
+      fmtV(x.c.v, r.tipo, r.cod) +
+      (x.c.k ? ' · ' + NOMEK[x.c.k] : '') +
+      '</span>'
     );
   }
   const NOMEV = { notas: 'Notas e acompanhamentos', solucoes: 'Soluções propostas', combinada: 'Notas e soluções propostas' };
@@ -778,62 +872,161 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
 
   function telaCapa() {
     return (
-      '<section class="slide capa"><div class="logos"><img src="/img/cajamar-prefeitura.png" alt="Prefeitura de Cajamar · Saúde"><img src="/img/atencao-primaria-cajamar.png" alt="Atenção Primária Cajamar"></div>' +
-      '<h1>Acompanhamento dos indicadores</h1><p class="sub">' +
+      '<section class="slide capa"><div class="cesq"><p class="sub">' +
       esc(NOMEV[SEL.visao]) +
-      '</p><p class="abr">' +
+      '</p><h1>Acompanhamento dos indicadores</h1><p class="abr">' +
       esc(nomeAbr()) +
-      ' · ' +
+      '<br>' +
       esc(nomePeriodo(SEL.periodo)) +
-      '</p>' +
-      '<p class="fonte">Dados do PEC e-SUS lidos pelo Painel APS' +
+      (SEL.comp ? '<small>comparado com o ' + esc(nomeComp()) + '</small>' : '') +
+      '</p><p class="fonte">Dados do PEC e-SUS lidos pelo Painel APS' +
       (COLETA ? ' (coleta de ' + COLETA + ')' : '') +
-      ', com o método das notas técnicas do Ministério da Saúde. O resultado oficial é o publicado pelo Ministério.</p>' +
-      '<div class="faixa4"><i></i><i></i><i></i><i></i></div></section>'
+      ', com o método das notas técnicas do Ministério da Saúde. O resultado oficial é o publicado pelo Ministério.</p></div>' +
+      '<div class="cdir"><img src="/img/cajamar-prefeitura.png" alt="Prefeitura de Cajamar"></div>' +
+      FAIXA4 +
+      '</section>'
     );
   }
+  // Resumo em placar: uma linha por indicador, agrupadas por tipo de equipe, com o resultado, o conceito e as equipes em cada conceito.
   function telaResumo(res, un) {
-    const cards = res
-      .map((r) => {
-        const d = umaEquipe() ? null : distEquipes(r.cod, linhasDe(r.cod, mesesDoCod(r.cod), un), r.tipo);
-        return (
-          '<div class="card k-borda-' +
-          (r.k || 'x') +
-          '"><div class="cl"><span class="cc">' +
-          esc(r.cod) +
-          '</span>' +
-          (r.k ? pill(r.k, r.cod) : '<span class="k k-x">' + (r.v == null ? 'aguardando' : 'sem faixa') + '</span>') +
-          '</div><span class="cn">' +
-          esc(nomeDe(r.cod)) +
-          '</span><div class="cl"><b class="cv">' +
-          fmtV(r.v, r.tipo, r.cod) +
-          '</b>' +
-          (d && d.n > 1
-            ? '<span class="cd" title="equipes em cada conceito">' +
-              ['o', 'b', 's', 'r']
-                .filter((k) => d.c[k])
-                .map((k) => '<i class="k-' + k + '">' + d.c[k] + '</i>')
-                .join('') +
-              '</span>'
-            : '') +
-          '</div></div>'
-        );
-      })
-      .join('');
+    const porCod = new Map(res.map((r) => [r.cod, r]));
+    const linha = (r) => {
+      const d = umaEquipe() ? null : distEquipes(r.cod, linhasDe(r.cod, mesesDoCod(r.cod), un), r.tipo);
+      const tot = d ? ['o', 'b', 's', 'r'].reduce((t, k) => t + (d.c[k] || 0), 0) : 0;
+      return (
+        '<div class="ln"><span class="lc k-' +
+        (r.k || 'x') +
+        '">' +
+        esc(r.cod) +
+        '</span><span class="lnm">' +
+        esc(nomeDe(r.cod)) +
+        '</span><span class="ld">' +
+        (tot > 1
+          ? ['o', 'b', 's', 'r']
+              .filter((k) => d.c[k])
+              .map((k) => '<i class="k-' + k + '" style="flex:' + d.c[k] + '" title="' + NOMEK[k] + '">' + d.c[k] + '</i>')
+              .join('')
+          : '') +
+        '</span><b class="lv">' +
+        fmtV(r.v, r.tipo, r.cod) +
+        '</b>' +
+        (r.k ? pill(r.k, r.cod) : '<span class="k k-x">' + (r.v == null ? 'aguardando' : 'sem faixa') + '</span>') +
+        (SEL.comp ? ((x) => '<span class="lx ' + (x ? classeVar(x) : 'mesmo') + '">' + (x ? x.txt : '–') + '</span>')(variacao(r)) : '') +
+        '</div>'
+      );
+    };
+    const NOMEG = ['eSF e eAP', 'Vínculo e acompanhamento territorial', 'Saúde bucal', 'eMulti', 'Consultório na Rua'];
+    const grupo = ([nome, cods]) => {
+      const ls = cods.map((c) => porCod.get(c)).filter(Boolean);
+      return ls.length
+        ? '<div class="gr"><h3>' + esc(NOMEG[GRUPOS.findIndex((g) => g[1] === cods)] || nome) + '</h3>' + ls.map(linha).join('') + '</div>'
+        : '';
+    };
+    const G = GRUPOS.slice(0, 5);
+    const colunas = [
+      [G[0], G[1]],
+      [G[2], G[3], G[4]],
+    ]
+      .map((gs) => gs.map(grupo).join(''))
+      .filter(Boolean);
     const ast = res.some((r) => A_CONFIRMAR.has(r.cod) && r.k);
     return tela(
       'Resumo do cofinanciamento federal',
-      '<div class="cards' +
-        (res.length > 15 ? ' seis' : '') +
+      '<div class="placar c' +
+        colunas.length +
+        (SEL.comp ? ' cmp' : '') +
         '">' +
-        cards +
-        '</div><p class="nota">Cor = conceito do resultado' +
-        (umaEquipe() ? '' : '; os números pequenos contam as equipes em cada conceito') +
-        '.' +
+        colunas.map((c) => '<div>' + c + '</div>').join('') +
+        '</div><p class="nota leg">' +
+        ['o', 'b', 's', 'r'].map((k) => '<span class="k k-' + k + '">' + NOMEK[k] + '</span>').join(' ') +
+        (umaEquipe() ? '' : ' A barra mostra quantas equipes estão em cada conceito.') +
+        (SEL.comp
+          ? ' À direita, a variação em relação ao ' + esc(nomeComp()) + ': em verde quando o conceito subiu, em vermelho quando caiu.'
+          : '') +
         (ast ? ' ' + NOTA_AST : '') +
         '</p>',
+      'resumo',
     );
   }
+  const nomeComp = () => (ehQuad(SEL.comp) ? '' : 'mês de ') + nomePeriodo(SEL.comp);
+  // Comparativo: cada indicador nos dois períodos, a variação e as equipes que mudaram de conceito.
+  function telaComparativo(res) {
+    const ls = res.filter((r) => variacao(r));
+    if (!ls.length) return '';
+    const comEq = !umaEquipe();
+    const linha = (r) => {
+      const x = variacao(r);
+      const e = comEq ? equipesMudaram(r) : null;
+      return (
+        '<div class="cl"><span class="lc k-' +
+        (r.k || 'x') +
+        '">' +
+        esc(r.cod) +
+        '</span><span class="lnm">' +
+        esc(nomeDe(r.cod)) +
+        '</span><span class="cv">' +
+        fmtV(x.c.v, r.tipo, r.cod) +
+        (x.c.k ? pill(x.c.k) : '') +
+        '</span><span class="cv"><b>' +
+        fmtV(r.v, r.tipo, r.cod) +
+        '</b>' +
+        (r.k ? pill(r.k, r.cod) : '') +
+        '</span><span class="lx ' +
+        classeVar(x) +
+        '">' +
+        x.txt +
+        '</span>' +
+        (comEq
+          ? '<span class="ce">' +
+            (e.n > 0
+              ? (e.sobe ? '<i class="sobe">▲ ' + e.sobe + '</i>' : '') + (e.cai ? '<i class="cai">▼ ' + e.cai + '</i>' : '') || '<i>–</i>'
+              : '') +
+            '</span>'
+          : '') +
+        '</div>'
+      );
+    };
+    const sobe = ls.filter((r) => variacao(r).sent > 0).length,
+      cai = ls.filter((r) => variacao(r).sent < 0).length;
+    const cab =
+      '<div class="cl cab"><span></span><span>Indicador</span><span>' +
+      esc(rotuloCurto(SEL.comp)) +
+      '</span><span>' +
+      esc(rotuloCurto(SEL.periodo)) +
+      '</span><span>Variação</span>' +
+      (comEq ? '<span>Equipes</span>' : '') +
+      '</div>';
+    const meio = ls.length > 9 ? Math.ceil(ls.length / 2) : ls.length;
+    const cols = [ls.slice(0, meio), ls.slice(meio)].filter((c) => c.length);
+    const ast = ls.some((r) => A_CONFIRMAR.has(r.cod) && r.k);
+    return tela(
+      'Comparativo com o ' + esc(nomeComp()),
+      '<p class="csum"><b class="sobe">' +
+        sobe +
+        '</b> ' +
+        (sobe === 1 ? 'indicador subiu' : 'indicadores subiram') +
+        ' de conceito, <b class="cai">' +
+        cai +
+        '</b> ' +
+        (cai === 1 ? 'caiu' : 'caíram') +
+        ' e <b>' +
+        (ls.length - sobe - cai) +
+        '</b> ' +
+        (ls.length - sobe - cai === 1 ? 'manteve' : 'mantiveram') +
+        '.</p><div class="comp c' +
+        cols.length +
+        (comEq ? '' : ' seq') +
+        '">' +
+        cols.map((c) => '<div>' + cab + c.map(linha).join('') + '</div>').join('') +
+        '</div><p class="nota">' +
+        (comEq ? 'Equipes: quantas subiram (▲) e quantas caíram (▼) de conceito entre os dois períodos. ' : '') +
+        'Variação em verde quando o conceito subiu e em vermelho quando caiu.' +
+        (ast ? ' ' + NOTA_AST : '') +
+        '</p>',
+      'comparativo',
+    );
+  }
+  const rotuloCurto = (c) => (ehQuad(c) ? c.slice(-1) + 'º quad. ' + c.slice(0, 4) : mesCurto(c));
   function telaOndeAgir(res) {
     const perto = res
       .map((r) => ({ r, m: metas(r) }))
@@ -945,8 +1138,8 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     if (SEL.visao === 'notas') {
       const inline = nEq <= 16;
       out.push(
-        tela(
-          titulo,
+        telaInd(
+          r,
           '<div class="g2"><div>' +
             cabecalho(r) +
             (P ? listaPraticas(r) : evolucao(r)) +
@@ -961,8 +1154,8 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       if (nEq > 16) out.push(telaEquipes());
     } else if (SEL.visao === 'solucoes') {
       out.push(
-        tela(
-          titulo,
+        telaInd(
+          r,
           '<div class="g2"><div>' + cabecalho(r) + evolucao(r) + listaPraticas(r, 3) + '</div><div>' + blocoSolucoes(r) + '</div></div>',
           '',
           nota,
@@ -971,8 +1164,8 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     } else {
       const eqNaTela = nEq >= 2 && nEq <= (P ? 6 : 14);
       out.push(
-        tela(
-          titulo,
+        telaInd(
+          r,
           '<div class="g3"><div>' +
             cabecalho(r) +
             evolucao(r) +
@@ -1058,6 +1251,16 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     await Promise.all([...new Set(mesesEvolucao().concat(mesesDoPeriodo()))].map(carregar));
     const res = NOTAS.map((c) => calcular(c, un)).filter((r) => r && (r.v != null || SEM_DESFECHO[r.cod]));
     const mun = MUNICIPAIS.map((c) => calcular(c, un)).filter((r) => r && r.v != null);
+    CMP = new Map();
+    if (SEL.comp) {
+      await Promise.all(noPeriodo(SEL.comp, () => [...new Set(mesesEvolucao().concat(mesesDoPeriodo()))]).map(carregar));
+      noPeriodo(SEL.comp, () =>
+        NOTAS.concat(MUNICIPAIS).forEach((c) => {
+          const r = calcular(c, un);
+          if (r) CMP.set(c, r);
+        }),
+      );
+    }
     const coleta = mesesDoPeriodo()
       .flatMap((m) => (dados[m] || []).map((l) => l.coletadoEm))
       .filter(Boolean)
@@ -1068,6 +1271,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     if (!res.length && !mun.length)
       s.push(tela('Sem dados', '<p class="vazio">Nenhum indicador com dados nesta abrangência e neste período.</p>'));
     if (res.length) s.push(telaResumo(res, un));
+    if (res.length && SEL.comp) s.push(telaComparativo(res));
     if (res.length && SEL.visao !== 'notas') s.push(telaOndeAgir(res));
     res.forEach((r) => s.push(...telasIndicador(r)));
     if (mun.length) s.push(telaMunicipal(mun));
@@ -1080,6 +1284,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       if (pg) pg.textContent = i + 1 + '/' + total;
     });
     ligarPlano();
+    ajustar();
     ir(Math.min(ATUAL, total - 1));
   }
   function gravarPlano() {
@@ -1118,10 +1323,22 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     ss.forEach((el, k) => el.classList.toggle('atual', k === ATUAL));
     $('pos').textContent = ATUAL + 1 + ' / ' + ss.length;
   }
+  // A tela ocupa a altura da janela (16:9); ao passar de tela pelo teclado ou pelos botões, ela é trazida para a vista.
+  function ajustar() {
+    if (document.fullscreenElement) return ($('deck').style.width = '');
+    const larg = $('palco').clientWidth - 28;
+    $('deck').style.width = Math.min(larg, Math.max(480, ((window.innerHeight - 36) * 16) / 9)) + 'px';
+  }
+  window.addEventListener('resize', ajustar);
+  document.addEventListener('fullscreenchange', ajustar);
+  function passar(d) {
+    ir(ATUAL + d);
+    if (!document.fullscreenElement) $('palco').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
   document.addEventListener('keydown', (e) => {
     if (e.target.isContentEditable || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) (e.preventDefault(), ir(ATUAL + 1));
-    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) (e.preventDefault(), ir(ATUAL - 1));
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) (e.preventDefault(), passar(1));
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) (e.preventDefault(), passar(-1));
     else if (e.key === 'Home') ir(0);
     else if (e.key === 'End') ir(1e9);
   });
@@ -1131,19 +1348,40 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     ir(ATUAL + (e.clientX > window.innerWidth / 2 ? 1 : -1));
   });
 
+  // Abrangência em cascata: o município é fixo; a unidade libera o campo das equipes dela.
   function opcoesAbrangencia() {
     const ls = (dados[ultimoMes()] || []).filter(comEquipe);
     const uns = [...new Set(ls.map((l) => l.unidade))].sort((a, b) => a.localeCompare(b, 'pt'));
-    const eqs = [...new Set(ls.map((l) => l.unidade + '|' + l.equipe))].sort((a, b) => a.localeCompare(b, 'pt'));
-    $('abr').innerHTML =
-      '<option value="">Município</option><optgroup label="Unidade">' +
-      uns.map((u) => '<option value="u:' + esc(u) + '">' + esc(u) + '</option>').join('') +
-      '</optgroup>' +
-      '<optgroup label="Equipe">' +
-      eqs.map((e) => '<option value="e:' + esc(e) + '">' + esc(e.split('|').reverse().join(' · ')) + '</option>').join('') +
-      '</optgroup>';
-    if (![...$('abr').options].some((o) => o.value === SEL.abr)) SEL.abr = '';
-    $('abr').value = SEL.abr;
+    let un = SEL.abr.startsWith('u:') ? SEL.abr.slice(2) : SEL.abr.startsWith('e:') ? SEL.abr.slice(2).split('|')[0] : '';
+    if (un && !uns.includes(un)) ((un = ''), (SEL.abr = ''));
+    $('un').innerHTML =
+      '<option value="">Todas as unidades</option>' + uns.map((u) => '<option value="' + esc(u) + '">' + esc(u) + '</option>').join('');
+    $('un').value = un;
+    const eqs = un ? [...new Set(ls.filter((l) => l.unidade === un).map((l) => l.equipe))].sort((a, b) => a.localeCompare(b, 'pt')) : [];
+    $('eq').innerHTML =
+      '<option value="">' +
+      (un ? 'Todas as equipes da unidade' : 'Escolha a unidade') +
+      '</option>' +
+      eqs.map((e) => '<option value="' + esc(e) + '">' + esc(e) + '</option>').join('');
+    $('eq').disabled = !un;
+    let eq = SEL.abr.startsWith('e:') ? SEL.abr.slice(2).split('|').slice(1).join('|') : '';
+    if (eq && !eqs.includes(eq)) ((eq = ''), (SEL.abr = un ? 'u:' + un : ''));
+    $('eq').value = eq;
+  }
+  // Comparativo: opcional; só períodos do mesmo tipo (mês com mês, quadrimestre com quadrimestre).
+  function opcoesComparativo() {
+    const quad = ehQuad(SEL.periodo);
+    const todos = (quad ? [...new Set(COMPS.map(quadDoMes))] : COMPS.slice())
+      .sort()
+      .reverse()
+      .filter((p) => p !== SEL.periodo);
+    const anterior = todos.find((p) => p < SEL.periodo);
+    if (!todos.includes(SEL.comp)) SEL.comp = '';
+    $('comp').innerHTML =
+      '<option value="">Sem comparação</option>' +
+      todos.map((p) => '<option value="' + p + '">' + nomePeriodo(p) + (p === anterior ? ' (anterior)' : '') + '</option>').join('');
+    $('comp').value = SEL.comp;
+    $('comp').disabled = !todos.length;
   }
   async function iniciar() {
     lerUrl();
@@ -1180,6 +1418,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     try {
       await carregar(ultimoMes());
       opcoesAbrangencia();
+      opcoesComparativo();
       gravarUrl();
       await montar();
     } catch (e) {
@@ -1188,10 +1427,16 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
     }
   }
   $('periodo').onchange = () => ((SEL.periodo = $('periodo').value), (ATUAL = 0), redesenhar());
-  $('abr').onchange = () => ((SEL.abr = $('abr').value), (ATUAL = 0), redesenhar());
+  $('un').onchange = () => ((SEL.abr = $('un').value ? 'u:' + $('un').value : ''), (ATUAL = 0), redesenhar());
+  $('eq').onchange = () => (
+    (SEL.abr = $('eq').value ? 'e:' + $('un').value + '|' + $('eq').value : 'u:' + $('un').value),
+    (ATUAL = 0),
+    redesenhar()
+  );
+  $('comp').onchange = () => ((SEL.comp = $('comp').value), (ATUAL = 0), redesenhar());
   document.querySelectorAll('[name=visao]').forEach((i) => (i.onchange = () => ((SEL.visao = i.value), redesenhar())));
-  $('ant').onclick = () => ir(ATUAL - 1);
-  $('prox').onclick = () => ir(ATUAL + 1);
+  $('ant').onclick = () => passar(-1);
+  $('prox').onclick = () => passar(1);
   $('tela').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
     else if ($('palco').requestFullscreen)

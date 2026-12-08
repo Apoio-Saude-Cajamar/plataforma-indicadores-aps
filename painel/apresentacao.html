@@ -22,6 +22,30 @@
       main {
         max-width: 1560px;
       }
+      .ferr .acoes {
+        flex-direction: row;
+        align-items: center;
+        margin: 0 0 0 auto;
+        padding-left: 0;
+        gap: 10px;
+        font-size: inherit;
+      }
+      .filtros {
+        flex: 1 0 100%;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px 14px;
+        border-top: 2px solid var(--li);
+        padding-top: 12px;
+      }
+      .filtros select {
+        min-width: 0;
+        width: 100%;
+      }
+      .filtros select:disabled {
+        background: #f1f4f9;
+        color: #6a7488;
+      }
       .visoes {
         display: flex;
         border: 2px solid var(--li);
@@ -817,6 +841,419 @@
         min-height: 0;
         padding: 0.4cqw 1cqw;
       }
+
+      /* ---------- Desenho das telas (v2): faixa de título azul, lombada nos indicadores, placar no resumo ---------- */
+      .slide {
+        font-variant-numeric: tabular-nums;
+      }
+      .faixa4 {
+        height: 0.45cqw;
+      }
+      .st {
+        background: var(--az);
+        border-bottom: 0;
+        align-items: center;
+        padding: 1.7cqw 3cqw 1.6cqw;
+      }
+      .st h2 {
+        color: #fff;
+        font-size: 2.3cqw;
+        letter-spacing: -0.02em;
+      }
+      .sab {
+        color: #cfe0f3;
+        text-align: right;
+        font-size: 1.05cqw;
+        line-height: 1.35;
+      }
+      .sc {
+        padding-top: 2cqw;
+      }
+      .sf {
+        padding-bottom: 1.4cqw;
+      }
+      .sc small,
+      .sc h3 {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 1.05cqw;
+        font-weight: 700;
+        color: var(--az);
+        margin: 0 0 0.7cqw;
+      }
+      /* Capa: campo azul com o título à esquerda; a marca da Prefeitura no painel branco */
+      .capa {
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: flex-start;
+        text-align: left;
+        padding: 0;
+      }
+      .capa .cesq {
+        flex: 0 0 62%;
+        background: var(--az);
+        color: #fff;
+        padding: 0 5cqw 2cqw 6cqw;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        box-sizing: border-box;
+      }
+      .capa .cdir {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+      }
+      .capa .cdir img {
+        width: 20cqw;
+        height: auto;
+      }
+      .capa h1 {
+        color: #fff;
+        font-size: 5cqw;
+        line-height: 1.02;
+        margin: 0 0 2.4cqw;
+        letter-spacing: -0.035em;
+      }
+      .capa .sub {
+        color: #7fd3f5;
+        font-size: 1.7cqw;
+        margin: 0 0 1cqw;
+      }
+      .capa .abr {
+        font-size: 2.1cqw;
+        font-weight: 700;
+        line-height: 1.25;
+        margin: 0 0 3cqw;
+        padding-left: 1.4cqw;
+        border-left: 0.5cqw solid var(--vm);
+      }
+      .capa .fonte {
+        color: #cfe0f3;
+        max-width: 44cqw;
+        font-size: 1cqw;
+      }
+      /* Resumo: placar */
+      .placar {
+        display: grid;
+        gap: 0 2.6cqw;
+        align-items: start;
+      }
+      .placar.c3 {
+        grid-template-columns: 1.15fr 1fr 1fr;
+      }
+      .placar.c2 {
+        grid-template-columns: 1fr 1fr;
+        gap: 0 3.4cqw;
+      }
+      .gr {
+        margin-bottom: 1.3cqw;
+      }
+      .gr h3 {
+        border-bottom: 0.2cqw solid var(--az);
+        padding-bottom: 0.4cqw;
+        margin-bottom: 0.2cqw !important;
+      }
+      .ln {
+        display: grid;
+        grid-template-columns: 3.6cqw minmax(0, 1fr) 8cqw 6cqw 6.8cqw;
+        align-items: center;
+        gap: 0.7cqw;
+        height: 3.1cqw;
+        border-bottom: 0.1cqw solid #e3e8f1;
+        font-size: 1.05cqw;
+      }
+      .lc {
+        font-weight: 800;
+        font-size: 1cqw;
+        text-align: center;
+        border-radius: 0.4cqw;
+        padding: 0.35cqw 0;
+      }
+      .lnm {
+        line-height: 1.15;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .ld {
+        display: flex;
+        height: 1.25cqw;
+        border-radius: 0.3cqw;
+        overflow: hidden;
+        gap: 0.12cqw;
+      }
+      .ld i {
+        font-style: normal;
+        font-size: 0.78cqw;
+        font-weight: 700;
+        min-width: 1.2cqw;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .lv {
+        font-size: 1.55cqw;
+        font-weight: 800;
+        text-align: right;
+        color: var(--az);
+      }
+      .ln .k {
+        font-size: 0.85cqw;
+        justify-self: start;
+      }
+      .nota.leg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5cqw;
+        align-items: center;
+        margin-top: 0.4cqw;
+      }
+      /* Comparativo com outro período */
+      .sobe {
+        color: #14693f;
+      }
+      .cai {
+        color: #b3122a;
+      }
+      .lx {
+        font-size: 0.92cqw;
+        font-weight: 700;
+        text-align: right;
+        white-space: nowrap;
+        color: #5a6478;
+      }
+      .lx.sobe {
+        color: #14693f;
+      }
+      .lx.cai {
+        color: #b3122a;
+      }
+      .placar.cmp .ln {
+        grid-template-columns: 3.6cqw minmax(0, 1fr) 6.4cqw 5.8cqw 6.6cqw 5.2cqw;
+        gap: 0.55cqw;
+      }
+      .capa .abr small {
+        display: block;
+        font-size: 0.62em;
+        font-weight: 600;
+        color: #cfe0f3;
+        margin-top: 0.5cqw;
+      }
+      .ecmp {
+        display: block;
+        margin-top: 1.1cqw;
+        font-size: 0.95cqw;
+        color: #cfe0f3;
+        line-height: 1.35;
+      }
+      .ecmp b {
+        display: block;
+        font-size: 1.5cqw;
+        font-weight: 800;
+        color: #fff;
+      }
+      .ecmp b.sobe {
+        color: #8fe0b4;
+      }
+      .ecmp b.cai {
+        color: #ffb3bd;
+      }
+      .csum {
+        font-size: 1.25cqw;
+        margin: 0 0 1cqw;
+      }
+      .csum b {
+        font-size: 1.5cqw;
+        font-weight: 800;
+      }
+      .comp {
+        display: grid;
+        gap: 0 3cqw;
+      }
+      .comp.c2 {
+        grid-template-columns: 1fr 1fr;
+      }
+      .cl {
+        display: grid;
+        grid-template-columns: 3.4cqw minmax(0, 1fr) 8.6cqw 8.6cqw 5.4cqw 4.6cqw;
+        align-items: center;
+        gap: 0.6cqw;
+        height: 3.25cqw;
+        border-bottom: 0.1cqw solid #e3e8f1;
+        font-size: 1cqw;
+      }
+      .comp.seq .cl {
+        grid-template-columns: 3.4cqw minmax(0, 1fr) 8.6cqw 8.6cqw 5.4cqw;
+      }
+      .comp.c1 .cl {
+        grid-template-columns: 4cqw minmax(0, 1fr) 13cqw 13cqw 9cqw 9cqw;
+        font-size: 1.15cqw;
+      }
+      .comp.c1.seq .cl {
+        grid-template-columns: 4cqw minmax(0, 1fr) 13cqw 13cqw 9cqw;
+      }
+      .cl.cab {
+        height: 2.2cqw;
+        font-size: 0.85cqw;
+        font-weight: 700;
+        color: var(--az);
+        border-bottom: 0.2cqw solid var(--az);
+      }
+      .cl.cab span:nth-child(n + 3) {
+        text-align: right;
+      }
+      .cv {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.15cqw;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .cv b {
+        font-weight: 800;
+        color: var(--az);
+        font-size: 1.15em;
+      }
+      .cv .k {
+        font-size: 0.72cqw;
+      }
+      .ce {
+        display: flex;
+        gap: 0.5cqw;
+        justify-content: flex-end;
+        font-size: 0.88cqw;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .ce i {
+        font-style: normal;
+        color: #5a6478;
+      }
+      .ce i.sobe {
+        color: #14693f;
+      }
+      .ce i.cai {
+        color: #b3122a;
+      }
+      /* Indicador: lombada azul com o código, o nome, o resultado e o conceito */
+      .slide.ind {
+        flex-direction: row;
+      }
+      .esp {
+        flex: 0 0 25%;
+        background: var(--az);
+        color: #fff;
+        padding: 2.6cqw 2.2cqw 2.4cqw 2.8cqw;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .ecod {
+        font-size: 1.5cqw;
+        font-weight: 800;
+        background: #fff;
+        color: var(--az);
+        border-radius: 0.5cqw;
+        padding: 0.2cqw 0.9cqw;
+        margin-bottom: 1.2cqw;
+      }
+      .esp h2 {
+        margin: 0 0 2.4cqw;
+        font-size: 1.9cqw;
+        line-height: 1.15;
+        font-weight: 700;
+        color: #fff;
+      }
+      .evalor {
+        font-size: 5.6cqw;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        margin-bottom: 1.1cqw;
+        white-space: nowrap;
+      }
+      .esp .k {
+        font-size: 1.35cqw;
+        padding: 0.25em 0.9em;
+      }
+      .eobs {
+        font-size: 0.92cqw;
+        color: #cfe0f3;
+        margin-top: 1.2cqw;
+        line-height: 1.35;
+      }
+      .eper {
+        margin-top: auto;
+        font-size: 1cqw;
+        font-weight: 600;
+        color: #cfe0f3;
+        line-height: 1.4;
+        border-left: 0.35cqw solid var(--vm);
+        padding-left: 0.9cqw;
+      }
+      .lado {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .ind .sc {
+        padding: 2.2cqw 2.8cqw 0;
+      }
+      .ind .sf {
+        padding: 0.8cqw 2.8cqw 1.4cqw;
+      }
+      .ind .regua {
+        margin-top: 1.6cqw;
+      }
+      .ind .g2 {
+        grid-template-columns: 1.1fr 1fr;
+        gap: 2.6cqw;
+      }
+      .ind .g3 {
+        gap: 1.8cqw;
+      }
+      .ind .pr {
+        grid-template-columns: 1.9cqw minmax(0, 1fr) 6cqw 6.2cqw;
+      }
+      .ind.denso .pr {
+        grid-template-columns: 1.9cqw minmax(0, 1fr) auto;
+      }
+      .ind .eq {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) 4.4cqw;
+      }
+      .ind:not(.denso) .prat.folga {
+        gap: 0.85cqw;
+      }
+      .ind:not(.denso) .prat.folga .pr {
+        font-size: 1.12cqw;
+      }
+      .ind:not(.denso) .prat.folga .pb {
+        height: 1.3cqw;
+      }
+      .ind:not(.denso) .barras {
+        height: 9.5cqw;
+      }
+      .ind:not(.denso) .prio-l,
+      .ind:not(.denso) .dist .dl {
+        font-size: 1.08cqw;
+      }
+      .ind:not(.denso) .prio-l > div {
+        padding: 0.5cqw 0;
+      }
+      .meta small {
+        font-weight: 600;
+        color: var(--sv);
+      }
+      .slide.ind .faixa4 {
+        left: 25%;
+      }
       @media print {
         @page {
           size: 297mm 167.06mm;
@@ -885,6 +1322,9 @@
         .regua .seg.k-o {
           color: #fff;
         }
+        #deck {
+          width: 297mm !important;
+        }
         .slide,
         .slide * {
           -webkit-print-color-adjust: exact;
@@ -916,8 +1356,6 @@
           <label><input type="radio" name="visao" value="solucoes" /> Soluções propostas</label>
           <label><input type="radio" name="visao" value="combinada" /> Combinada</label>
         </div>
-        <label>Período<select id="periodo"></select></label>
-        <label>Abrangência<select id="abr"></select></label>
         <div class="acoes">
           <div class="nav">
             <button type="button" class="btn sec" id="ant" aria-label="Tela anterior">◀</button><span id="pos" aria-live="polite">–</span
@@ -929,11 +1367,23 @@
             Restaurar plano
           </button>
         </div>
+        <div class="filtros">
+          <label
+            >Município<select id="mun" disabled>
+              <option>Cajamar</option>
+            </select></label
+          >
+          <label>Unidade<select id="un"></select></label>
+          <label>Equipe<select id="eq" disabled></select></label>
+          <label>Período<select id="periodo"></select></label>
+          <label>Comparar com<select id="comp"></select></label>
+        </div>
       </div>
       <p class="dica">
-        Para reuniões: escolha a visão, o período e a abrangência, passe as telas com as setas do teclado (ou com ◀ ▶) e use “Tela cheia” no
-        projetor (em tela cheia, um clique à direita avança e à esquerda volta). “Salvar em PDF” gera uma página por tela. Nas visões de
-        soluções, o plano de ação do fim pode ser preenchido na própria reunião. Só totais por equipe; nenhum dado de paciente.
+        Para reuniões: escolha a visão, a unidade e a equipe (ou deixe o município inteiro), o período e, se quiser, outro período para
+        comparar; passe as telas com as setas do teclado (ou com ◀ ▶) e use “Tela cheia” no projetor (em tela cheia, um clique à direita
+        avança e à esquerda volta). “Salvar em PDF” gera uma página por tela. Nas visões de soluções, o plano de ação do fim pode ser
+        preenchido na própria reunião. Só totais por equipe; nenhum dado de paciente.
       </p>
       <div id="palco">
         <div id="deck">
