@@ -26,62 +26,47 @@ function faixasDe(cod) {
   if (t === 'x' && FAIXAX[cod]) return FAIXAX[cod].map((x) => x.slice());
   return null;
 }
+// Régua padronizada: todas as faixas de conceito têm a mesma largura, para a leitura ser igual em todos os indicadores
+// (antes, uma faixa sem teto ou muito larga tomava quase a régua toda). Os números embaixo são os limites de cada faixa;
+// dentro da faixa, a posição é proporcional ao valor. Faixa sem teto: o fim da régua vale 2,5 vezes o início dela.
 function reguaHtml(cod, vm, o) {
   o = o || {};
   const vals = (o.vals || []).filter((v) => v != null),
     ref = o.ref;
   const f = faixasDe(cod);
   if (!f || vm == null) return '';
-  const todos = [vm].concat(vals);
-  const lo = f[0][0];
-  let hi = f[f.length - 1][1];
-  // Faixa aberta (sem teto): a régua acaba em 2,5 vezes o início dela (no máximo 100 nos percentuais); valores maiores ficam no fim da régua.
-  const aberta = hi >= 1e8;
-  if (aberta) {
-    const base = f[f.length - 1][0];
-    hi = base * 2.5;
-    if (FAIXAX[cod] && cod !== 'B1' && cod !== 'B4') hi = Math.min(100, hi);
-  }
-  const pos = (v) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
-  const seg = f.map((x) => ({ a: Math.max(lo, x[0]), b: Math.min(hi, x[1]), k: x[2] })).filter((x) => x.b > x.a);
+  const n = f.length;
+  const aberta = f[n - 1][1] >= 1e8;
+  const pos = (v) => {
+    if (v <= f[0][0]) return 0;
+    let i = f.findIndex((x) => v < x[1]);
+    if (i < 0) i = n - 1;
+    const a = f[i][0],
+      larg = f[i][1] >= 1e8 ? a * 1.5 || 1 : f[i][1] - a;
+    return ((i + Math.max(0, Math.min(1, (v - a) / larg))) / n) * 100;
+  };
   let h =
     '<div class="rg" role="img" aria-label="Régua do indicador ' +
     esc(cod) +
     '">' +
-    seg
-      .map(
-        (x) =>
-          '<div class="sg k-' +
-          x.k +
-          '" style="width:' +
-          (((x.b - x.a) / (hi - lo)) * 100).toFixed(2) +
-          '%" title="' +
-          NOMEC[x.k] +
-          '"></div>',
-      )
-      .join('');
-  let marcas = [lo].concat(
-    seg.slice(1).map((x) => x.a),
-    [hi],
-  );
-  marcas = marcas.filter((m, i) => i === 0 || i === marcas.length - 1 || (pos(m) - pos(marcas[i - 1]) >= 7 && pos(hi) - pos(m) >= 7));
+    f.map((x) => '<div class="sg k-' + x[2] + '" style="width:' + (100 / n).toFixed(3) + '%" title="' + NOMEC[x[2]] + '"></div>').join('');
+  const marcas = f.map((x) => x[0]).concat(aberta ? [] : [f[n - 1][1]]);
   h += marcas
     .map(
       (m, i) =>
         '<span class="tk" style="left:' +
-        pos(m).toFixed(2) +
+        ((i / n) * 100).toFixed(2) +
         '%;' +
-        (i === 0 ? 'transform:none' : i === marcas.length - 1 ? 'transform:translateX(-100%)' : '') +
+        (i === 0 ? 'transform:none' : i === n ? 'transform:translateX(-100%)' : '') +
         '">' +
         num(m, m % 1 ? 2 : 0) +
-        (aberta && i === marcas.length - 1 ? '+' : '') +
         '</span>',
     )
     .join('');
   if (vals.length > 1) {
-    const mn = Math.min.apply(null, vals),
-      mx = Math.max.apply(null, vals);
-    h += '<i class="rng" style="left:' + pos(mn).toFixed(2) + '%;width:' + Math.max(0.8, pos(mx) - pos(mn)).toFixed(2) + '%"></i>';
+    const mn = pos(Math.min.apply(null, vals)),
+      mx = pos(Math.max.apply(null, vals));
+    h += '<i class="rng" style="left:' + mn.toFixed(2) + '%;width:' + Math.max(0.8, mx - mn).toFixed(2) + '%"></i>';
   }
   if (ref != null) h += '<i class="rf" style="left:' + pos(ref).toFixed(2) + '%"></i>';
   h += '<i class="mn" style="left:' + pos(vm).toFixed(2) + '%"></i></div>';
