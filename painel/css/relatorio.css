@@ -441,30 +441,8 @@ main {
 .leg i.k-o {
   background: #9ed8b8;
 }
-@media print {
-  .sg.k-r,
-  .leg i.k-r {
-    background-color: #fff !important;
-  }
-  .sg.k-s,
-  .leg i.k-s {
-    background-color: #e6e6e6 !important;
-  }
-  .sg.k-b,
-  .leg i.k-b {
-    background-color: #bdbdbd !important;
-  }
-  .sg.k-o,
-  .leg i.k-o {
-    background-color: #8c8c8c !important;
-  }
-  .sg.k-o {
-    color: #fff;
-  }
-  .leg i {
-    border: 1px solid #555;
-  }
-}
+/* Na impressão as réguas mantêm as cores da tela; a linha entre as faixas e os limites escritos embaixo garantem a
+   leitura também em impressora preto e branco. */
 .rg .sg:first-child {
   border-radius: 4px 0 0 4px;
 }
@@ -1009,16 +987,5 @@ dialog#dlg::backdrop {
     border-left: 0;
     border-top: 1px dashed #d5dce8;
     padding-left: 0;
-  }
-}
-@media print {
-  #doc .fic.f-r {
-    border-left-color: #000;
-  }
-  #doc .fic.f-s {
-    border-left-color: #555;
-  }
-  #doc .fic.f-b {
-    border-left-color: #999;
   }
 }

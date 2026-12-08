@@ -294,7 +294,7 @@ function secEscopos(comp, lista, intro) {
   return out;
 }
 const introEsc = (comRef) =>
-  'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo; em impressão preto e branco, do tom mais claro, regular, ao mais escuro, ótimo). Todas as faixas têm a mesma largura e os números abaixo da régua são os limites de cada conceito. O marcador escuro é o resultado desta página' +
+  'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo). Todas as faixas têm a mesma largura e os números abaixo da régua são os limites de cada conceito. O marcador escuro é o resultado desta página' +
   (OPC.ref && comRef ? ' e o triângulo acima da régua é o município, para comparar.' : '.');
 // Unidade com uma só equipe: quando o dossiê da equipe sai igual ao da unidade, a página da equipe não se repete e o
 // nome dela passa para o cabeçalho da unidade.
