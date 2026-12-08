@@ -190,13 +190,8 @@ function corpoEscopo(comp, E, csvl) {
             '</tbody></table>'
           : '');
   }
-  // Quadrimestre: o que falta para cada equipe do dossiê subir de conceito.
-  if (E.uns || E.eqs)
-    corpo += secFalta(
-      comp,
-      f,
-      E.nivel === 'Equipe' ? 'O que falta para subir de conceito neste quadrimestre' : 'O que falta, por equipe, neste quadrimestre',
-    );
+  // Pontos de melhoria da abrangência do dossiê: indicadores abaixo de Ótimo e as ações propostas.
+  corpo += secMelhoria(comp, E.uns || E.eqs ? f : null);
   return corpo;
 }
 // Uma lista de dossiês, cada um começando em página nova e com o nome no topo de todas as suas páginas.

@@ -92,6 +92,7 @@ const TITULOS = {
   estadual: 'Cofinanciamento estadual · IGM SUS Paulista',
   municipal: 'Acompanhamento municipal',
   absenteismo: 'Absenteísmo e filas',
+  profissionais: 'Relatório por profissional · agenda, absenteísmo e equipe',
   completo: 'Relatório completo da Atenção Primária',
 };
 const PERFIL = { admin: 'administrador', gestor: 'gestor', leitor: 'leitor' };
