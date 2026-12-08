@@ -120,7 +120,31 @@ function moldura(tipo, comp, abr, corpo) {
   document.title = 'Relatório · ' + TITULOS[tipo] + ' · ' + comp;
 }
 
+// Filtro por tipo de equipe: vale nos relatórios do cofinanciamento federal. Com ele, só entram os indicadores daquele
+// tipo (por exemplo, B1 a B6 na saúde bucal) e, por consequência, só as unidades e equipes que os têm.
+const COM_GRUPO = ['federal', 'regua', 'unidades', 'equipes', 'agrupado'];
+const grupoSel = () => (COM_GRUPO.includes($('tipo').value) ? $('grupo').value : '');
+const sufixoGrupo = () => (grupoSel() ? ' · só ' + $('grupo').selectedOptions[0].textContent : '');
+function comGrupo(fn) {
+  const g = grupoSel();
+  if (!g) return fn();
+  const cods = new Set(g.split(',').flatMap((i) => GRUPOS[+i][1]));
+  const inteiro = {};
+  for (const m of Object.keys(dados)) {
+    inteiro[m] = dados[m];
+    dados[m] = dados[m].filter((l) => cods.has(l.codigo));
+  }
+  try {
+    return fn();
+  } finally {
+    for (const m of Object.keys(inteiro)) dados[m] = inteiro[m];
+  }
+}
 function desenhar() {
+  $('lbGrupo').hidden = !COM_GRUPO.includes($('tipo').value);
+  comGrupo(desenharTudo);
+}
+function desenharTudo() {
   const tipo = $('tipo').value,
     comp = $('comp').value,
     un = $('un').value;
@@ -161,7 +185,7 @@ function desenhar() {
   if (tipo === 'estadual' || tipo === 'completo') corpo += secEstadual();
   if (tipo === 'municipal' || tipo === 'completo') corpo += secMunicipal(comp, un, tipo === 'completo');
   if (tipo === 'absenteismo' || tipo === 'completo') corpo += secAbsenteismo(comp, un);
-  moldura(tipo, comp, tipo === 'estadual' ? 'Município' : abr, corpo);
+  moldura(tipo, comp, tipo === 'estadual' ? 'Município' : abr + sufixoGrupo(), corpo);
 }
 async function carregarComp(comp) {
   if (!comp) return;
@@ -296,16 +320,24 @@ async function iniciar() {
   } catch (_) {
     ERRO = true;
   }
+  if ([...$('grupo').options].some((o) => o.value === q.get('grupo'))) $('grupo').value = q.get('grupo');
   await carregarComp($('comp').value);
-  montarSelAg();
+  comGrupo(montarSelAg);
   desenhar();
   $('tipo').onchange = () => {
     $('eq').value = '';
-    montarSelAg();
+    comGrupo(montarSelAg);
+    desenhar();
+  };
+  $('grupo').onchange = () => {
+    $('eq').value = '';
+    SELAG.unidades.clear();
+    SELAG.equipes.clear();
+    comGrupo(montarSelAg);
     desenhar();
   };
   $('ab').onchange = () => {
-    montarSelAg();
+    comGrupo(montarSelAg);
     desenhar();
   };
   $('eq').onchange = () => desenhar();
@@ -318,7 +350,7 @@ async function iniciar() {
     await carregarComp($('comp').value);
     SELAG.unidades.clear();
     SELAG.equipes.clear();
-    montarSelAg();
+    comGrupo(montarSelAg);
     desenhar();
   };
   $('parcela').onchange = () => {
@@ -342,14 +374,18 @@ async function iniciar() {
     el.hidden = m === 'todos';
     $('erroLote').textContent = '';
     if (m === 'todos') return;
-    painelSel(el, itensSel($('comp').value, m), SELLOTE[m], () => {
-      SELLOTE[m] = new Set(marcadosDe(el));
-    });
+    comGrupo(() =>
+      painelSel(el, itensSel($('comp').value, m), SELLOTE[m], () => {
+        SELLOTE[m] = new Set(marcadosDe(el));
+      }),
+    );
   };
   $('lote').onclick = () => {
     const c = $('comp').value;
-    SELLOTE.unidades = new Set(unidadesDe(c));
-    SELLOTE.equipes = new Set(equipesDe(c, '').map((t) => t.u + '|' + t.e));
+    comGrupo(() => {
+      SELLOTE.unidades = new Set(unidadesDe(c));
+      SELLOTE.equipes = new Set(equipesDe(c, '').map((t) => t.u + '|' + t.e));
+    });
     montarLote();
     $('dlg').showModal();
   };
@@ -359,7 +395,7 @@ async function iniciar() {
     const comp = $('comp').value,
       m = modo(),
       sel = m === 'todos' ? [] : marcadosDe($('selLote'));
-    const lista = listaLote(comp, m, sel, $('comMun').checked);
+    const lista = comGrupo(() => listaLote(comp, m, sel, $('comMun').checked));
     if (!lista.length) {
       $('erroLote').textContent = 'Marque ao menos um item para gerar o PDF.';
       return;
@@ -375,7 +411,7 @@ async function iniciar() {
       ' · ' +
       lista.length +
       ' dossiê(s)';
-    moldura('lote', comp, abr, secEscopos(comp, lista, INTRO_ESC));
+    comGrupo(() => moldura('lote', comp, abr + sufixoGrupo(), secEscopos(comp, lista, INTRO_ESC)));
     registrar('pdf', 'lote', (m + ' · ' + lista.length + ' dossiês').slice(0, 80));
     window.addEventListener('afterprint', () => desenhar(), { once: true });
     setTimeout(() => window.print(), 150);

@@ -55,9 +55,9 @@ function reguaHtml(cod, vm, o) {
           x.k +
           '" style="width:' +
           (((x.b - x.a) / (hi - lo)) * 100).toFixed(2) +
-          '%">' +
-          ((x.b - x.a) / (hi - lo) > 0.14 ? NOMEC[x.k] : (x.b - x.a) / (hi - lo) > 0.05 ? NOMEC[x.k][0] : '') +
-          '</div>',
+          '%" title="' +
+          NOMEC[x.k] +
+          '"></div>',
       )
       .join('');
   let marcas = [lo].concat(
