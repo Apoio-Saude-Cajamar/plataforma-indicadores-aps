@@ -124,6 +124,10 @@ main {
   width: 100%;
   min-width: 0;
 }
+.ferr select:disabled {
+  background: #f1f4f9;
+  color: #6a7488;
+}
 .ferr select:focus-visible,
 .ferr .opc label:has(input:focus-visible) {
   outline: 3px solid #00a7e7;
