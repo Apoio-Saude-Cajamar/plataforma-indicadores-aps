@@ -809,3 +809,33 @@ dialog#dlg::backdrop {
     font-size: 15px;
   }
 }
+
+/* Pontos de melhoria: indicador, situação e ações a tomar. */
+#doc table.melh td {
+  vertical-align: top;
+}
+#doc table.melh td:nth-child(1) {
+  width: 26%;
+}
+#doc table.melh td:nth-child(2) {
+  width: 22%;
+  white-space: normal;
+}
+#doc table.melh small {
+  display: block;
+  color: #4a5670;
+  margin-top: 2px;
+}
+#doc table.melh ul {
+  margin: 0;
+  padding-left: 16px;
+}
+#doc table.melh li {
+  margin-bottom: 3px;
+}
+#doc table.melh li small {
+  display: inline;
+}
+#doc table.melh tr {
+  break-inside: avoid;
+}
