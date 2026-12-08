@@ -61,23 +61,39 @@ export async function garantirHorario(env) {
 }
 
 // Aceita só { dia 1 a 7: { hora 0 a 23: [agendados, atendidos, faltas] } }, com atendidos + faltas ≤ agendados.
+// A partir da extensão 0.13.0 a célula pode trazer mais três números da ociosidade da agenda:
+// [.., reservados, ofertados, vagos], com reservados + vagos ≤ ofertados; e a grade, a chave "x" com
+// { d: minutos de cada horário, s: dias da grade sem nenhum registro, ate: último dia contado, m: { motivo da reserva: quantidade } }.
 function limparGrade(g) {
   if (!g || typeof g !== 'object' || Array.isArray(g)) return null;
   const out = {};
-  let n = 0;
+  let n = 0,
+    ocio = false;
   for (const [d, horas] of Object.entries(g)) {
     const dia = Number(d);
     if (!Number.isInteger(dia) || dia < 1 || dia > 7 || !horas || typeof horas !== 'object' || Array.isArray(horas)) continue;
     for (const [h, v] of Object.entries(horas)) {
       const hora = Number(h);
-      if (!Number.isInteger(hora) || hora < 0 || hora > 23 || !Array.isArray(v) || v.length !== 3) continue;
-      const [ag, at, fa] = v.map(inteiro);
+      if (!Number.isInteger(hora) || hora < 0 || hora > 23 || !Array.isArray(v) || (v.length !== 3 && v.length !== 6)) continue;
+      const [ag, at, fa, rs, of, vg] = v.map(inteiro);
       if (ag === null || at === null || fa === null || at + fa > ag) continue;
-      (out[dia] = out[dia] || {})[hora] = [ag, at, fa];
+      if (v.length === 6) {
+        if (rs === null || of === null || vg === null || rs + vg > of) continue;
+        (out[dia] = out[dia] || {})[hora] = [ag, at, fa, rs, of, vg];
+        ocio = true;
+      } else (out[dia] = out[dia] || {})[hora] = [ag, at, fa];
       n++;
     }
   }
-  return n ? out : null;
+  if (!n) return null;
+  const x = g.x;
+  if (ocio && x && typeof x === 'object' && !Array.isArray(x)) {
+    const m = {};
+    if (x.m && typeof x.m === 'object' && !Array.isArray(x.m))
+      for (const [k, q] of Object.entries(x.m).slice(0, 12)) if (/^[A-Z_]{1,40}$/.test(k) && inteiro(q) !== null) m[k] = inteiro(q);
+    out.x = { d: inteiro(x.d), s: inteiro(x.s), ate: /^\d{4}-\d{2}-\d{2}$/.test(String(x.ate)) ? x.ate : null, m };
+  }
+  return out;
 }
 
 export async function gravarFilasHorario(env, corpo) {
@@ -134,7 +150,10 @@ export async function lerFilas(env, url) {
     } catch (_) {
       /* grade ilegível: fica vazia */
     }
-    return { unidade: h.unidade, equipe: h.equipe, cbo: h.cbo, categoria: h.categoria, nome: h.nome, grade };
+    // A chave "x" (ociosidade da agenda) sai da grade e vai num campo próprio: a grade fica só com dias e horas.
+    const ociosidade = grade.x && typeof grade.x === 'object' ? grade.x : null;
+    delete grade.x;
+    return { unidade: h.unidade, equipe: h.equipe, cbo: h.cbo, categoria: h.categoria, nome: h.nome, grade, ociosidade };
   });
   return { competencias: lista, competencia: comp, profissionais: results, horarios };
 }
@@ -146,9 +165,7 @@ export async function lerFilasEvolucao(env, url) {
   const meses = Math.min(24, Math.max(2, Number(url.searchParams.get('meses')) || 12));
   const fim = ate ? competencia(ate) : null;
   const lista = (
-    await env.DB.prepare(
-      sqlCompetencias('fila_profissional', { ate: !!fim, limite: true }),
-    )
+    await env.DB.prepare(sqlCompetencias('fila_profissional', { ate: !!fim, limite: true }))
       .bind(...(fim ? [fim, meses] : [meses]))
       .all()
   ).results
