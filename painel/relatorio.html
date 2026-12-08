@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="/css/carregando.css" />
     <script src="/js/publico/tema.js"></script>
     <script src="/js/util.js"></script>
-      <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#1F3C72" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -25,7 +25,7 @@
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
     <link rel="stylesheet" href="/css/mobile.css" />
     <script src="/js/publico/mobile.js" defer></script>
-</head>
+  </head>
   <body>
     <header class="topo-site">
       <div class="topo">
@@ -55,6 +55,15 @@
             <option value="">Todas</option>
           </select></label
         >
+        <label id="lbGrupo"
+          >Tipo de equipe<select id="grupo">
+            <option value="">Todos</option>
+            <option value="0,1">eSF e eAP (C1 a C7 e vínculo)</option>
+            <option value="2">Saúde bucal (B1 a B6)</option>
+            <option value="3">eMulti (M1 e M2)</option>
+            <option value="4">Consultório na Rua (CR1 a CR4)</option>
+          </select></label
+        >
         <label
           >Folha<select id="orient">
             <option value="retrato">Retrato</option>
@@ -74,6 +83,12 @@
             <option value="">Todas</option>
           </select></label
         >
+        <fieldset id="opcoes" class="opc">
+          <legend>Mostrar no relatório</legend>
+          <label id="lbOpRef"><input type="checkbox" id="opRef" checked /> Município (referência)</label>
+          <label><input type="checkbox" id="opLeg" checked /> Legenda</label>
+          <label><input type="checkbox" id="opSerie" /> Série histórica</label>
+        </fieldset>
         <label id="lbParcela">Parcela estadual<select id="parcela"></select></label>
         <div class="acoes">
           <button class="btn" id="imprimir" type="button">Imprimir / salvar em PDF</button
@@ -113,7 +128,9 @@
         O documento abaixo é o que será impresso ou salvo em PDF (no navegador, escolha “Salvar como PDF”). Só entram totais por município,
         unidade e equipe; nunca nomes de pacientes nem de profissionais. Cada emissão fica registrada no histórico de quem emitiu.
       </p>
-      <article id="doc" aria-live="polite"><p class="vazio"><span class="carr">Carregando…</span></p></article>
+      <article id="doc" aria-live="polite">
+        <p class="vazio"><span class="carr">Carregando…</span></p>
+      </article>
     </main>
     <script src="/js/sessao.js"></script>
     <script src="/js/catalogo-indicadores.js"></script>

@@ -55,9 +55,9 @@ function reguaHtml(cod, vm, o) {
           x.k +
           '" style="width:' +
           (((x.b - x.a) / (hi - lo)) * 100).toFixed(2) +
-          '%">' +
-          ((x.b - x.a) / (hi - lo) > 0.14 ? NOMEC[x.k] : (x.b - x.a) / (hi - lo) > 0.05 ? NOMEC[x.k][0] : '') +
-          '</div>',
+          '%" title="' +
+          NOMEC[x.k] +
+          '"></div>',
       )
       .join('');
   let marcas = [lo].concat(
@@ -91,7 +91,7 @@ const legRegua = (eqs) =>
   '<div class="leg"><span><i class="k-r"></i>Regular</span><span><i class="k-s"></i>Suficiente</span><span><i class="k-b"></i>Bom</span><span><i class="k-o"></i>Ótimo</span>' +
   (eqs
     ? '<span><i style="background:#1F3C72"></i>Município</span><span><i style="background:rgba(20,33,43,.55);height:6px;vertical-align:2px"></i>Variação entre as equipes (menor a maior)</span>'
-    : '<span><i style="background:#1F3C72"></i>Esta equipe</span><span><i style="background:#fff;border:3px solid #1F3C72;box-sizing:border-box"></i>Município (referência)</span>') +
+    : '<span><i style="background:#1F3C72"></i>Esta equipe</span><span><i class="tri"></i>Município (referência)</span>') +
   '</div>';
 // Régua do município, uma página por grupo de indicadores; a faixa escura mostra de onde a onde as equipes variam.
 function secRegua(comp, un) {
@@ -153,7 +153,12 @@ function secRegua(comp, un) {
         faixa +
         '</div></div><div>' +
         reg +
-        '</div></div>';
+        '</div>' +
+        serieHtml(comp, cat.tipo, (m) => {
+          const g = agregar(linhasDe(cod, [m], un), () => 'M').get(cod + '|M');
+          return g ? resultado(g, cat.tipo) : null;
+        }) +
+        '</div>';
       csvl +=
         '<tr><td>' +
         esc(gn) +
@@ -180,7 +185,7 @@ function secRegua(comp, un) {
             (un ? ' (recorte: ' + esc(un) + ')' : '') +
             ' e a faixa escura mostra de onde a onde as equipes variam. Só aparecem os indicadores com faixa definida; cada grupo começa numa página.</p>'
           : '') +
-        legRegua(true) +
+        (OPC.leg ? legRegua(true) : '') +
         sub +
         '</section>';
       primeiro = false;
@@ -190,7 +195,8 @@ function secRegua(comp, un) {
   out +=
     '<table class="csv so-csv"><thead><tr><th>Grupo</th><th>Código</th><th>Indicador</th><th>Município</th><th>Conceito</th><th>Equipes</th></tr></thead><tbody>' +
     csvl +
-    '</tbody></table>';
+    '</tbody></table>' +
+    NOTA_SERIE();
   if ([...A_CONFIRMAR].some((c) => faixasDe(c) && linhasComp(comp).some((l) => l.codigo === c)))
     out +=
       '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala.</small></p>';
