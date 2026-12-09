@@ -77,6 +77,19 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
 
   // Comparativo (opcional): os mesmos indicadores calculados em outro período, da mesma abrangência.
   let CMP = new Map();
+  // Meses coletados depois do fechamento (estimativa nos indicadores de situação) e os que entram na comparação de agora.
+  let TARDIAS = new Set();
+  const mesesTardios = () =>
+    SEL.comp ? [...new Set(mesesDoPeriodo().concat(noPeriodo(SEL.comp, mesesDoPeriodo)))].filter((m) => TARDIAS.has(m)).sort() : [];
+  const NOTA_EST = () => {
+    const t = mesesTardios();
+    return t.length
+      ? ' ≈ ' +
+          t.map(mesCurto).join(', ') +
+          (t.length === 1 ? ' foi coletado' : ' foram coletados') +
+          ' depois do fechamento: em C2 a C7, CVAT e CR2 a CR4 a diferença pode ser efeito da coleta, e a cor não é aplicada.'
+      : '';
+  };
   function noPeriodo(per, fn) {
     const atual = SEL.periodo;
     SEL.periodo = per;
@@ -98,9 +111,11 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
       : (d > 0 ? '+' : '−') +
         Math.abs(d).toLocaleString('pt-BR', { minimumFractionDigits: n, maximumFractionDigits: n }) +
         (r.tipo === 'percentual' ? ' p.p.' : '');
-    return { c, d, zero, txt, sent: r.k && c.k ? Math.sign(RANK[r.k] - RANK[c.k]) : 0 };
+    // Comparação pouco confiável: indicador de situação com mês coletado depois do fechamento num dos dois períodos.
+    const est = DE_SITUACAO.test(r.cod) && mesesTardios().length > 0;
+    return { c, d, zero, est, txt: txt + (est ? ' ≈' : ''), sent: r.k && c.k ? Math.sign(RANK[r.k] - RANK[c.k]) : 0 };
   }
-  const classeVar = (x) => (x.sent > 0 ? 'sobe' : x.sent < 0 ? 'cai' : 'mesmo');
+  const classeVar = (x) => (x.est ? 'mesmo' : x.sent > 0 ? 'sobe' : x.sent < 0 ? 'cai' : 'mesmo');
   // Equipes que mudaram de conceito entre os dois períodos.
   function equipesMudaram(r) {
     const c = CMP.get(r.cod);
@@ -803,7 +818,10 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
         ['o', 'b', 's', 'r'].map((k) => '<span class="k k-' + k + '">' + NOMEK[k] + '</span>').join(' ') +
         (umaEquipe() ? '' : ' A barra mostra quantas equipes estão em cada conceito.') +
         (SEL.comp
-          ? ' À direita, a variação em relação ao ' + esc(nomeComp()) + ': em verde quando o conceito subiu, em vermelho quando caiu.'
+          ? ' À direita, a variação em relação ao ' +
+            esc(nomeComp()) +
+            ': em verde quando o conceito subiu, em vermelho quando caiu.' +
+            NOTA_EST()
           : '') +
         (ast ? ' ' + NOTA_AST : '') +
         '</p>',
@@ -848,8 +866,10 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
         '</div>'
       );
     };
-    const sobe = ls.filter((r) => variacao(r).sent > 0).length,
-      cai = ls.filter((r) => variacao(r).sent < 0).length;
+    // Os marcados com ≈ não entram na conta de quem subiu ou caiu.
+    const firmes = ls.filter((r) => !variacao(r).est);
+    const sobe = firmes.filter((r) => variacao(r).sent > 0).length,
+      cai = firmes.filter((r) => variacao(r).sent < 0).length;
     const cab =
       '<div class="cl cab"><span></span><span>Indicador</span><span>' +
       esc(rotuloCurto(SEL.comp)) +
@@ -872,9 +892,10 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
         '</b> ' +
         (cai === 1 ? 'caiu' : 'caíram') +
         ' e <b>' +
-        (ls.length - sobe - cai) +
+        (firmes.length - sobe - cai) +
         '</b> ' +
-        (ls.length - sobe - cai === 1 ? 'manteve' : 'mantiveram') +
+        (firmes.length - sobe - cai === 1 ? 'manteve' : 'mantiveram') +
+        (ls.length > firmes.length ? '; ' + (ls.length - firmes.length) + ' sem veredito (≈)' : '') +
         '.</p><div class="comp c' +
         cols.length +
         (comEq ? '' : ' seq') +
@@ -883,6 +904,7 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
         '</div><p class="nota">' +
         (comEq ? 'Equipes: quantas subiram (▲) e quantas caíram (▼) de conceito entre os dois períodos. ' : '') +
         'Variação em verde quando o conceito subiu e em vermelho quando caiu.' +
+        NOTA_EST() +
         (ast ? ' ' + NOTA_AST : '') +
         '</p>',
       'comparativo',
@@ -1248,12 +1270,12 @@ var dados = {}; // competência -> linhas de indicador (lida por federal-calculo
   async function iniciar() {
     lerUrl();
     const r = await fetch('/api/v1/competencias', { credentials: 'same-origin' });
-    COMPS = r.ok
-      ? ((await r.json()).competencias || [])
-          .map((c) => c.competencia)
-          .filter((c) => /^\d{4}-\d{2}$/.test(c))
-          .sort()
-      : [];
+    const lista = r.ok ? (await r.json()).competencias || [] : [];
+    COMPS = lista
+      .map((c) => c.competencia)
+      .filter((c) => /^\d{4}-\d{2}$/.test(c))
+      .sort();
+    TARDIAS = new Set(lista.filter((c) => coletaTardia(c.competencia, c.ultimaColetaEm)).map((c) => c.competencia));
     if (!COMPS.length) {
       $('deck').innerHTML = '<p class="vazio">Ainda não há coletas para apresentar.</p>';
       return;

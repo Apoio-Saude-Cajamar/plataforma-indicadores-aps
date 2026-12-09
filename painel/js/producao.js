@@ -158,7 +158,7 @@ function equipes(ms) {
       (/e-?multi/.test(nome) && 'emulti') ||
       (/\becr\b|consultorio na rua/.test(nome) && 'ecr') ||
       (/\besf\b|\beap\b/.test(nome) && 'esf');
-    if (g) o.grupo = g;
+    if (g) ((o.grupo = g), (o.deduzido = true));
   }
   return [...m.values()].sort((a, b) => ordPt(a.u, b.u) || ordPt(a.e, b.e));
 }
@@ -741,7 +741,7 @@ function montar(ms) {
             '<div class="eqcab"><h2>' +
             esc(t.e) +
             '</h2><small>' +
-            esc(NOME_GRUPO[t.grupo] + (t.tipo ? ' · ' + t.tipo : '')) +
+            esc(NOME_GRUPO[t.grupo] + (t.tipo ? ' · ' + t.tipo : '') + (t.deduzido ? ' · tipo deduzido' : '')) +
             '</small></div>' +
             tabProducao(ms, c1, 'Produção da equipe') +
             (t.grupo === 'emulti' ? tabEmulti(ms, c1) : '') +
@@ -764,7 +764,7 @@ function montar(ms) {
       out += dossie(
         'Equipe',
         t.e,
-        t.u + (t.tipo ? ' · ' + t.tipo : ''),
+        t.u + (t.tipo ? ' · ' + t.tipo : t.deduzido ? ' · ' + NOME_GRUPO[t.grupo] + ' (tipo deduzido)' : ''),
         tabProducao(ms, ch, 'Produção da equipe') +
           (t.grupo === 'emulti' ? tabEmulti(ms, ch) : '') +
           tabCatProf(ms, ch) +

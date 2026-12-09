@@ -395,7 +395,7 @@ const FILTROS_JA = (marcar) => {
   }
 };
 // Grupo de equipes (?homolog) e meses de coleta retroativa, definidos ao carregar a página.
-let MODO_H_V = 'todas', RETRO_V = [];
+let MODO_H_V = 'todas', RETRO_V = [], RETRO_IDX = [];
 const MODO_H = () => MODO_H_V;
 const AVISO_RETRO = () => !RETRO_V.length ? '' : 'Coleta retroativa em ' + (RETRO_V.length > 3 ? RETRO_V.length + ' meses (' + RETRO_V[RETRO_V.length - 1] + ' a ' + RETRO_V[0] + ')' : RETRO_V.join(', ')) + ': C2 a C7, CVAT e CR2 a CR4 desses meses são estimativa e tendem a ficar abaixo do Siaps. Coletar perto do dia 10 do mês seguinte evita isso.';
 const CTX_INICIAL = () => {
@@ -1064,6 +1064,9 @@ class Component extends DCLogic {
     if (rel !== 'geral' && !n) { pergunta = 'Nenhuma nota disponível neste recorte'; tituloLista = 'Nada para mostrar'; descricao = 'Troque a visualização ou escolha outras notas.'; }
 
     if (temComp && (rel === 'geral' || rel === 'apoio')) descricao += ' Comparado com ' + compTxt + '.';
+    // Comparabilidade: se um dos meses comparados foi coletado depois do fechamento, a diferença nos indicadores de situação pode ser efeito da coleta.
+    const tardiosComp = (temComp && rel !== 'meses' ? periodo.concat(mesesAnt) : []).filter((a) => RETRO_IDX.indexOf(a) >= 0);
+    if (tardiosComp.length) descricao += ' Atenção: ' + [...new Set(tardiosComp)].sort((x, y) => x - y).map(rotMes).join(', ') + (new Set(tardiosComp).size === 1 ? ' foi coletado' : ' foram coletados') + ' depois do fechamento; em C2 a C7, CVAT e CR2 a CR4 a diferença pode ser efeito da coleta, não do cuidado.';
     const temDelta = (temComp && rel !== 'pontos') || rel === 'pontos' || rel === 'meses';
     const temDeltaCol = temDelta && !temMesesCols;
     if (temMesesCols) {
@@ -1241,6 +1244,8 @@ class Component extends DCLogic {
     const MESES_ROT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     const retro = cs.filter((c) => { const [a, m] = c.competencia.split('-').map(Number); const fim = Date.UTC(a, m, 1); return c.ultimaColetaEm && Date.parse(c.ultimaColetaEm) - fim > 12 * 86400000; }).map((c) => MESES_ROT[Number(c.competencia.slice(5)) - 1] + '/' + c.competencia.slice(2, 4));
     RETRO_V = retro;
+    // Os mesmos meses como índice (ano × 12 + mês − 1), para saber se entram numa comparação.
+    RETRO_IDX = cs.filter((c) => { const [a, m] = c.competencia.split('-').map(Number); return c.ultimaColetaEm && Date.parse(c.ultimaColetaEm) - Date.UTC(a, m, 1) > 12 * 86400000; }).map((c) => { const [a, m] = c.competencia.split('-').map(Number); return a * 12 + m - 1; });
     const dadosH = HOMOLOGACAO.filtrar(porComp, modoH);
     if (!Object.values(dadosH).some((ls) => ls.length)) { aviso('Nenhuma equipe nesse grupo. Confira a marcação em Composição → Homologação. <a href="/notas">Ver todas as equipes</a>.'); return; }
     REAL = montarREAL(dadosH, ult ? new Date(ult).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
