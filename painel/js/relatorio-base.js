@@ -20,7 +20,57 @@ function mesesDe(c) {
 }
 const ultimoMes = (c) => mesesDe(c).slice(-1)[0] || c;
 // Opções do emissor nos relatórios com régua: referência do município, legenda e série histórica.
-const OPC = { ref: true, leg: true, serie: false };
+const OPC = { ref: true, leg: true, serie: false, pers: false, pad: false };
+// Meses coletados depois do fechamento (estimativa nos indicadores de situação).
+let TARDIAS = new Set();
+const mesAbr = (m) => MES_ABR[+m.slice(5, 7) - 1] + '/' + m.slice(2, 4);
+// Persistência: há quantos meses seguidos, até o último, o indicador está em Regular ou Suficiente. Separa o que é
+// problema antigo (3 meses ou mais) do que acabou de cair ou está oscilando. valorDoMes(m) devolve o resultado ou null.
+function persistenciaHtml(cod, comp, valorDoMes) {
+  if (!OPC.pers) return '';
+  const ks = mesesSerie(comp)
+    .map((m) => ({ m, k: conceito(cod, valorDoMes(m)) }))
+    .filter((p) => p.k);
+  const baixo = (k) => k === 'r' || k === 's';
+  let n = 0;
+  while (n < ks.length && baixo(ks[ks.length - 1 - n].k)) n++;
+  const est =
+    DE_SITUACAO.test(cod) && ks.slice(ks.length - n).some((p) => TARDIAS.has(p.m))
+      ? ' Inclui mês coletado depois do fechamento (estimativa).'
+      : '';
+  let rot, txt;
+  if (ks.length < 3) {
+    rot = 'Histórico curto';
+    txt = ks.length + (ks.length === 1 ? ' mês' : ' meses') + ' com resultado: ainda não dá para dizer se é persistente.';
+  } else if (n >= 3) {
+    rot = 'Persistente';
+    txt =
+      'em Regular ou Suficiente ' +
+      (n === ks.length ? 'em todos os ' + n + ' meses da série' : 'há ' + n + ' meses seguidos') +
+      ' (desde ' +
+      mesAbr(ks[ks.length - n].m) +
+      '). Pede mudança de processo, não só reforço.' +
+      est;
+  } else if (n > 0) {
+    const ant = ks[ks.length - 1 - n];
+    rot = 'Recente';
+    txt =
+      'caiu há ' +
+      n +
+      (n === 1 ? ' mês' : ' meses') +
+      '; estava em ' +
+      NOMEC[ant.k] +
+      ' em ' +
+      mesAbr(ant.m) +
+      '. Verificar o que mudou no período.' +
+      est;
+  } else {
+    const u = ks[ks.length - 1];
+    rot = 'Oscilando';
+    txt = 'no último mês (' + mesAbr(u.m) + ') ficou em ' + NOMEC[u.k] + '.';
+  }
+  return '<p class="pers p-' + rot.slice(0, 3).toLowerCase() + '"><b>' + rot + ':</b> ' + txt + '</p>';
+}
 const N_SERIE = 6;
 // Meses da série histórica: os últimos com coleta, até o último mês da competência do relatório.
 const mesesSerie = (c) =>

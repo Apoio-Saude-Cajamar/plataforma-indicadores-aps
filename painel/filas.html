@@ -632,6 +632,17 @@
                   >Cada ponto numerado é um profissional; a lista ao lado diz quem é cada número. Clique num ponto ou num nome para
                   destacar.</span
                 >
+                <div style="display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 8px">
+                  <button
+                    type="button"
+                    onClick="{{mapaOcio.alternar}}"
+                    aria-pressed="{{mapaOcio.ligado}}"
+                    style="font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; padding: 6px 12px; border-radius: 6px; border: 1px solid #14212B; background: {{mapaOcio.fundo}}; color: {{mapaOcio.cor}}"
+                  >
+                    {{mapaOcio.rotulo}}
+                  </button>
+                  <span style="font-size: 13px; color: #566370">{{mapaOcio.nota}}</span>
+                </div>
               </div>
               <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
                 <div style="flex: 3 1 520px; min-width: 0; display: flex; gap: 10px">
@@ -747,6 +758,9 @@
                       <span style="font-weight: 700">{{destaque.nome}}</span><br />
                       <span style="font-size: 14px; color: #33414c">{{destaque.sub}}</span><br />
                       <span style="font-size: 14px">{{destaque.valores}}</span>
+                      <template data-sc="if" value="{{destaque.temLeitura}}"
+                        ><br /><span style="font-size: 14px; font-weight: 600">{{destaque.leitura}}</span></template
+                      >
                     </div>
                   </template>
                   <template data-sc="for" list="{{legenda}}" as="g">
@@ -764,6 +778,8 @@
                         ><span style="font-weight: 600; overflow-wrap: anywhere">{{g.nome}}</span><br /><span
                           style="font-size: 12px; color: #566370"
                           >{{g.sub}}</span
+                        ><template data-sc="if" value="{{g.temLeitura}}"
+                          ><br /><span style="font-size: 12px; font-weight: 600; color: {{g.leituraCor}}">{{g.leitura}}</span></template
                         ></span
                       >
                       <span style="font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap"
@@ -2343,7 +2359,46 @@
                 i + 1 + ' · ' + p.nome + ' (' + p.eq + ', ' + p.un + '): ' + num(p.pct, 1) + '% de faltas, vaga em ' + diasTxt(p.dias),
             };
           });
+          // Opção: cruzar a espera com a ociosidade da agenda (reservas e horários sem agendamento) para refinar a leitura.
+          // Fila longa = mais de 30 dias; vaga rápida = até 15 dias; "muito" = 20% ou mais dos horários ofertados.
+          const comOcio = !!st.mapaOcio;
+          const ocP = {};
+          if (comOcio)
+            (FILAS.horarios || []).forEach((h) => {
+              const o = (ocP[h.unidade + '|' + (h.equipe || 'Sem equipe') + '|' + h.nome] = { of: 0, rs: 0, vg: 0 });
+              Object.keys(h.grade || {}).forEach((d) => {
+                if (d === 'x') return;
+                Object.values(h.grade[d] || {}).forEach((v) => {
+                  if (v.length >= 6 && v[4]) ((o.rs += v[3]), (o.of += v[4]), (o.vg += v[5]));
+                });
+              });
+            });
+          const leituraDe = (p) => {
+            const o = comOcio ? ocP[p.un + '|' + (p.eq || 'Sem equipe') + '|' + p.nome] : null;
+            if (!o || !o.of) return null;
+            const rs = (o.rs / o.of) * 100,
+              vg = (o.vg / o.of) * 100;
+            const base = 'reservado ' + num(rs, 0) + '% · vago ' + num(vg, 0) + '%';
+            const longa = p.dias > 30,
+              curta = p.dias <= 15;
+            const r =
+              longa && rs >= 20
+                ? ['Rever reservas: fila longa com muita agenda reservada', '#8E2318']
+                : longa && vg >= 20
+                  ? ['Conferir a marcação: há horário vago apesar da fila', '#8E2318']
+                  : longa && rs + vg < 20
+                    ? ['Falta oferta: fila longa e agenda quase toda usada', '#6E4D00']
+                    : curta && vg >= 20
+                      ? ['Sobra oferta: vaga rápida e muito horário vago', '#0E5E8C']
+                      : null;
+            return { txt: base + (r ? ' · ' + r[0] : ''), cor: r ? r[1] : '#566370', tipo: r ? r[0].split(':')[0] : '' };
+          };
+          const leituras = noMapa.map(leituraDe);
+          const contaL = (t) => leituras.filter((l) => l && l.tipo === t).length;
           const legenda = noMapa.map((p, i) => ({
+            temLeitura: !!leituras[i],
+            leitura: leituras[i] ? leituras[i].txt : '',
+            leituraCor: leituras[i] ? leituras[i].cor : '',
             n: i + 1,
             nome: p.nome,
             sub: p.eq + ' · ' + p.un,
@@ -2791,9 +2846,38 @@
                 if (id === 'evolucao' || id === 'trajetoria') carregarEvolucao();
               },
             })),
+            mapaOcio: {
+              ligado: comOcio ? 'true' : 'false',
+              alternar: () => this.setState({ mapaOcio: !this.state.mapaOcio }),
+              rotulo: comOcio ? 'Com ociosidade da agenda ✓' : 'Considerar a ociosidade da agenda',
+              fundo: comOcio ? '#14212B' : '#FFFFFF',
+              cor: comOcio ? '#FFFFFF' : '#14212B',
+              nota: !comOcio
+                ? ''
+                : !leituras.some(Boolean)
+                  ? 'Nenhum profissional do mapa tem a ociosidade lida (extensão 0.13.0 ou mais nova, com "Faltas por horário").'
+                  : [
+                      ['Rever reservas', contaL('Rever reservas')],
+                      ['Conferir a marcação', contaL('Conferir a marcação')],
+                      ['Falta oferta', contaL('Falta oferta')],
+                      ['Sobra oferta', contaL('Sobra oferta')],
+                    ]
+                      .filter((x) => x[1])
+                      .map((x) => x[1] + ' ' + x[0].toLowerCase())
+                      .concat(
+                        leituras.some((l) => l && l.tipo) ? [] : ['Nenhum profissional em situação que peça ajuste de oferta'],
+                        leituras.filter(Boolean).length < noMapa.length
+                          ? [noMapa.length - leituras.filter(Boolean).length + ' sem ociosidade lida']
+                          : [],
+                      )
+                      .join(' · ') +
+                    '. Fila longa: mais de 30 dias; vaga rápida: até 15; muito: 20% ou mais dos horários ofertados; agenda quase toda usada: menos de 20% entre reservas e vagos.',
+            },
             temDestaque: !!d,
             destaque: d
               ? {
+                  temLeitura: !!leituraDe(d),
+                  leitura: (leituraDe(d) || {}).txt || '',
                   nome: d.nome,
                   sub: d.cbo + ' · ' + d.eq + ' · ' + d.un,
                   valores:

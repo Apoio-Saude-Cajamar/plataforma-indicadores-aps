@@ -149,6 +149,11 @@ function corpoEscopo(comp, E, csvl) {
           g,
           ls,
           tipo: cat.tipo,
+          doMes: (m) => {
+            const tm = linhasDe(cod, [m], '');
+            const gs = agregar(E.uns || E.eqs ? tm.filter(f) : tm, () => 'T').get(cod + '|T');
+            return gs ? resultado(gs, cat.tipo) : null;
+          },
           html:
             '<div class="reg"><div class="nm"><b>' +
             esc(cod) +
@@ -230,6 +235,7 @@ function corpoEscopo(comp, E, csvl) {
             '">' +
             x.html +
             '<div class="fa">' +
+            (x.ka === 'o' || x.ka === 'b' ? '' : persistenciaHtml(x.cod, comp, x.doMes)) +
             (acs.length
               ? '<b>O que fazer</b><ul>' +
                 acs.map((a) => '<li>' + esc(a.texto) + (a.alvo ? ' <small>(' + esc(a.alvo) + ')</small>' : '') + '</li>').join('') +
@@ -264,7 +270,7 @@ function corpoEscopo(comp, E, csvl) {
 function secEscopos(comp, lista, intro) {
   if (!lista.length) return '<h2>Relatório</h2><p class="vazio">Nada selecionado ou sem dados nesta competência.</p>';
   const csvl = [];
-  let out = '';
+  let out = OPC.pad ? secPadroes(comp) : '';
   // Referência do município: opção do emissor.
   if (!OPC.ref) lista = lista.map((E) => (E.ref ? { ...E, ref: false } : E));
   lista.forEach((E, i) => {
@@ -292,6 +298,62 @@ function secEscopos(comp, lista, intro) {
   out +=
     '<p><small>* B4: os limites da nota (0,25; 0,5; 1) foram lidos como proporção (25%, 50% e 100%); a nota não informa a escala. Indicadores sem faixa definida aparecem na tabela, sem régua.</small></p>';
   return out;
+}
+// Padrões entre equipes: em cada indicador, quantas equipes do município estão em Regular ou Suficiente. Muitas equipes
+// com o mesmo problema pedem ação de rede (fluxo, insumo, capacitação); poucas pedem apoio a quem está abaixo.
+function secPadroes(comp) {
+  const linhas = [];
+  for (const [, gc] of GRUPOS)
+    for (const cod of gc) {
+      if (!faixasDe(cod)) continue;
+      const cat = (window.CATALOGO || {})[cod] || { nome: cod, tipo: '' };
+      const todas = linhasDe(cod, mesesPara(cod, comp), '').filter((l) => l.unidade !== 'Município' && !soltaEq(l.equipe));
+      const eqs = [...agregar(todas, (l) => l.unidade + ' · ' + l.equipe).values()]
+        .filter((g) => g.codigo === cod)
+        .map((g) => ({ rot: g.rot, k: conceito(cod, resultado(g, cat.tipo)) }))
+        .filter((e) => e.k);
+      if (eqs.length < 4) continue;
+      const baixas = eqs.filter((e) => e.k === 'r' || e.k === 's');
+      if (!baixas.length) continue;
+      const p = (baixas.length / eqs.length) * 100;
+      const gm = agregar(todas, () => 'M').get(cod + '|M');
+      const ac = acoesDe(cod, gm ? resultado(gm, cat.tipo) : null, comp, null)[0];
+      linhas.push({ cod, nome: nomeSem(cod, cat.nome), n: eqs.length, b: baixas, p, ac, cl: p >= 50 ? 'sis' : p <= 25 ? 'loc' : 'par' });
+    }
+  if (!linhas.length) return '';
+  linhas.sort((a, b) => b.p - a.p);
+  const ROT = { sis: 'Sistêmico', par: 'Parcial', loc: 'Localizado' };
+  return (
+    '<section class="pag pad"><h2>Padrões entre equipes</h2><p>Em cada indicador, quantas equipes do município estão em Regular ou Suficiente. <b>Sistêmico</b> (metade ou mais das equipes): o problema é da rede e pede ação central, como fluxo, insumo ou capacitação. <b>Localizado</b> (até um quarto): apoio direto às equipes citadas. Só entram indicadores com 4 equipes avaliadas ou mais.</p>' +
+    '<table><thead><tr><th>Indicador</th><th class="n">Equipes em Regular ou Suficiente</th><th>Leitura</th><th>Onde agir</th></tr></thead><tbody>' +
+    linhas
+      .map(
+        (l) =>
+          '<tr><td><b>' +
+          esc(l.cod) +
+          '</b> · ' +
+          esc(l.nome) +
+          '</td><td class="n"><b>' +
+          l.b.length +
+          '</b> de ' +
+          l.n +
+          ' (' +
+          num(l.p, 0) +
+          '%)</td><td><span class="pd pd-' +
+          l.cl +
+          '">' +
+          ROT[l.cl] +
+          '</span></td><td>' +
+          (l.cl === 'loc' || (l.cl === 'par' && l.b.length <= 5)
+            ? esc(l.b.map((e) => e.rot).join('; '))
+            : l.ac
+              ? esc(l.ac.texto) + (l.ac.alvo ? ' <small>(' + esc(l.ac.alvo) + ')</small>' : '')
+              : '—') +
+          '</td></tr>',
+      )
+      .join('') +
+    '</tbody></table></section>'
+  );
 }
 const introEsc = (comRef) =>
   'A faixa colorida da régua mostra os conceitos do indicador (regular, suficiente, bom e ótimo). Todas as faixas têm a mesma largura e os números abaixo da régua são os limites de cada conceito. O marcador escuro é o resultado desta página' +
