@@ -14,6 +14,17 @@
   // O cabeçalho (usuário e menu) é desenhado na hora com o último usuário conhecido nesta aba e depois confirmado no servidor:
   // ao trocar de página o menu já aparece pronto, sem esperar a resposta nem mexer no layout. Só nome e perfil ficam guardados (a
   // permissão de verdade é sempre a do servidor).
+  // Impressão das páginas de acompanhamento sem emissão própria (a lista fica em imprimir.js).
+  if (!window.__imprimirAps) {
+    window.__imprimirAps = 1;
+    var im = document.createElement('script');
+    im.src = '/js/imprimir.js';
+    document.body
+      ? document.body.appendChild(im)
+      : document.addEventListener('DOMContentLoaded', function () {
+          document.body.appendChild(im);
+        });
+  }
   const CHAVE = 'painelaps:usuario';
   const lerCache = () => {
     try {
