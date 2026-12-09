@@ -236,12 +236,24 @@
         '<a href="/estadual#t-form">Cofinanciamento estadual</a></div></details>'
       : '';
     const FEDERAL = ['/notas', '/indicadores', '/ciclo', '/producao', '/apresentacao'];
-    const ACOMP = ['/', '/visao-geral', '/indicadores', '/notas', '/ciclo', '/apresentacao', '/estadual', '/municipal', '/producao'];
+    const ACOMP = [
+      '/',
+      '/visao-geral',
+      '/equipe',
+      '/indicadores',
+      '/notas',
+      '/ciclo',
+      '/apresentacao',
+      '/estadual',
+      '/municipal',
+      '/producao',
+    ];
     const acomp =
       '<details><summary' +
       (ACOMP.includes(aqui) ? ' aria-current="page"' : '') +
       '>Acompanhamentos ▾</summary><div>' +
       a('/visao-geral', 'Visão geral') +
+      a('/equipe', 'Ficha da equipe') +
       // Federal abre no Dashboard; a barra de segundo nível leva às outras telas do federal.
       '<a href="/notas"' +
       (FEDERAL.includes(aqui) ? ' aria-current="page"' : '') +

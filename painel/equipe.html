@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ficha da equipe · Painel APS</title>
+    <link rel="icon" href="/img/painelaps.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" />
+    <style>
+      @page {
+        size: A4 portrait;
+      }
+    </style>
+    <link rel="stylesheet" href="/css/relatorio.css" />
+    <style>
+      #doc .sint {
+        margin: 10px 0 4px;
+        padding: 0 0 0 18px;
+      }
+      #doc .sint li {
+        margin: 3px 0;
+      }
+      #doc table.ag td small {
+        display: block;
+        color: #4a5670;
+      }
+      #doc .lt {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topo-site">
+      <div class="topo">
+        <a class="marca" href="/"><img src="/img/painelaps.svg" alt="" width="34" height="34" /><span>Painel APS</span></a>
+        <div id="barra"></div>
+      </div>
+    </header>
+    <main>
+      <div class="ferr" role="group" aria-label="Escolha da equipe">
+        <label>Mês<select id="comp"></select></label>
+        <label>Unidade<select id="un"></select></label>
+        <label>Equipe<select id="eq" disabled></select></label>
+        <fieldset class="opc">
+          <legend>Mostrar</legend>
+          <label><input type="checkbox" id="opRef" checked /> Município (referência)</label>
+          <label><input type="checkbox" id="opPers" checked /> Persistência</label>
+          <label><input type="checkbox" id="opSerie" /> Série histórica</label>
+        </fieldset>
+        <div class="acoes">
+          <button class="btn" id="imprimir" type="button">Imprimir / salvar em PDF</button>
+        </div>
+      </div>
+      <p class="dica">
+        Uma equipe por vez: os indicadores do cofinanciamento federal e a agenda dos profissionais dela (faltas, espera por vaga e
+        ociosidade). Só entram totais; nunca nomes de pacientes. Os dados de agenda, com nome de profissional, aparecem só para
+        administradores e gestores.
+      </p>
+      <article id="doc" aria-live="polite">
+        <p class="vazio"><span class="carr">Carregando…</span></p>
+      </article>
+    </main>
+    <script src="/js/publico/tema.js"></script>
+    <script src="/js/util.js"></script>
+    <script src="/js/sessao.js"></script>
+    <script src="/js/catalogo-indicadores.js"></script>
+    <script src="/js/estadual-regras.js"></script>
+    <script src="/js/federal-calculo.js"></script>
+    <script src="/js/acoes-indicadores.js"></script>
+    <script src="/js/estadual-calculo.js"></script>
+    <script src="/js/relatorio-base.js"></script>
+    <script src="/js/relatorio-federal.js"></script>
+    <script src="/js/relatorio-reguas.js"></script>
+    <script src="/js/relatorio-escopos.js"></script>
+    <script src="/js/relatorio-outros.js"></script>
+    <script src="/js/relatorio-profissional.js"></script>
+    <script src="/js/equipe.js"></script>
+  </body>
+</html>
