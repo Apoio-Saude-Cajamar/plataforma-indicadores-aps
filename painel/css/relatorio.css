@@ -1011,3 +1011,8 @@ dialog#dlg::backdrop {
     padding-left: 0;
   }
 }
+
+/* Fora do relatório, a faixa "Incluir" ocupa a linha inteira da barra de opções. */
+.ferr > .opc.inc {
+  flex: 1 0 100%;
+}
