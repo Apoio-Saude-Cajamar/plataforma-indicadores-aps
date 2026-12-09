@@ -151,6 +151,11 @@ function lerOpcoes() {
   OPC.ref = !vale || $('opRef').checked;
   OPC.leg = !vale || $('opLeg').checked;
   OPC.serie = vale && $('opSerie').checked;
+  // Persistência e padrões entre equipes: só nos relatórios em ficha (unidade, equipe e agrupado).
+  const ficha = ['unidades', 'equipes', 'agrupado'].includes(tipo);
+  $('lbOpPers').hidden = $('lbOpPad').hidden = !ficha;
+  OPC.pers = ficha && $('opPers').checked;
+  OPC.pad = ficha && $('opPad').checked;
 }
 // A série histórica usa meses anteriores à competência: carrega os que faltam antes de desenhar.
 async function carregarSerie(comp) {
@@ -175,7 +180,7 @@ function desenhar() {
   $('lbGrupo').hidden = !COM_GRUPO.includes($('tipo').value);
   lerOpcoes();
   const comp = $('comp').value;
-  if (OPC.serie && comp && mesesSerie(comp).some((m) => !dados[m])) {
+  if ((OPC.serie || OPC.pers) && comp && mesesSerie(comp).some((m) => !dados[m])) {
     carregarSerie(comp).then(desenhar);
     return;
   }
@@ -363,10 +368,12 @@ async function iniciar() {
       location.replace('/entrar');
       return;
     }
-    COMPS = ((await r.json()).competencias || [])
+    const lista = (await r.json()).competencias || [];
+    COMPS = lista
       .map((c) => c.competencia)
       .sort()
       .reverse();
+    TARDIAS = new Set(lista.filter((c) => coletaTardia(c.competencia, c.ultimaColetaEm)).map((c) => c.competencia));
   } catch (_) {}
   // Meses e, à parte, os quadrimestres com coleta (resultado = média dos meses, como na NT nº 8/2026-DEAPS/SAPS/MS).
   const QUADS = [...new Set(COMPS.map(quadDoMes))].sort().reverse();
@@ -429,7 +436,9 @@ async function iniciar() {
     desenhar();
   };
   $('eq').onchange = () => desenhar();
-  ['opRef', 'opLeg', 'opSerie', 'prof', 'incAbs', 'incHor', 'incOcio', 'incEq'].forEach((id) => ($(id).onchange = () => desenhar()));
+  ['opRef', 'opLeg', 'opSerie', 'opPers', 'opPad', 'prof', 'incAbs', 'incHor', 'incOcio', 'incEq'].forEach(
+    (id) => ($(id).onchange = () => desenhar()),
+  );
   $('orient').onchange = () => desenhar();
   $('un').onchange = () => {
     $('eq').value = '';
@@ -503,7 +512,9 @@ async function iniciar() {
     OPC.ref = $('opRef').checked;
     OPC.leg = $('opLeg').checked;
     OPC.serie = $('opSerie').checked;
-    if (OPC.serie) await carregarSerie(comp);
+    OPC.pers = $('opPers').checked;
+    OPC.pad = $('opPad').checked;
+    if (OPC.serie || OPC.pers) await carregarSerie(comp);
     comGrupo(() => moldura('lote', comp, abr + sufixoGrupo(), secEscopos(comp, lista, introEsc(lista.some((E) => E.ref)))));
     registrar('pdf', 'lote', (m + ' · ' + lista.length + ' dossiês').slice(0, 80));
     window.addEventListener('afterprint', () => desenhar(), { once: true });
