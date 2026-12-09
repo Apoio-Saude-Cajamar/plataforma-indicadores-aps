@@ -906,6 +906,48 @@
                 <p style="margin: 0; color: #566370">{{tra.vazioTxt}}</p>
               </template>
               <template data-sc="if" value="{{tra.pronto}}">
+                <div
+                  role="group"
+                  aria-label="Períodos comparados"
+                  style="display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end"
+                >
+                  <div style="display: flex; flex-direction: column; gap: 4px">
+                    <label for="m-pa" style="font-size: 13px; font-weight: 600; color: #33414c">Período</label>
+                    <select
+                      id="m-pa"
+                      value="{{tra.perA}}"
+                      onChange="{{tra.escolherA}}"
+                      style="
+                        font: inherit;
+                        padding: 8px 12px;
+                        min-height: 42px;
+                        border: 1px solid #b9c4c9;
+                        border-radius: 8px;
+                        background: #ffffff;
+                      "
+                    >
+                      <template data-sc="for" list="{{tra.opcoesPer}}" as="c"><option value="{{c.id}}">{{c.rotulo}}</option></template>
+                    </select>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 4px">
+                    <label for="m-pb" style="font-size: 13px; font-weight: 600; color: #33414c">Comparar com</label>
+                    <select
+                      id="m-pb"
+                      value="{{tra.perB}}"
+                      onChange="{{tra.escolherB}}"
+                      style="
+                        font: inherit;
+                        padding: 8px 12px;
+                        min-height: 42px;
+                        border: 1px solid #b9c4c9;
+                        border-radius: 8px;
+                        background: #ffffff;
+                      "
+                    >
+                      <template data-sc="for" list="{{tra.opcoesPerB}}" as="c"><option value="{{c.id}}">{{c.rotulo}}</option></template>
+                    </select>
+                  </div>
+                </div>
                 <div style="display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px">
                   <template data-sc="for" list="{{tra.resumo}}" as="r">
                     <span><span style="font-weight: 700; color: {{r.cor}}">{{r.n}}</span>{{r.txt}}</span>
@@ -1037,8 +1079,8 @@
                       "
                     >
                       <span role="columnheader">Profissional</span><span role="columnheader">Absenteísmo por mês</span
-                      ><span role="columnheader" style="text-align: right">Último</span><span role="columnheader">Espera por mês</span
-                      ><span role="columnheader" style="text-align: right">Último</span
+                      ><span role="columnheader" style="text-align: right">{{tra.rotA}}</span><span role="columnheader">Espera por mês</span
+                      ><span role="columnheader" style="text-align: right">{{tra.rotA}}</span
                       ><span role="columnheader" style="text-align: center">Mudança</span>
                     </div>
                     <template data-sc="for" list="{{tra.linhas}}" as="l">
@@ -1776,7 +1818,7 @@
             if (p.comp >= (g.ultimo || '')) Object.assign(g, { ultimo: p.comp, cbo: p.cbo, eq: p.eq });
           });
           const COR = { piorou: '#C0392B', misto: '#B7791F', melhorou: '#2F855A', estavel: '#566370', novo: '#566370' };
-          const TXT = { piorou: '▲ piorou', misto: '◆ misto', melhorou: '▼ melhorou', estavel: '= igual', novo: 'só um mês' };
+          const TXT = { piorou: '▲ piorou', misto: '◆ misto', melhorou: '▼ melhorou', estavel: '= igual', novo: 'sem os dois períodos' };
           const ORDEM = { piorou: 0, misto: 1, estavel: 2, melhorou: 3, novo: 4 };
           const mini = (vals, maxFixo, meta, cor) => {
             const vmax = Math.max(maxFixo, ...vals.filter((v) => v !== null));
@@ -1795,13 +1837,38 @@
             };
           };
           const sinal = (v, casas, suf) => (v > 0 ? '+' : v < 0 ? '−' : '±') + num(Math.abs(v), casas) + suf;
+          // Períodos comparados, à escolha: um mês ou um quadrimestre (os meses dele que estão guardados) contra outro.
+          // Padrão: o último mês guardado contra o mês anterior.
+          const quadDe = (c) => c.slice(0, 4) + '-Q' + Math.ceil(+c.slice(5, 7) / 4);
+          const ehQ = (id) => /-Q\d$/.test(id);
+          const mesesPer = (id) => (ehQ(id) ? comps.filter((c) => quadDe(c) === id) : comps.filter((c) => c === id));
+          const rotPer = (id) => (ehQ(id) ? id.slice(-1) + 'º quadrimestre de ' + id.slice(0, 4) : mes(id));
+          const quads = [...new Set(comps.map(quadDe))];
+          const pers = comps
+            .slice()
+            .reverse()
+            .map((c) => ({ id: c, rotulo: mes(c) }))
+            .concat(
+              quads
+                .slice()
+                .reverse()
+                .map((q) => ({ id: q, rotulo: rotPer(q) + (mesesPer(q).length < 4 ? ' (' + mesesPer(q).length + ' de 4 meses)' : '') })),
+            );
+          const perA = pers.some((x) => x.id === st.mudA) ? st.mudA : comps[comps.length - 1];
+          const anteriorDe = (a) => {
+            const l = ehQ(a) ? quads : comps;
+            return l[l.indexOf(a) - 1] || '';
+          };
+          const perB = pers.some((x) => x.id === st.mudB) && st.mudB !== perA ? st.mudB : anteriorDe(perA);
+          const mA = mesesPer(perA),
+            mB = perB ? mesesPer(perB) : [];
           const linhas = Object.values(porProf).map((g) => {
             const meses = comps.map((c) => agrega(g.ps.filter((p) => p.comp === c)));
-            const comP = meses.map((m, i) => ({ i, v: m.pct })).filter((o) => o.v !== null),
-              comD = meses.map((m, i) => ({ i, v: m.dias })).filter((o) => o.v !== null);
-            // Mudança recente: último mês com dado contra o mês com dado anterior a ele.
-            const dF = comP.length >= 2 ? comP[comP.length - 1].v - comP[comP.length - 2].v : null,
-              dD = comD.length >= 2 ? Math.min(comD[comD.length - 1].v, 91) - Math.min(comD[comD.length - 2].v, 91) : null;
+            const A = agrega(g.ps.filter((p) => mA.includes(p.comp))),
+              B = agrega(g.ps.filter((p) => mB.includes(p.comp)));
+            // Mudança: o período escolhido contra o período de comparação, só quando o profissional tem dado nos dois.
+            const dF = A.pct !== null && B.pct !== null ? A.pct - B.pct : null,
+              dD = A.dias !== null && B.dias !== null ? Math.min(A.dias, 91) - Math.min(B.dias, 91) : null;
             const sF = dF === null ? 0 : dF > 2 ? 1 : dF < -2 ? -1 : 0,
               sD = dD === null ? 0 : dD > 3 ? 1 : dD < -3 ? -1 : 0;
             const ver =
@@ -1815,8 +1882,8 @@
                     ? 'melhorou'
                     : 'estavel';
             const peso = (dF || 0) / MAXF + (dD || 0) / MAXD;
-            const ultP = comP.length ? comP[comP.length - 1].v : null,
-              ultD = comD.length ? comD[comD.length - 1].v : null;
+            const ultP = A.pct,
+              ultD = A.dias;
             return { g, meses, dF, dD, ver, peso, ultP, ultD };
           });
           const ordem = st.mudOrdem || 'piora';
@@ -1850,7 +1917,23 @@
               mes(comps[0]) +
               ' a ' +
               mes(comps[comps.length - 1]) +
-              '. A mudança compara o último mês com o anterior.',
+              '. ' +
+              (perB
+                ? 'A mudança compara ' +
+                  (ehQ(perA) ? 'o ' : '') +
+                  rotPer(perA) +
+                  ' com ' +
+                  (ehQ(perB) ? 'o ' : '') +
+                  rotPer(perB) +
+                  ': conta mais de 2 pontos percentuais no absenteísmo ou mais de 3 dias na espera.'
+                : 'Só há um período guardado; ainda não há com o que comparar.'),
+            opcoesPer: pers,
+            opcoesPerB: pers.filter((x) => x.id !== perA),
+            perA,
+            perB,
+            escolherA: (ev) => set({ mudA: ev.target.value, mudB: '' }),
+            escolherB: (ev) => set({ mudB: ev.target.value }),
+            rotA: ehQ(perA) ? perA.slice(-1) + 'º quad.' : mesCurto(perA),
             resumo: [
               { n: conta('piorou'), txt: ' pioraram', cor: COR.piorou },
               { n: conta('misto'), txt: ' melhoraram numa medida e pioraram na outra', cor: COR.misto },
