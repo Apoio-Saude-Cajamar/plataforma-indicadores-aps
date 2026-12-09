@@ -13,36 +13,115 @@
     </style>
     <link rel="stylesheet" href="/css/relatorio.css" />
     <style>
-      #doc tr.tot td { border-top: 2px solid #1f3c72; font-weight: 700; }
-      #doc .vz { color: #8a94a6; }
-      #doc .eqcab { margin-top: 26px; break-after: avoid; }
-      #doc .aviso-parcial { margin: 10px 0 0; padding: 7px 10px; border-left: 4px solid #d9a400; background: #fff8e1; font-size: 12px; }
-      #doc tr.tot td:first-child, #doc table.eqs td:first-child { white-space: nowrap !important; }
-      #doc h3 { break-after: avoid; }
-      #doc table.csv tr { break-inside: avoid; }
-      @media print {
-        #doc table.csv.inteira { break-inside: avoid; }
-        #doc .eqcab { break-before: page; margin-top: 0; }
-        #doc .aviso-parcial { background: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #doc tr.tot td {
+        border-top: 2px solid #1f3c72;
+        font-weight: 700;
       }
-      #doc .eqcab h2 { border: 0; margin: 0; }
-      #doc th, #doc th.n { white-space: normal; }
-      #doc td.n { white-space: normal; }
-      #doc td.n:first-child, #doc table.csv td:first-child { white-space: normal; }
-      #doc .cc { white-space: nowrap; }
-      @media print { #doc table.csv th, #doc table.csv td { padding: 4px 6px; } #doc .cc { padding: 0 5px; font-size: 9.5px; } }
-      #doc .evo { margin: 8px 0 14px; max-width: 560px; break-inside: avoid; }
-      #doc .evo small { display: block; font-weight: 700; color: #4a5670; margin-bottom: 4px; }
-      #doc .evl { display: grid; grid-template-columns: 70px 1fr 70px; gap: 8px; align-items: center; font-size: 12px; margin: 3px 0; }
-      #doc .evl b { text-align: right; }
-      #doc table.eqs td, #doc table.eqs th { font-size: 11.5px; }
-      @media print { #doc .evl .bar span { background: #555 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+      #doc .vz {
+        color: #8a94a6;
+      }
+      #doc .eqcab {
+        margin-top: 26px;
+        break-after: avoid;
+      }
+      #doc .aviso-parcial {
+        margin: 10px 0 0;
+        padding: 7px 10px;
+        border-left: 4px solid #d9a400;
+        background: #fff8e1;
+        font-size: 12px;
+      }
+      #doc tr.tot td:first-child,
+      #doc table.eqs td:first-child {
+        white-space: nowrap !important;
+      }
+      #doc h3 {
+        break-after: avoid;
+      }
+      #doc table.csv tr {
+        break-inside: avoid;
+      }
+      @media print {
+        #doc table.csv.inteira {
+          break-inside: avoid;
+        }
+        #doc .eqcab {
+          break-before: page;
+          margin-top: 0;
+        }
+        #doc .aviso-parcial {
+          background: #eee !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+      }
+      #doc .eqcab h2 {
+        border: 0;
+        margin: 0;
+      }
+      #doc th,
+      #doc th.n {
+        white-space: normal;
+      }
+      #doc td.n {
+        white-space: normal;
+      }
+      #doc td.n:first-child,
+      #doc table.csv td:first-child {
+        white-space: normal;
+      }
+      #doc .cc {
+        white-space: nowrap;
+      }
+      @media print {
+        #doc table.csv th,
+        #doc table.csv td {
+          padding: 4px 6px;
+        }
+        #doc .cc {
+          padding: 0 5px;
+          font-size: 9.5px;
+        }
+      }
+      #doc .evo {
+        margin: 8px 0 14px;
+        max-width: 560px;
+        break-inside: avoid;
+      }
+      #doc .evo small {
+        display: block;
+        font-weight: 700;
+        color: #4a5670;
+        margin-bottom: 4px;
+      }
+      #doc .evl {
+        display: grid;
+        grid-template-columns: 70px 1fr 70px;
+        gap: 8px;
+        align-items: center;
+        font-size: 12px;
+        margin: 3px 0;
+      }
+      #doc .evl b {
+        text-align: right;
+      }
+      #doc table.eqs td,
+      #doc table.eqs th {
+        font-size: 11.5px;
+      }
+      @media print {
+        #doc .evl .bar span {
+          background: #555 !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+      }
     </style>
     <link rel="stylesheet" href="/css/tema.css" />
     <link rel="stylesheet" href="/css/carregando.css" />
     <script src="/js/publico/tema.js"></script>
     <script src="/js/util.js"></script>
-      <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#1F3C72" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -96,27 +175,57 @@
         <label id="lbQuad" hidden>Quadrimestre<select id="quad"></select></label>
         <label id="lbDe" hidden>De<select id="de"></select></label>
         <label id="lbAte" hidden>Até<select id="ate"></select></label>
-        <label id="lbUn">Unidade<select id="un"><option value="">Todas</option></select></label>
-        <label id="lbEq">Equipe<select id="eq"><option value="">Todas</option></select></label>
-        <label id="lbProf">Profissional<select id="prof"><option value="">Todos</option></select></label>
+        <label id="lbUn"
+          >Unidade<select id="un">
+            <option value="">Todas</option>
+          </select></label
+        >
+        <label id="lbEq"
+          >Equipe<select id="eq">
+            <option value="">Todas</option>
+          </select></label
+        >
+        <label id="lbProf"
+          >Profissional<select id="prof">
+            <option value="">Todos</option>
+          </select></label
+        >
         <label id="lbIdent"
           >Identificação<select id="ident">
             <option value="nome">Nome e categoria</option>
             <option value="categoria">Só categoria (sem nomes)</option>
           </select></label
         >
+        <fieldset class="opc inc">
+          <legend>Incluir</legend>
+          <label><input type="checkbox" id="incProd" checked /> Produção</label>
+          <label><input type="checkbox" id="incAtend" checked /> Atendimentos por tipo e categoria</label>
+          <label><input type="checkbox" id="incNotas" checked /> Notas dos indicadores</label>
+          <label><input type="checkbox" id="incMun" checked /> Acompanhamento municipal</label>
+          <label><input type="checkbox" id="incEqs" checked /> Quadro das equipes</label>
+        </fieldset>
+        <fieldset class="opc inc" id="opcInd">
+          <legend>Indicadores</legend>
+          <label><input type="checkbox" id="indC" checked /> eSF e eAP (C1 a C7)</label>
+          <label><input type="checkbox" id="indCVAT" checked /> Vínculo (CVAT)</label>
+          <label><input type="checkbox" id="indB" checked /> Saúde bucal (B1 a B6)</label>
+          <label><input type="checkbox" id="indM" checked /> eMulti (M1 e M2)</label>
+          <label><input type="checkbox" id="indCR" checked /> Consultório na Rua (CR1 a CR4)</label>
+        </fieldset>
         <div class="acoes">
           <button class="btn" id="imprimir" type="button">Imprimir / salvar em PDF</button
           ><button class="btn sec" id="csv" type="button">Baixar CSV</button>
         </div>
       </div>
       <p class="dica">
-        Atendimentos individuais, atividades coletivas e as notas dos indicadores, por unidade, equipe, profissional ou categoria. Com mais de
-        um mês, mostra a evolução mês a mês. As notas são da equipe (não se dividem por profissional). A produção por profissional leva o nome
-        e só aparece para administradores e gestores; para entregar sem nomes, use “Só categoria”. Nenhum dado de paciente. Cada emissão fica
-        registrada no histórico de quem emitiu.
+        Atendimentos individuais, atividades coletivas e as notas dos indicadores, por unidade, equipe, profissional ou categoria. Com mais
+        de um mês, mostra a evolução mês a mês. As notas são da equipe (não se dividem por profissional). A produção por profissional leva o
+        nome e só aparece para administradores e gestores; para entregar sem nomes, use “Só categoria”. Nenhum dado de paciente. Cada
+        emissão fica registrada no histórico de quem emitiu.
       </p>
-      <article id="doc" aria-live="polite"><p class="vazio"><span class="carr">Carregando…</span></p></article>
+      <article id="doc" aria-live="polite">
+        <p class="vazio"><span class="carr">Carregando…</span></p>
+      </article>
     </main>
     <script src="/js/sessao.js"></script>
     <script src="/js/catalogo-indicadores.js"></script>

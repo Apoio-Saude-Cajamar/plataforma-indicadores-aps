@@ -42,6 +42,10 @@ const INDICADORES = {
   ecr: ['CR1', 'CR2', 'CR3', 'CR4'],
   outra: [],
 };
+// Tipos de indicador que o emissor quer ver nas notas (caixas "Indicadores"); todos por padrão.
+const TIPO_IND = { C: true, CVAT: true, B: true, M: true, CR: true };
+const tipoDoInd = (cod) => (/^CVAT/.test(cod) ? 'CVAT' : /^CR/.test(cod) ? 'CR' : cod[0]);
+const indsDe = (grupo) => (INDICADORES[grupo] || []).filter((c) => TIPO_IND[tipoDoInd(c)] !== false);
 const grupoDoTipo = (t) => GRUPO_TIPO[String(t || '').toUpperCase()] || 'outra';
 // Categoria a partir do CBO do relatório ("PSICOLOGO CLINICO - 251510" -> "Psicólogo clínico" sem acento; mantém o texto do PEC).
 const categoria = (cbo) => {
@@ -111,6 +115,9 @@ async function carregar(ms) {
 }
 
 // Equipes conhecidas no período: unidade|equipe -> { u, e, tipo, grupo }.
+// O tipo vem da linha do indicador. Equipe que só aparece na produção (atendimentos ou profissionais), ou cujo indicador
+// veio sem tipo, tem o grupo deduzido: pelos indicadores que ela tem em qualquer mês carregado (B = saúde bucal,
+// M = eMulti, CR = Consultório na Rua, C = eSF/eAP) e, na falta deles, pelo nome da equipe.
 function equipes(ms) {
   const m = new Map();
   const add = (u, e, tipo) => {
@@ -124,7 +131,35 @@ function equipes(ms) {
     (dados[c] || []).forEach((l) => add(l.unidade, l.equipe, l.tipoEquipe));
     (ATEND[c] || []).forEach((a) => add(a.unidade, a.equipe, ''));
   }
-  for (const o of m.values()) o.grupo = grupoDoTipo(o.tipo);
+  (PROD || []).forEach((r) => ms.includes(r.competencia) && add(r.unidade, r.equipe, ''));
+  // Pistas de todos os meses carregados, não só os do período.
+  const pista = new Map();
+  for (const c of Object.keys(dados))
+    for (const l of dados[c] || []) {
+      const k = N(l.unidade) + '|' + N(l.equipe),
+        p = pista.get(k) || { tipo: '', letras: new Set() };
+      if (l.tipoEquipe && !p.tipo) p.tipo = String(l.tipoEquipe).toUpperCase();
+      const cod = String(l.codigo || '');
+      p.letras.add(/^CR\d/.test(cod) ? 'CR' : /^[BMC]\d/.test(cod) ? cod[0] : '');
+      pista.set(k, p);
+    }
+  for (const o of m.values()) {
+    o.grupo = grupoDoTipo(o.tipo);
+    if (o.grupo !== 'outra') continue;
+    const p = pista.get(o.k) || { tipo: '', letras: new Set() },
+      nome = N(o.e);
+    const g =
+      (p.tipo && grupoDoTipo(p.tipo) !== 'outra' && grupoDoTipo(p.tipo)) ||
+      (p.letras.has('B') && 'esb') ||
+      (p.letras.has('M') && 'emulti') ||
+      (p.letras.has('CR') && 'ecr') ||
+      (p.letras.has('C') && 'esf') ||
+      (/\besb\b|bucal/.test(nome) && 'esb') ||
+      (/e-?multi/.test(nome) && 'emulti') ||
+      (/\becr\b|consultorio na rua/.test(nome) && 'ecr') ||
+      (/\besf\b|\beap\b/.test(nome) && 'esf');
+    if (g) o.grupo = g;
+  }
   return [...m.values()].sort((a, b) => ordPt(a.u, b.u) || ordPt(a.e, b.e));
 }
 const filtroTipo = (t) => !$('tipoEq').value || t.grupo === $('tipoEq').value;
@@ -218,9 +253,12 @@ function profissionais(ms, chaves) {
     });
   return lista;
 }
+// O que entra no documento, por escolha de quem emite.
+const INC = { prod: true, atend: true, notas: true, mun: true, eqs: true };
 const semNomes = () => $('ident').value === 'categoria';
 const rotProf = (o) => (semNomes() ? o.rotCat : o.nome + ' · ' + o.cat);
 function tabProfissionais(ms, chaves, comEquipe) {
+  if (!INC.atend) return '';
   if (!PROD) return '';
   const ps = profissionais(ms, chaves);
   if (!ps.length)
@@ -285,6 +323,7 @@ function tabProfissionais(ms, chaves, comEquipe) {
 // (antes, "por categoria" e "por profissional" repetiam os totais quando havia um profissional por categoria).
 // Categoria com um profissional: uma linha. Com mais de um: subtotal da categoria e os profissionais abaixo.
 function tabCatProf(ms, chaves) {
+  if (!INC.atend) return '';
   const ps = PROD ? profissionais(ms, chaves) : [];
   if (!ps.length) return tabCategorias(ms, chaves) + tabProfissionais(ms, chaves, false);
   const cats = porCategoria(ms, chaves);
@@ -350,6 +389,7 @@ function tabCatProf(ms, chaves) {
 // M1 traz, acumulado no quadrimestre até o mês: atendimentos individuais, participações em coletivas e pessoas diferentes
 // (individual + coletiva, sem repetir). M2 traz, no mês: atendimentos compartilhados e coletivas com 2 ou mais profissionais.
 function tabEmulti(ms, chaves) {
+  if (!INC.prod) return '';
   const linhas = ms.map((c) => {
     const o = { c, ind: 0, part: 0, pes: 0, min: 0, max: 0, comp: 0, indM: 0, col: 0, col2: 0, cuid: 0, tem: false };
     for (const l of dados[c] || []) {
@@ -431,6 +471,7 @@ const nomeInd = (cod) => (CATALOGO[cod] ? nomeSem(cod, CATALOGO[cod].nome) : cod
 
 // ---------- blocos do documento ----------
 function tabProducao(ms, chaves, titulo) {
+  if (!INC.prod) return '';
   const pm = producao(ms, chaves);
   const temComp = ms.some((c) => pm[c].comp),
     temCol = ms.some((c) => pm[c].temCol);
@@ -499,6 +540,7 @@ function barras(pares) {
   );
 }
 function tabCategorias(ms, chaves) {
+  if (!INC.atend) return '';
   const cs = porCategoria(ms, chaves);
   if (!cs.length) return '<h3>Atendimentos por categoria profissional</h3><p class="vazio">Sem atendimentos individuais no período.</p>';
   let cab, linha;
@@ -549,7 +591,9 @@ function tabCategorias(ms, chaves) {
 }
 // Notas de um grupo de equipes (mesmo tipo): linhas = indicadores, colunas = meses e período.
 function tabNotas(ms, chaves, grupo, titulo, lista) {
-  const cods = lista || (INDICADORES[grupo] || []).flatMap((c) => [c, ...(SUBITENS[c] || [])]);
+  // Com lista, é o acompanhamento municipal; sem lista, as notas federais do grupo.
+  if (!(lista ? INC.mun : INC.notas)) return '';
+  const cods = lista || indsDe(grupo).flatMap((c) => [c, ...(SUBITENS[c] || [])]);
   if (!cods.length) return '';
   const sub = (cod) => /^(C7|CVAT)-/.test(cod);
   const linhas = cods
@@ -594,13 +638,14 @@ function tabNotas(ms, chaves, grupo, titulo, lista) {
 const tabMunicipal = (ms, chaves, titulo) => tabNotas(ms, chaves, null, titulo || 'Acompanhamento municipal', MUNICIPAIS);
 // Uma linha por equipe com o total do período e as notas (compilado e páginas de unidade).
 function tabEquipes(ms, lista, comNotas, semUnidade) {
+  if (!INC.eqs) return '';
   if (!lista.length) return '';
   const grupos = [...new Set(lista.map((t) => t.grupo))];
   return grupos
     .map((g) => {
       const ts = lista.filter((t) => t.grupo === g);
       // Só os indicadores com resultado em alguma equipe do grupo.
-      const cods = (comNotas ? INDICADORES[g] : []).filter((c) => ts.some((t) => nota(c, ms, new Set([t.k]))));
+      const cods = (comNotas ? indsDe(g) : []).filter((c) => ts.some((t) => nota(c, ms, new Set([t.k]))));
       const cab =
         '<tr>' +
         (semUnidade ? '' : '<th>Unidade</th>') +
@@ -652,6 +697,14 @@ function dossie(nivel, nome, sub, corpo) {
   );
 }
 function montar(ms) {
+  INC.prod = $('incProd').checked;
+  INC.atend = $('incAtend').checked;
+  INC.notas = $('incNotas').checked;
+  INC.mun = $('incMun').checked;
+  INC.eqs = $('incEqs').checked;
+  for (const t of Object.keys(TIPO_IND)) TIPO_IND[t] = $('ind' + t).checked;
+  $('opcInd').hidden = !INC.notas && !INC.eqs;
+  if (!Object.values(INC).some(Boolean)) return '<p class="vazio">Marque ao menos um item em “Incluir”.</p>';
   const todas = equipes(ms).filter(filtroTipo);
   const un = $('un').value,
     eq = $('eq').value;
@@ -743,14 +796,16 @@ function montar(ms) {
         'Profissional',
         semNomes() ? o.rotCat : o.nome,
         (semNomes() ? '' : o.cat + ' · ') + (o.e || 'Sem equipe') + ' · ' + o.u,
-        '<h3>Produção</h3><table class="csv"><thead>' +
-          cab +
-          '</thead><tbody>' +
-          ms.map((c) => lin(mesNome(c), o.meses[c])).join('') +
-          (ms.length > 1 ? lin('<b>Total do período</b>', o.tot, true) : '') +
-          '</tbody></table>' +
-          (ms.length > 1 ? barras(ms.map((c) => [mesNome(c), (o.meses[c] || {}).ind || 0])) : '') +
-          (tipos.length
+        (INC.prod
+          ? '<h3>Produção</h3><table class="csv"><thead>' +
+            cab +
+            '</thead><tbody>' +
+            ms.map((c) => lin(mesNome(c), o.meses[c])).join('') +
+            (ms.length > 1 ? lin('<b>Total do período</b>', o.tot, true) : '') +
+            '</tbody></table>' +
+            (ms.length > 1 ? barras(ms.map((c) => [mesNome(c), (o.meses[c] || {}).ind || 0])) : '')
+          : '') +
+          (INC.atend && tipos.length
             ? '<h3>Atendimentos individuais por tipo</h3><table class="csv"><thead><tr><th>Tipo</th><th class="n">Atendimentos</th></tr></thead><tbody>' +
               tipos.map(([x, n]) => '<tr><td>' + esc(x) + '</td><td class="n">' + inteiro(n) + '</td></tr>').join('') +
               '</tbody></table>'
@@ -1010,6 +1065,9 @@ async function iniciar() {
     $('prof').value = '';
     desenhar();
   });
+  ['incProd', 'incAtend', 'incNotas', 'incMun', 'incEqs', 'indC', 'indCVAT', 'indB', 'indM', 'indCR'].forEach((id) =>
+    $(id).addEventListener('change', desenhar),
+  );
   $('imprimir').addEventListener('click', () => {
     registrar('pdf');
     window.print();
