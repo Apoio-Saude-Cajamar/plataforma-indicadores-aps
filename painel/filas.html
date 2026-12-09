@@ -1211,7 +1211,9 @@
                 "
               >
                 <span>Equipe</span><span style="text-align: right">Faltas</span><span style="text-align: right">Espera (mediana)</span
-                ><span style="text-align: right">C1 programada</span><span>Leitura</span>
+                ><span style="text-align: right"
+                  >C1 programada<br /><span style="font-weight: 500; color: #566370">Ótimo: 50 a 70%</span></span
+                ><span>Leitura</span>
               </div>
               <template data-sc="for" list="{{linhasAcesso}}" as="a">
                 <div
@@ -1235,10 +1237,13 @@
                     >{{a.esperaTxt}}</span
                   >
                   <div style="text-align: right; line-height: 1.25">
-                    <span style="font-weight: 700; font-variant-numeric: tabular-nums">{{a.c1Txt}}</span><br /><span
-                      style="font-size: 13px; color: #566370"
-                      >{{a.c1Sub}}</span
-                    >
+                    <span style="font-weight: 700; font-variant-numeric: tabular-nums">{{a.c1Txt}}</span><br /><template
+                      data-sc="if"
+                      value="{{a.temDir}}"
+                      ><span style="font-size: 14px; font-weight: 700; color: {{a.dirCor}}; white-space: nowrap"
+                        >{{a.dirSeta}}&nbsp;{{a.dirTxt}}</span
+                      ><br /></template
+                    ><span style="font-size: 13px; color: #566370">{{a.c1Sub}}</span>
                   </div>
                   <span style="font-size: 14px; color: #33414c">{{a.leitura}}</span>
                 </div>
@@ -2201,10 +2206,17 @@
                 esperaTxt: diasTxt(ag.dias),
                 esperaCor: ag.dias === null ? '#8A979F' : corEspera(ag.dias),
                 c1Txt: c1p === null ? '—' : num(c1p, 1) + '%',
+                // Direção: a C1 tem faixa Ótimo de 50 a 70%. Abaixo, é preciso subir; acima de 70%, descer (volta a Regular).
+                temDir: c1p !== null,
+                dirSeta: c1p === null ? '' : c1p < 50 ? '▲' : c1p > 70 ? '▼' : '✓',
+                dirTxt: c1p === null ? '' : c1p < 50 ? 'subir' : c1p > 70 ? 'descer' : 'manter',
+                dirCor: c1p === null ? '' : c1p < 50 || c1p > 70 ? '#8E2318' : '#2F6B3C',
                 c1Sub: c1 ? c1.num + ' de ' + c1.den : 'sem C1 (equipe sem indicador)',
                 leitura: progBaixa
                   ? leitura + ' Pouca demanda programada (C1 abaixo de 50%): a agenda é tomada por demanda espontânea.'
-                  : leitura,
+                  : c1p !== null && c1p > 70
+                    ? leitura + ' Demanda programada demais (C1 acima de 70%): sobra pouco espaço para a demanda espontânea.'
+                    : leitura,
               };
             })
             .sort((a, b) => (b.pct === null ? -1 : b.pct) - (a.pct === null ? -1 : a.pct));
