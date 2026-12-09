@@ -42,6 +42,10 @@ const INDICADORES = {
   ecr: ['CR1', 'CR2', 'CR3', 'CR4'],
   outra: [],
 };
+// Tipos de indicador que o emissor quer ver nas notas (caixas "Indicadores"); todos por padrão.
+const TIPO_IND = { C: true, CVAT: true, B: true, M: true, CR: true };
+const tipoDoInd = (cod) => (/^CVAT/.test(cod) ? 'CVAT' : /^CR/.test(cod) ? 'CR' : cod[0]);
+const indsDe = (grupo) => (INDICADORES[grupo] || []).filter((c) => TIPO_IND[tipoDoInd(c)] !== false);
 const grupoDoTipo = (t) => GRUPO_TIPO[String(t || '').toUpperCase()] || 'outra';
 // Categoria a partir do CBO do relatório ("PSICOLOGO CLINICO - 251510" -> "Psicólogo clínico" sem acento; mantém o texto do PEC).
 const categoria = (cbo) => {
@@ -589,7 +593,7 @@ function tabCategorias(ms, chaves) {
 function tabNotas(ms, chaves, grupo, titulo, lista) {
   // Com lista, é o acompanhamento municipal; sem lista, as notas federais do grupo.
   if (!(lista ? INC.mun : INC.notas)) return '';
-  const cods = lista || (INDICADORES[grupo] || []).flatMap((c) => [c, ...(SUBITENS[c] || [])]);
+  const cods = lista || indsDe(grupo).flatMap((c) => [c, ...(SUBITENS[c] || [])]);
   if (!cods.length) return '';
   const sub = (cod) => /^(C7|CVAT)-/.test(cod);
   const linhas = cods
@@ -641,7 +645,7 @@ function tabEquipes(ms, lista, comNotas, semUnidade) {
     .map((g) => {
       const ts = lista.filter((t) => t.grupo === g);
       // Só os indicadores com resultado em alguma equipe do grupo.
-      const cods = (comNotas ? INDICADORES[g] : []).filter((c) => ts.some((t) => nota(c, ms, new Set([t.k]))));
+      const cods = (comNotas ? indsDe(g) : []).filter((c) => ts.some((t) => nota(c, ms, new Set([t.k]))));
       const cab =
         '<tr>' +
         (semUnidade ? '' : '<th>Unidade</th>') +
@@ -698,6 +702,8 @@ function montar(ms) {
   INC.notas = $('incNotas').checked;
   INC.mun = $('incMun').checked;
   INC.eqs = $('incEqs').checked;
+  for (const t of Object.keys(TIPO_IND)) TIPO_IND[t] = $('ind' + t).checked;
+  $('opcInd').hidden = !INC.notas && !INC.eqs;
   if (!Object.values(INC).some(Boolean)) return '<p class="vazio">Marque ao menos um item em “Incluir”.</p>';
   const todas = equipes(ms).filter(filtroTipo);
   const un = $('un').value,
@@ -1059,7 +1065,9 @@ async function iniciar() {
     $('prof').value = '';
     desenhar();
   });
-  ['incProd', 'incAtend', 'incNotas', 'incMun', 'incEqs'].forEach((id) => $(id).addEventListener('change', desenhar));
+  ['incProd', 'incAtend', 'incNotas', 'incMun', 'incEqs', 'indC', 'indCVAT', 'indB', 'indM', 'indCR'].forEach((id) =>
+    $(id).addEventListener('change', desenhar),
+  );
   $('imprimir').addEventListener('click', () => {
     registrar('pdf');
     window.print();
