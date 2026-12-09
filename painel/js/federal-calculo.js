@@ -388,3 +388,13 @@ function linhasDe(cod, comps, un) {
   if (FILTRO_EQ) ls = ls.filter(doEq);
   return un ? ls.filter((l) => l.unidade === un) : ls;
 }
+
+// ---------- comparabilidade ----------
+// Indicadores de situação (acompanhamento de pessoas): o PEC informa a situação de hoje, então mês coletado muito depois
+// de acabar é estimativa e tende a sair mais baixo. Numa comparação, a diferença pode ser efeito da coleta.
+const DE_SITUACAO = /^(C[2-7]|CVAT|CR[2-4])/;
+// Mês coletado mais de 12 dias depois do seu fim (a mesma regra do aviso de coleta retroativa do Dashboard).
+const coletaTardia = (competencia, ultimaColetaEm) => {
+  const [a, m] = String(competencia).split('-').map(Number);
+  return !!ultimaColetaEm && Date.parse(ultimaColetaEm) - Date.UTC(a, m, 1) > 12 * 86400000;
+};

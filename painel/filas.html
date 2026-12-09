@@ -1817,9 +1817,17 @@
             g.ps.push(p);
             if (p.comp >= (g.ultimo || '')) Object.assign(g, { ultimo: p.comp, cbo: p.cbo, eq: p.eq });
           });
-          const COR = { piorou: '#C0392B', misto: '#B7791F', melhorou: '#2F855A', estavel: '#566370', novo: '#566370' };
-          const TXT = { piorou: '▲ piorou', misto: '◆ misto', melhorou: '▼ melhorou', estavel: '= igual', novo: 'sem os dois períodos' };
-          const ORDEM = { piorou: 0, misto: 1, estavel: 2, melhorou: 3, novo: 4 };
+          const VOL_MIN = 30;
+          const COR = { piorou: '#C0392B', misto: '#B7791F', melhorou: '#2F855A', estavel: '#566370', pouco: '#566370', novo: '#566370' };
+          const TXT = {
+            piorou: '▲ piorou',
+            misto: '◆ misto',
+            melhorou: '▼ melhorou',
+            estavel: '= igual',
+            pouco: '≈ pouco volume',
+            novo: 'sem os dois períodos',
+          };
+          const ORDEM = { piorou: 0, misto: 1, estavel: 2, melhorou: 3, pouco: 4, novo: 5 };
           const mini = (vals, maxFixo, meta, cor) => {
             const vmax = Math.max(maxFixo, ...vals.filter((v) => v !== null));
             const X = (i) => 4 + (i * 132) / Math.max(1, vals.length - 1),
@@ -1869,7 +1877,10 @@
             // Mudança: o período escolhido contra o período de comparação, só quando o profissional tem dado nos dois.
             const dF = A.pct !== null && B.pct !== null ? A.pct - B.pct : null,
               dD = A.dias !== null && B.dias !== null ? Math.min(A.dias, 91) - Math.min(B.dias, 91) : null;
-            const sF = dF === null ? 0 : dF > 2 ? 1 : dF < -2 ? -1 : 0,
+            // Volume mínimo: com menos de 30 agendamentos decididos num dos períodos, uma ou duas faltas mudam a taxa em vários
+            // pontos; a variação aparece (com ≈), mas não entra no veredito.
+            const pouco = dF !== null && (A.base < VOL_MIN || B.base < VOL_MIN);
+            const sF = dF === null || pouco ? 0 : dF > 2 ? 1 : dF < -2 ? -1 : 0,
               sD = dD === null ? 0 : dD > 3 ? 1 : dD < -3 ? -1 : 0;
             const ver =
               dF === null && dD === null
@@ -1884,7 +1895,17 @@
             const peso = (dF || 0) / MAXF + (dD || 0) / MAXD;
             const ultP = A.pct,
               ultD = A.dias;
-            return { g, meses, dF, dD, ver, peso, ultP, ultD };
+            return {
+              g,
+              meses,
+              dF,
+              dD,
+              ver: ver === 'estavel' && pouco ? 'pouco' : ver,
+              pouco,
+              peso: pouco ? (dD || 0) / MAXD : peso,
+              ultP,
+              ultD,
+            };
           });
           const ordem = st.mudOrdem || 'piora';
           linhas.sort((a, b) =>
@@ -1939,7 +1960,17 @@
               { n: conta('misto'), txt: ' melhoraram numa medida e pioraram na outra', cor: COR.misto },
               { n: conta('melhorou'), txt: ' melhoraram', cor: COR.melhorou },
               { n: conta('estavel'), txt: ' praticamente iguais', cor: '#33414C' },
-            ],
+            ].concat(
+              linhas.some((l) => l.pouco)
+                ? [
+                    {
+                      n: linhas.filter((l) => l.pouco).length,
+                      txt: ' com menos de ' + VOL_MIN + ' agendamentos num dos períodos (≈: absenteísmo fora do veredito)',
+                      cor: '#566370',
+                    },
+                  ]
+                : [],
+            ),
             botoesOrdem: [
               ['piora', 'Quem mais piorou'],
               ['melhora', 'Quem mais melhorou'],
@@ -1978,7 +2009,7 @@
                 ultFCor: corFaltas(l.ultP),
                 ultD: l.ultD === null ? '—' : diasTxt(l.ultD),
                 ultDCor: l.ultD === null ? '#8A979F' : corEspera(l.ultD),
-                varF: l.dF === null ? '' : sinal(l.dF, 1, ' p.p.'),
+                varF: l.dF === null ? '' : sinal(l.dF, 1, ' p.p.') + (l.pouco ? ' ≈' : ''),
                 varD: l.dD === null ? '' : sinal(l.dD, 0, ' dias'),
                 veredito: TXT[l.ver],
                 corV: COR[l.ver],
