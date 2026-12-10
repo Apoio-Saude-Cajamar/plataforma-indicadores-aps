@@ -314,7 +314,7 @@
     <link rel="stylesheet" href="/css/carregando.css" />
     <script src="/js/publico/tema.js"></script>
     <script src="/js/util.js"></script>
-      <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#1F3C72" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -323,7 +323,7 @@
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
     <link rel="stylesheet" href="/css/mobile.css" />
     <script src="/js/publico/mobile.js" defer></script>
-</head>
+  </head>
   <body>
     <header>
       <div class="topo">
@@ -332,7 +332,9 @@
       </div>
     </header>
     <main>
-      <p><a class="voltar" href="/" style="font-weight: 600; color: #1f3c72; text-decoration: underline">← Voltar aos acompanhamentos</a></p>
+      <p>
+        <a class="voltar" href="/" style="font-weight: 600; color: #1f3c72; text-decoration: underline">← Voltar aos acompanhamentos</a>
+      </p>
       <h1>Cofinanciamento estadual <span class="pill ok" style="vertical-align: middle">Calculado</span></h1>
       <p class="intro" style="max-width: 760px">
         Incentivo à Gestão Municipal do SUS Paulista (IGM SUS Paulista). As regras de 2026 vêm da Deliberação CIB 150/2025 (republicada em
@@ -344,7 +346,8 @@
         <h2 id="t-calc">Nota da parte variável de Cajamar</h2>
         <p class="nota" style="margin: 0">
           Cada parcela avalia um quadrimestre e o compara com o anterior. A cobertura da eSF vem da composição das equipes no PEC; os demais
-          indicadores são lançados no formulário abaixo, com o dado oficial. População considerada: 100.000 habitantes.
+          indicadores são lançados no formulário abaixo, com o dado oficial. A cobertura da eSF oficial (e-Gestor) é lançada no formulário;
+          sem ela, é estimada pela composição do PEC com a população IBGE de 98.365 habitantes.
         </p>
         <div class="chips" id="parcelas" role="group" aria-label="Parcela"></div>
         <div class="cards" id="cards"></div>
@@ -418,7 +421,7 @@
                   <td>0,8</td>
                   <td>
                     Média do quadrimestre: 70% ou mais dá 100%; de 50% a menos de 70%, 50%; de 15% a menos de 50%, 25%; abaixo de 15%, 0%.
-                    Cálculo: nº de eSF × 3.500 ÷ população.
+                    Cálculo: nº de eSF × 3.500 ÷ população IBGE, pelas equipes válidas no e-Gestor.
                   </td>
                   <td>e-Gestor APS</td>
                 </tr>
@@ -431,7 +434,10 @@
                 <tr>
                   <td>Gestantes com sífilis tratadas adequadamente</td>
                   <td>0,8</td>
-                  <td>90% ou mais dá 100%; abaixo de 90%, 0%.</td>
+                  <td>
+                    90% ou mais dá 100%; abaixo de 90%, 0%. Regra transitória da SES-SP: 100% para todos os municípios até novo parâmetro
+                    (nota do painel IGM SUS Paulista; Deliberação CIB 25/2026).
+                  </td>
                   <td>Sinan</td>
                 </tr>
                 <tr>
@@ -635,7 +641,7 @@
         mostrar('l-qa', t === 'mortalidade');
         $('r-valor').textContent =
           t === 'esf'
-            ? 'Média de eSF no quadrimestre (opcional: a composição do PEC é usada se ficar vazio)'
+            ? 'Cobertura oficial da eSF no quadrimestre, em % (e-Gestor; vazio = estimativa pela composição do PEC)'
             : t === 'liraa'
               ? 'Realizado? (1 = sim, 0 = não)'
               : t === 'materno'
