@@ -23,7 +23,9 @@ test('vacina: abaixo da mediana', () => {
 test('vacina sem dado fica pendente', () => assert.equal(R.vacina(98, null, 90, 95).pct, null));
 test('internações, sífilis e LIRAa', () => {
   assert.equal(R.internacoes(20, 25).pct, 1); assert.equal(R.internacoes(25, 25).pct, 0.5);
-  assert.equal(R.sifilis(90).pct, 1); assert.equal(R.sifilis(89.9).pct, 0);
+  assert.equal(R.sifilis(90).pct, 1);
+  assert.equal(R.sifilis(87.5).pct, R.SIFILIS_TRANSITORIA ? 1 : 0, 'regra transitória da SES: 100% para todos');
+  assert.equal(R.sifilis(null).pct, R.SIFILIS_TRANSITORIA ? 1 : null);
   assert.equal(R.liraa(1).pct, 1); assert.equal(R.liraa(0).pct, 0);
 });
 test('mortalidade infantil por quartil', () => {
@@ -51,4 +53,12 @@ test('estimativa de vacina pelo PEC: doses acumuladas de janeiro ao fim do quadr
   assert.equal(R.estimativa('polio', linhas, '2026-Q2', 250).completo, false, 'faltam os meses de maio a agosto');
   assert.equal(R.estimativa('polio', linhas, '2025-Q1', 250), null, 'sem meses do ano');
   assert.equal(R.estimativa('polio', linhas, '2026-Q1', null).cobertura, null, 'sem população-alvo');
+});
+
+test('cobertura da eSF oficial lançada (e-Gestor) vale sobre a estimativa do PEC', () => {
+  const it = R.ITENS.find((i) => i.id === 'esf');
+  assert.equal(R.pontuar(it, { cobEsf: 59.6, nEsf: 23 }).pct, 0.5, '59,6% no e-Gestor dá 50%, mesmo com 23 eSF no PEC');
+  assert.equal(R.pontuar(it, { cobEsf: 72 }).pct, 1);
+  assert.equal(R.pontuar(it, { nEsf: 23 }).pct, 1, 'sem lançamento, estima pela composição');
+  assert.equal(R.POP, 98365);
 });

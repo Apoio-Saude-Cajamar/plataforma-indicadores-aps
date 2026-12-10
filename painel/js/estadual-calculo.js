@@ -42,10 +42,13 @@ function dadosItem(it, P) {
       d.origem = 'estimativa do PEC (não oficial)';
     }
   }
+  // Cobertura da eSF: o lançamento é a cobertura oficial (média do quadrimestre no e-Gestor, em %), que é a que a SES-SP pontua.
+  // Sem lançamento, estima pela composição das equipes no PEC (nº de eSF × 3.500 ÷ população IBGE).
   if (it.tipo === 'esf') {
-    d.nEsf = l ? l.valor : NESF;
-    d.origem = l ? 'lançamento' : NESF != null ? 'PEC (composição)' : null;
-    d.valor = d.nEsf;
+    d.nEsf = NESF;
+    d.cobEsf = l ? l.valor : null;
+    d.origem = l ? 'lançamento (e-Gestor)' : NESF != null ? 'estimativa do PEC (composição, não oficial)' : null;
+    d.valor = l ? l.valor : NESF;
   }
   return d;
 }
@@ -65,7 +68,11 @@ function pill(p) {
   return '<span class="pill p' + k + '">' + k + '%</span>';
 }
 function mostra(it, d) {
-  if (it.tipo === 'esf') return d.nEsf == null ? '—' : fmtE(d.nEsf, 0) + ' eSF · ' + fmtE(R.cobertura(d.nEsf, R.POP), 1) + '%';
+  if (it.tipo === 'esf') {
+    const pec = d.nEsf == null ? null : fmtE(d.nEsf, 0) + ' eSF · ' + fmtE(R.cobertura(d.nEsf, R.POP), 1) + '%';
+    if (d.cobEsf != null) return fmtE(d.cobEsf, 1) + '%' + (pec ? '<small>PEC (estimativa): ' + pec + '</small>' : '');
+    return pec || '—';
+  }
   if (it.tipo === 'liraa') return d.valor == null ? '—' : d.valor ? 'realizado' : 'não realizado';
   if (it.tipo === 'mortalidade') return d.valor == null ? '—' : fmtE(d.valor, 2) + ' (' + (d.quartil || '?') + 'º quartil)';
   return (d.valor == null ? '—' : fmtE(d.valor, 2) + '%') + estPec(it, d);
@@ -102,7 +109,7 @@ function ref(it, d) {
 }
 function dica(x) {
   const { it, d, r } = x;
-  if (it.tipo === 'esf' && d.nEsf != null) {
+  if (it.tipo === 'esf' && d.cobEsf == null && d.nEsf != null) {
     const c = R.cobertura(d.nEsf, R.POP),
       preciso = Math.ceil((0.7 * R.POP) / R.TETO_ESF);
     return r.motivo + (c < 70 ? ' Faltam ' + (preciso - d.nEsf) + ' eSF para 70%.' : '');

@@ -669,8 +669,8 @@
             quartilAnt: l && l.quartilAnt != null ? l.quartilAnt : a ? a.quartil : null,
           };
           if (it.tipo === 'esf') {
-            d.nEsf = l ? l.valor : null;
-            d.valor = d.nEsf;
+            d.cobEsf = l ? l.valor : null;
+            d.valor = d.cobEsf;
           }
           return { it, r: R.pontuar(it, d, R.POP) };
         });

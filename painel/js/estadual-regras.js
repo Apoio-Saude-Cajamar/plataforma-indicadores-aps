@@ -1,7 +1,9 @@
 // Regras de pontuação da parte variável do IGM SUS Paulista (Deliberação CIB 150/2025, que mantém a lógica da CIB 117/2023).
 // Funções puras: recebem números e devolvem { pct, motivo } (pct de 0 a 1, ou null quando falta dado).
 (function (raiz) {
-  const POP = 100000,
+  // População IBGE usada pelo e-Gestor APS no cálculo da cobertura da eSF em 2026 (estimativa IBGE; painel de cobertura do NIES/SES-SP).
+  // O valor per capita do repasse usa outra base, a população TCU 2021 (Deliberação CIB 150/2025), e não entra neste cálculo.
+  const POP = 98365,
     TETO_ESF = 3500;
   // Itens, pesos (somam 10) e o que cada um precisa para ser pontuado.
   const ITENS = [
@@ -43,9 +45,9 @@
   function cobertura(nEsf, pop) {
     return num(nEsf) && pop > 0 ? Math.min(100, ((nEsf * TETO_ESF) / pop) * 100) : null;
   }
-  function esf(nEsf, pop) {
-    const c = cobertura(nEsf, pop);
-    if (c === null) return { pct: null, motivo: 'Falta o número de eSF.' };
+  // c = cobertura em %: a oficial (média do quadrimestre no e-Gestor, lançada) ou a estimada pela composição do PEC.
+  function faixaEsf(c) {
+    if (!num(c)) return { pct: null, motivo: 'Falta a cobertura da eSF.' };
     return c >= 70
       ? { pct: 1, motivo: '70% ou mais.' }
       : c >= 50
@@ -54,11 +56,25 @@
           ? { pct: 0.25, motivo: 'De 15% a menos de 50%.' }
           : { pct: 0, motivo: 'Abaixo de 15%.' };
   }
+  function esf(nEsf, pop) {
+    return faixaEsf(cobertura(nEsf, pop));
+  }
   function internacoes(v, media) {
     if (!num(v) || !num(media)) return { pct: null, motivo: 'Faltam o valor do município e a média estadual.' };
     return v < media ? { pct: 1, motivo: 'Abaixo da média estadual.' } : { pct: 0.5, motivo: 'Igual ou acima da média estadual.' };
   }
+  // A meta da CIB é 90% (90% ou mais dá 100%; abaixo, 0%), mas a SES-SP atribui 100% a todos os 645 municípios até definir novo parâmetro
+  // ou substituir o indicador (nota do painel "Indicadores IGM SUS Paulista" do NIES, Deliberação CIB 25/2026). Enquanto SIFILIS_TRANSITORIA
+  // for verdadeira, o indicador pontua 100% com ou sem valor lançado; o valor lançado continua aparecendo para acompanhamento.
+  const SIFILIS_TRANSITORIA = true;
   function sifilis(v) {
+    if (SIFILIS_TRANSITORIA)
+      return {
+        pct: 1,
+        motivo:
+          'Regra transitória da SES-SP: 100% para todos os municípios até novo parâmetro' +
+          (num(v) ? (v >= 90 ? ' (o valor já atinge a meta de 90%).' : ' (pela meta de 90%, este valor daria 0%).') : '.'),
+      };
     if (!num(v)) return { pct: null, motivo: 'Falta o percentual.' };
     return v >= 90 ? { pct: 1, motivo: '90% ou mais.' } : { pct: 0, motivo: 'Abaixo de 90%.' };
   }
@@ -91,14 +107,14 @@
         ? { pct: 0.5, motivo: 'Caiu, mas permaneceu no 3º quartil.' }
         : { pct: 0, motivo: 'Subiu no 3º quartil.' };
   }
-  // d = { valor, anterior, mediana, quartil, quartilAnt, nEsf }; pop = população.
+  // d = { valor, anterior, mediana, quartil, quartilAnt, nEsf, cobEsf }; pop = população.
   function pontuar(item, d, pop) {
     d = d || {};
     switch (item.tipo) {
       case 'vacina':
         return vacina(d.valor, d.anterior, d.mediana, item.meta);
       case 'esf':
-        return esf(d.nEsf, pop || POP);
+        return num(d.cobEsf) ? faixaEsf(d.cobEsf) : esf(d.nEsf, pop || POP);
       case 'internacoes':
         return internacoes(d.valor, d.mediana);
       case 'sifilis':
@@ -155,7 +171,24 @@
       cobertura: num(alvo) && alvo > 0 ? (doses / alvo) * 100 : null,
     };
   }
-  const API = { estimativa, DEF, POP, TETO_ESF, ITENS, vacina, cobertura, esf, internacoes, sifilis, liraa, mortalidade, pontuar, nota };
+  const API = {
+    estimativa,
+    DEF,
+    POP,
+    TETO_ESF,
+    SIFILIS_TRANSITORIA,
+    ITENS,
+    vacina,
+    cobertura,
+    faixaEsf,
+    esf,
+    internacoes,
+    sifilis,
+    liraa,
+    mortalidade,
+    pontuar,
+    nota,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.ESTADUAL_REGRAS = API;
 })(typeof window !== 'undefined' ? window : globalThis);
