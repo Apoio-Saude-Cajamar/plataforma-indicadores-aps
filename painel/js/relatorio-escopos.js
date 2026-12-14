@@ -253,16 +253,18 @@ function corpoEscopo(comp, E, csvl) {
         .join('');
   else if (comK.length)
     corpo += '<h3>Pontos de melhoria</h3><p>Todos os indicadores com conceito estão em Ótimo. Manter as práticas atuais.</p>';
-  // Opção do emissor: o que está em Ótimo começa em folha nova, separado dos pontos de melhoria (só se houver os dois).
+  // Cada bloco sai inteiro na impressão: se "Em Ótimo" não couber no resto da folha, passa todo para a seguinte, em vez de
+  // deixar duas linhas soltas. Opção do emissor: começar sempre em folha nova (só se houver também pontos de melhoria).
   if (otimos.length)
     corpo +=
-      '<h3' +
-      (OPC.sep && melhorar.length ? ' class="qb"' : '') +
-      '>Em Ótimo (' +
+      '<div class="blk' +
+      (OPC.sep && melhorar.length ? ' qb' : '') +
+      '"><h3>Em Ótimo (' +
       otimos.length +
       ')</h3>' +
-      otimos.map((x) => x.html).join('');
-  if (semRes.length) corpo += '<h3>Sem resultado no período</h3>' + semRes.map((x) => x.html).join('');
+      otimos.map((x) => x.html).join('') +
+      '</div>';
+  if (semRes.length) corpo += '<div class="blk"><h3>Sem resultado no período</h3>' + semRes.map((x) => x.html).join('') + '</div>';
   if (tab)
     corpo +=
       '<h3>Componentes e indicadores sem faixa</h3><table><thead><tr><th>Indicador</th><th class="n">Numerador (ou pontos)</th><th class="n">Denominador</th><th class="n">Resultado</th>' +

@@ -1154,14 +1154,18 @@ dialog#dlg::backdrop {
 
 /* "Em Ótimo" separado dos pontos de melhoria: folha nova na impressão, divisória na tela. */
 @media print {
-  #doc h3.qb {
+  /* Bloco inteiro: não se divide entre folhas (se for maior que uma folha, o navegador divide mesmo assim). */
+  #doc .blk {
+    break-inside: avoid;
+  }
+  #doc .blk.qb {
     break-before: page;
   }
 }
 @media screen {
-  #doc .pag h3.qb {
+  #doc .pag .blk.qb {
     margin-top: 44px;
-    padding-top: 22px;
+    padding-top: 6px;
     border-top: 1px dashed #b7c2d6;
   }
 }
