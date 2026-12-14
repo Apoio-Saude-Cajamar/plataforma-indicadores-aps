@@ -156,6 +156,9 @@ function lerOpcoes() {
   $('lbOpPers').hidden = $('lbOpPad').hidden = !ficha;
   OPC.pers = ficha && $('opPers').checked;
   OPC.pad = ficha && $('opPad').checked;
+  // Ótimo em folha separada: nas fichas e no relatório por profissional.
+  $('lbOpSep').hidden = !(ficha || tipo === 'profissionais');
+  OPC.sep = !$('lbOpSep').hidden && $('opSep').checked;
 }
 // A série histórica usa meses anteriores à competência: carrega os que faltam antes de desenhar.
 async function carregarSerie(comp) {
@@ -460,7 +463,7 @@ async function iniciar() {
     desenhar();
   };
   $('eq').onchange = () => desenhar();
-  ['opRef', 'opLeg', 'opSerie', 'opPers', 'opPad', 'prof', 'cbo', 'incAbs', 'incHor', 'incOcio', 'incEq'].forEach(
+  ['opRef', 'opLeg', 'opSerie', 'opPers', 'opPad', 'opSep', 'prof', 'cbo', 'incAbs', 'incHor', 'incOcio', 'incEq'].forEach(
     (id) => ($(id).onchange = () => desenhar()),
   );
   $('orient').onchange = () => desenhar();
@@ -538,6 +541,7 @@ async function iniciar() {
     OPC.serie = $('opSerie').checked;
     OPC.pers = $('opPers').checked;
     OPC.pad = $('opPad').checked;
+    OPC.sep = $('opSep').checked;
     if (OPC.serie || OPC.pers) await carregarSerie(comp);
     comGrupo(() => moldura('lote', comp, abr + sufixoGrupo(), secEscopos(comp, lista, introEsc(lista.some((E) => E.ref)))));
     registrar('pdf', 'lote', (m + ' · ' + lista.length + ' dossiês').slice(0, 80));
