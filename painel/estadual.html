@@ -411,17 +411,18 @@
       <h1>Cofinanciamento estadual <span class="pill ok" style="vertical-align: middle">Calculado</span></h1>
       <p class="intro" style="max-width: 760px">
         Incentivo à Gestão Municipal do SUS Paulista (IGM SUS Paulista). As regras de 2026 vêm da Deliberação CIB 150/2025 (republicada em
-        09/01/2026), que atualizou a Deliberação CIB 117/2023 porque o Ministério da Saúde descontinuou indicadores do Previne Brasil.
-        Pagamento fundo a fundo em três parcelas: maio, setembro e dezembro.
+        09/01/2026) e da Nota Técnica anexa à Deliberação CIB 25/2026, conferidas com o painel oficial da SES-SP. Pagamento fundo a fundo em
+        três competências: Q1.2026 (maio), Q2.2026 (setembro) e Q3.2026 (dezembro).
       </p>
 
       <section class="bloco largo" aria-labelledby="t-calc">
         <h2 id="t-calc">Nota da parte variável de Cajamar</h2>
         <p class="nota" style="margin: 0">
-          Cada parcela avalia um quadrimestre e o compara com o anterior. A cobertura da eSF vem da composição das equipes no PEC; os demais
-          indicadores são lançados no formulário abaixo, com o dado oficial. População considerada: 100.000 habitantes.
+          Cada competência de pagamento avalia um quadrimestre e o compara com o anterior. Todos os indicadores são lançados com o dado
+          oficial do painel da SES-SP. Sem o percentual oficial de cobertura de eSF, o Painel mostra uma estimativa pelas equipes lidas hoje
+          no PEC, com 3.500 pessoas por equipe e 100.000 habitantes; ela não vale para quadrimestres passados.
         </p>
-        <div class="chips" id="parcelas" role="group" aria-label="Parcela"></div>
+        <div class="chips" id="parcelas" role="group" aria-label="Competência de pagamento"></div>
         <div class="cards" id="cards"></div>
         <p id="p-pend" hidden style="margin: 12px 0 0">
           <button class="btn" type="button" id="b-pend">Preencher pendências</button>
@@ -439,7 +440,7 @@
         </p>
         <form class="form" id="f" novalidate>
           <label class="largo">Indicador<select id="item"></select></label>
-          <label>Quadrimestre de avaliação<select id="per"></select></label>
+          <label>Período de avaliação<select id="per"></select></label>
           <label id="l-valor"><span id="r-valor">Valor</span><input type="text" inputmode="decimal" id="valor" autocomplete="off" /></label>
           <label id="l-ant"
             ><span id="r-ant">Anterior (opcional)</span><input type="text" inputmode="decimal" id="ant" autocomplete="off"
@@ -487,42 +488,46 @@
                   <td>Cobertura vacinal de poliomielite, penta, pneumocócica (&lt; 1 ano) e tríplice viral D1</td>
                   <td>1,3 cada</td>
                   <td>
-                    Com 95% ou mais: manter acima de 95% dá 100%; cair mas seguir na mediana estadual ou acima dá 75%; cair abaixo da
-                    mediana dá 0%. Abaixo de 95%, a nota depende da mediana e de subir ou cair.
+                    Com 95% ou mais: manter dá 100%; cair mas seguir acima da mediana estadual dá 75%; cair abaixo da mediana dá 0%. Entre a
+                    mediana e 95%: subir dá 100%; manter ou cair sem sair da mediana, 75%; abaixo da mediana, 0%. Abaixo da mediana: subir e
+                    alcançá-la dá 100%; manter ou subir sem alcançá-la, 50%; cair, 0%. Se a mediana estadual for 95% ou mais, só vale manter
+                    95%.
                   </td>
-                  <td>SIPNI / SINASC</td>
+                  <td>RNDS / SINASC</td>
                 </tr>
                 <tr>
                   <td>Cobertura da eSF</td>
                   <td>0,8</td>
                   <td>
                     Média do quadrimestre: 70% ou mais dá 100%; de 50% a menos de 70%, 50%; de 15% a menos de 50%, 25%; abaixo de 15%, 0%.
-                    Cálculo: nº de eSF × 3.500 ÷ população.
                   </td>
-                  <td>e-Gestor APS</td>
+                  <td>e-Gestor APS (histórico de cobertura)</td>
                 </tr>
                 <tr>
                   <td>Internações por causas sensíveis à APS</td>
                   <td>0,8</td>
                   <td>Abaixo da média estadual dá 100%; igual ou acima, 50%.</td>
-                  <td>Tabnet / SIH</td>
+                  <td>Tabnet SES-SP</td>
                 </tr>
                 <tr>
                   <td>Gestantes com sífilis tratadas adequadamente</td>
                   <td>0,8</td>
-                  <td>90% ou mais dá 100%; abaixo de 90%, 0%.</td>
-                  <td>Sinan</td>
+                  <td>
+                    Meta de 90%. Em 2026 a SES-SP atribui 100% a todos os municípios, por insuficiência de parâmetros, até redefinir o
+                    indicador.
+                  </td>
+                  <td>Sinan e sistemas da APS</td>
                 </tr>
                 <tr>
-                  <td>Cobertura de HPV (9 a 14 anos, meninas e meninos)</td>
-                  <td>0,8</td>
-                  <td>Mesma lógica das vacinas, com meta de 90%.</td>
-                  <td>RNDS / SIPNI / painel do MS</td>
+                  <td>Cobertura de HPV (9 a 14 anos), feminino e masculino</td>
+                  <td>0,4 cada</td>
+                  <td>Mesma lógica das vacinas, com meta de 90%, apurada em separado para meninas e meninos. Compara 2024 com 2025.</td>
+                  <td>Tabnet / RNDS / IBGE</td>
                 </tr>
                 <tr>
                   <td>LIRAa (Aedes aegypti)</td>
                   <td>0,8</td>
-                  <td>Depende de o levantamento ter sido realizado.</td>
+                  <td>Realização do 1º, 3º e 4º ciclos do levantamento em 2026.</td>
                   <td>Sisaweb</td>
                 </tr>
                 <tr>
@@ -550,31 +555,34 @@
             <table>
               <thead>
                 <tr>
-                  <th>Parcela (pagamento)</th>
-                  <th>Quadrimestre de avaliação</th>
-                  <th>Comparado com</th>
+                  <th>Competência de pagamento</th>
+                  <th>Período de avaliação</th>
+                  <th>Período de comparação</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>1ª · maio de 2026</td>
-                  <td>3º quadrimestre de 2025 (setembro a dezembro)</td>
-                  <td>2º quadrimestre de 2025 (maio a agosto)</td>
+                  <td>Q1.2026 · maio</td>
+                  <td>Q3.2025 (setembro a dezembro)</td>
+                  <td>Q2.2025 (maio a agosto)</td>
                 </tr>
                 <tr>
-                  <td>2ª · setembro de 2026</td>
-                  <td>1º quadrimestre de 2026 (janeiro a abril)</td>
-                  <td>3º quadrimestre de 2025 (setembro a dezembro)</td>
+                  <td>Q2.2026 · setembro</td>
+                  <td>Q1.2026 (janeiro a abril)</td>
+                  <td>Q3.2025 (setembro a dezembro)</td>
                 </tr>
                 <tr>
-                  <td>3ª · dezembro de 2026</td>
-                  <td>2º quadrimestre de 2026 (maio a agosto)</td>
-                  <td>1º quadrimestre de 2026 (janeiro a abril)</td>
+                  <td>Q3.2026 · dezembro</td>
+                  <td>Q2.2026 (maio a agosto)</td>
+                  <td>Q1.2026 (janeiro a abril)</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p class="nota">A mortalidade infantil usa 2022 a 2024 contra 2021 a 2023.</p>
+          <p class="nota">
+            Fora do quadrimestre: o HPV compara 2024 com 2025; a mortalidade infantil compara a janela de 2021 a 2023 com a de 2022 a 2024;
+            o LIRAa vale pelo ciclo da própria competência de pagamento (1º, 3º e 4º ciclos de 2026); o óbito materno usa o ano de 2024.
+          </p>
         </div>
 
         <div class="bloco">
@@ -656,7 +664,7 @@
           ' de 10 pontos' +
           (c.nota.extra ? ' + 10 pontos percentuais do ponto extra (sem óbito materno)' : '') +
           '</div></div>' +
-          '<div class="card"><small>Indicadores com dado</small><div class="v">' +
+          '<div class="card"><small>Itens com dado</small><div class="v">' +
           n +
           ' de ' +
           c.linhas.length +
@@ -669,23 +677,23 @@
               '%.'
             : 'Todos os indicadores têm dado.') +
           '</div></div>' +
-          '<div class="card"><small>Quadrimestre de avaliação</small><div class="v" style="font-size:20px">' +
+          '<div class="card"><small>Período de avaliação</small><div class="v" style="font-size:20px">' +
           NOMEQ(parcela.p) +
-          '</div><div class="s">Comparado com o ' +
+          '</div><div class="s">Período de comparação: ' +
           NOMEQ(parcela.ant) +
-          '. Parcela paga em ' +
-          parcela.n.split(' · ')[1] +
+          '. Competência de pagamento ' +
+          parcela.c +
+          ', paga em ' +
+          parcela.mes +
           '.</div></div>';
         PEND = pendencias(c);
         $('p-pend').hidden = !PEND.length;
         $('b-pend').textContent = 'Preencher pendências (' + PEND.length + ')';
-        $('t-pend').textContent = PEND.length
-          ? 'Abre um formulário único com tudo o que falta para a ' + parcela.n.split(' · ')[0] + ' parcela.'
-          : '';
+        $('t-pend').textContent = PEND.length ? 'Abre um formulário único com tudo o que falta para a competência ' + parcela.c + '.' : '';
         $('tab').innerHTML =
-          '<thead><tr><th>Indicador</th><th class="n">Peso</th><th>Valor<small>' +
+          '<thead><tr><th>Indicador</th><th class="n">Peso</th><th>Valor<small>avaliação: ' +
           NOMEQ(parcela.p) +
-          '</small></th><th>Comparação<small>' +
+          '</small></th><th>Comparação<small>comparação: ' +
           NOMEQ(parcela.ant) +
           ' e referência estadual</small></th><th>Resultado</th><th class="n">Pontos</th></tr></thead><tbody>' +
           c.linhas
@@ -693,6 +701,7 @@
               (x) =>
                 '<tr><td>' +
                 esc(x.it.nome) +
+                (periodoDe(x.it, parcela) ? '<small>Período: ' + esc(periodoDe(x.it, parcela)) + '</small>' : '') +
                 (x.d.origem ? '<small>Origem: ' + esc(x.d.origem) + '</small>' : '') +
                 '</td><td class="n">' +
                 fmtE(x.it.peso, 1) +
@@ -709,21 +718,24 @@
                 '</td></tr>',
             )
             .join('') +
-          '<tr><td><b>Óbito materno no ano</b><small>Ponto extra: sem óbito materno, soma 10 pontos percentuais, se algum indicador não chegou a 100%.</small></td><td class="n">—</td><td colspan="4">' +
+          '<tr><td><b>Mortalidade materna</b><small>Bônus: sem óbito materno no ano de avaliação (2024), acréscimo de até 1 ponto. Com óbito, não há bônus nem perda.</small></td><td class="n">—</td><td colspan="4">' +
           (c.ob ? (c.ob.valor === 0 ? 'sem óbito materno informado' : 'com óbito materno informado') : 'não lançado') +
           '</td></tr></tbody>';
         $('nota-calc').textContent =
-          'A nota é a soma de peso × percentual de cada indicador, dividida por 10, aplicada sobre a parte variável (50% do incentivo em 2026). Os percentuais por faixa seguem a CIB 117/2023, mantida pela CIB 150/2025; os valores oficiais valem sobre este cálculo.';
+          'A nota é a soma de peso × percentual de cada indicador, dividida por 10, aplicada sobre a parte variável (50% do incentivo em 2026). As faixas foram conferidas com as páginas de regras do painel oficial da SES-SP; os valores oficiais valem sobre este cálculo.';
       }
       // Formulário: mostra só os campos de cada indicador.
-      const ITEM_FORM = R.ITENS.concat([
+      // A cobertura de eSF é lançada em percentual (item esf_cobertura); o item antigo, em número de equipes, não é mais oferecido.
+      const ITEM_FORM = R.ITENS.map((i) =>
+        i.tipo === 'esf' ? { ...i, id: 'esf_cobertura', nome: 'Cobertura de eSF: média do quadrimestre (%)' } : i,
+      ).concat([
         { id: 'obito_materno', nome: 'Óbito materno no ano (1 = houve, 0 = não houve)', tipo: 'materno' },
         { id: 'alvo_menor1', nome: 'População-alvo: crianças menores de 1 ano (nascidos vivos do ano)', tipo: 'alvo' },
         { id: 'alvo_1ano', nome: 'População-alvo: crianças de 1 ano (tríplice viral D1)', tipo: 'alvo' },
         { id: 'alvo_hpv', nome: 'População-alvo: 9 a 14 anos (HPV)', tipo: 'alvo' },
       ]);
       $('item').innerHTML = ITEM_FORM.map((i) => '<option value="' + i.id + '">' + esc(i.nome) + '</option>').join('');
-      $('per').innerHTML = PARCELAS.map((P) => '<option value="' + P.p + '">' + NOMEQ(P.p) + ' · parcela ' + P.n + '</option>').join('');
+      $('per').innerHTML = PARCELAS.map((P) => '<option value="' + P.p + '">' + NOMEQ(P.p) + ' · pagamento ' + P.n + '</option>').join('');
       $('per').value = PARCELAS[2].p;
       function campos() {
         const it = ITEM_FORM.find((i) => i.id === $('item').value),
@@ -737,7 +749,7 @@
         mostrar('l-qa', t === 'mortalidade');
         $('r-valor').textContent =
           t === 'esf'
-            ? 'Média de eSF no quadrimestre (opcional: a composição do PEC é usada se ficar vazio)'
+            ? 'Cobertura média de eSF no quadrimestre (%), do e-Gestor APS'
             : t === 'liraa'
               ? 'Realizado? (1 = sim, 0 = não)'
               : t === 'materno'
@@ -825,15 +837,18 @@
           ['quartil', 'Quartil atual (1 a 4)'],
           ['quartilAnt', 'Quartil anterior (1 a 4)'],
         ],
-        esf: [['valor', 'Média de eSF no quadrimestre']],
+        esf: [['valor', 'Cobertura média de eSF no quadrimestre (%)']],
         materno: [['valor', 'Houve óbito materno no ano?', 'sn']],
       };
       // O que falta: indicadores sem resultado e o óbito materno (ponto extra) ainda não informado.
       function pendencias(c) {
-        const ps = c.linhas.filter((x) => x.r.pct === null).map((x) => ({ it: x.it, tipo: x.it.tipo, motivo: x.r.motivo }));
+        // A eSF fica pendente enquanto só houver a estimativa do PEC; o lançamento vai para o item do percentual oficial.
+        const ps = c.linhas
+          .filter((x) => x.r.pct === null || (x.it.tipo === 'esf' && !x.d.oficial))
+          .map((x) => ({ it: x.it.tipo === 'esf' ? { ...x.it, id: 'esf_cobertura' } : x.it, tipo: x.it.tipo, motivo: x.r.motivo }));
         if (!c.ob)
           ps.push({
-            it: { id: 'obito_materno', nome: 'Óbito materno no ano', peso: null },
+            it: { id: 'obito_materno', nome: 'Mortalidade materna (óbito no ano de 2024)', peso: null },
             tipo: 'materno',
             motivo: 'Ponto extra: sem óbito materno, a nota ganha 10 pontos percentuais.',
           });
@@ -841,10 +856,11 @@
       }
       function abrirPendencias() {
         $('i-pend').textContent =
+          'Competência de pagamento ' +
           parcela.n +
-          ': avalia o ' +
+          ': período de avaliação ' +
           NOMEQ(parcela.p) +
-          ' e compara com o ' +
+          ', período de comparação ' +
           NOMEQ(parcela.ant) +
           '. Preencha o que tiver; o que ficar em branco continua pendente. Use os dados oficiais do painel da SES-SP.';
         $('m-pend').textContent = '';
