@@ -194,10 +194,10 @@ function desenharTudo() {
   $('lbParcela').hidden = !(tipo === 'estadual' || tipo === 'completo' || tipo === 'geral');
   $('lbUn').hidden = tipo === 'estadual' || tipo === 'agrupado';
   $('lbEq').hidden = tipo !== 'equipes';
-  $('lbProf').hidden = $('opcProf').hidden = tipo !== 'profissionais';
+  $('lbProf').hidden = $('lbCbo').hidden = $('opcProf').hidden = tipo !== 'profissionais';
   $('eq').disabled = $('prof').disabled = false;
-  // Por profissional: unidade > equipe > profissional. A unidade libera as equipes dela e os profissionais; a equipe
-  // escolhida reduz a lista de profissionais.
+  // Por profissional: unidade > equipe > ocupação (CBO) > profissional. A unidade libera as equipes dela e os profissionais; a equipe
+  // e a ocupação escolhidas reduzem a lista de profissionais. A ocupação funciona também sem unidade (ex.: todos os médicos do município).
   if (tipo === 'profissionais') {
     $('lbEq').hidden = false;
     const daUn = profissionaisDe(un),
@@ -211,7 +211,29 @@ function desenharTudo() {
     $('eq').value = un && eqs.some((e) => '=' + e === eqAtual) ? eqAtual : '';
     $('eq').disabled = !un;
     const eqSel = $('eq').value,
-      ps = daUn.filter((p) => !eqSel || '=' + (p.equipe || '') === eqSel),
+      daEq = daUn.filter((p) => !eqSel || '=' + (p.equipe || '') === eqSel);
+    // Ocupações presentes no recorte: primeiro as categorias inteiras, depois cada CBO, com a contagem.
+    const cats = [...new Set(daEq.map((p) => p.categoria).filter(Boolean))].sort(ordPt),
+      cbos = [...new Set(daEq.map((p) => p.cbo || '').filter(Boolean))].sort(ordPt),
+      cboAtual = $('cbo').value;
+    $('cbo').innerHTML =
+      '<option value="">Todas (' +
+      daEq.length +
+      ')</option><optgroup label="Categoria">' +
+      cats
+        .map(
+          (c) => '<option value="' + esc('cat:' + c) + '">' + esc(c) + ' (' + daEq.filter((p) => p.categoria === c).length + ')</option>',
+        )
+        .join('') +
+      '</optgroup><optgroup label="Ocupação (CBO)">' +
+      cbos
+        .map(
+          (c) => '<option value="' + esc('cbo:' + c) + '">' + esc(c) + ' (' + daEq.filter((p) => (p.cbo || '') === c).length + ')</option>',
+        )
+        .join('') +
+      '</optgroup>';
+    $('cbo').value = cats.some((c) => 'cat:' + c === cboAtual) || cbos.some((c) => 'cbo:' + c === cboAtual) ? cboAtual : '';
+    const ps = daEq.filter(filtroCbo($('cbo').value)),
       atual = $('prof').value;
     $('prof').innerHTML =
       '<option value="">' +
@@ -265,10 +287,12 @@ function desenharTudo() {
       $('prof').value,
       { abs: $('incAbs').checked, hor: $('incHor').checked, ocio: $('incOcio').checked, eq: $('incEq').checked },
       eqP ? eqP.slice(1) : null,
+      $('cbo').value,
     );
     abr =
       (un || 'Todas as unidades') +
       (eqP ? ' · ' + (eqP.slice(1) || 'sem equipe') : '') +
+      ($('cbo').value ? ' · ' + $('cbo').value.slice(4) : '') +
       ($('prof').value ? ' · profissional selecionado' : eqP ? ' · todos os profissionais da equipe' : ' · todos os profissionais');
   }
   if (tipo === 'estadual' || tipo === 'completo') corpo += secEstadual();
@@ -436,7 +460,7 @@ async function iniciar() {
     desenhar();
   };
   $('eq').onchange = () => desenhar();
-  ['opRef', 'opLeg', 'opSerie', 'opPers', 'opPad', 'prof', 'incAbs', 'incHor', 'incOcio', 'incEq'].forEach(
+  ['opRef', 'opLeg', 'opSerie', 'opPers', 'opPad', 'prof', 'cbo', 'incAbs', 'incHor', 'incOcio', 'incEq'].forEach(
     (id) => ($(id).onchange = () => desenhar()),
   );
   $('orient').onchange = () => desenhar();

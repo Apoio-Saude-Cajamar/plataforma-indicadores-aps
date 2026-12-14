@@ -67,7 +67,7 @@ const escEquipes = (ts) => ({
 });
 const filtroDe = (E) => (l) => (!E.uns || E.uns.has(l.unidade)) && (!E.eqs || E.eqs.has(l.unidade + '|' + l.equipe));
 const legEnt = (E) =>
-  '<div class="leg"><span><i class="k-r"></i>Regular</span><span><i class="k-s"></i>Suficiente</span><span><i class="k-b"></i>Bom</span><span><i class="k-o"></i>Ótimo</span><span><i style="background:#1F3C72"></i>Resultado</span>' +
+  '<div class="leg"><span><i class="k-r"></i>Regular</span><span><i class="k-s"></i>Suficiente</span><span><i class="k-b"></i>Bom</span><span><i class="k-o"></i>Ótimo</span><span><i style="background:#1F3C72;width:4px;border-radius:2px"></i>Resultado</span>' +
   (E.ref ? '<span><i class="tri"></i>Município (referência)</span>' : '') +
   '</div>';
 // Corpo de um dossiê: réguas por grupo e, para o que não tem faixa, uma tabela. csvl acumula as linhas do CSV.
