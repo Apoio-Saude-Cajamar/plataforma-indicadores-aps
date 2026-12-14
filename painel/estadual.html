@@ -866,8 +866,9 @@
         $('m-pend').textContent = '';
         $('m-pend').className = 'msg';
         $('c-pend').innerHTML = PEND.map((pd, i) => {
+          // Nos indicadores anuais o "anterior" não vem do quadrimestre passado.
           const l = vig(pd.it.id, parcela.p),
-            ant = vig(pd.it.id, parcela.ant);
+            ant = ANUAL(pd.it) || pd.tipo === 'materno' ? null : vig(pd.it.id, parcela.ant);
           return (
             '<fieldset><legend>' +
             esc(pd.it.nome) +
