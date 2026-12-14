@@ -28,17 +28,30 @@ function periodoDe(it, P) {
   if (it.tipo === 'materno') return 'ano de 2024';
   return '';
 }
+// HPV, mortalidade infantil e óbito materno usam ano ou janela de anos: o mesmo dado vale para as três competências de 2026.
+const ANUAL = (it) => /^hpv/.test(it.id) || it.tipo === 'mortalidade' || it.tipo === 'materno';
+// Último lançamento do item em qualquer competência do ano (para os indicadores anuais).
+function doAno(id) {
+  const ps = PARCELAS.map((P) => P.p);
+  return LANC.filter((l) => l.item === id && ps.includes(l.periodo)).sort((a, b) => b.periodo.localeCompare(a.periodo))[0] || null;
+}
 function dadosItem(it, P) {
   // Lançamento do próprio item; o HPV feminino e o masculino aceitam o lançamento antigo, que era único.
-  const l = vig(it.id, P.p) || (it.legado ? vig(it.legado, P.p) : null),
-    ant = vig(it.id, P.ant) || (it.legado ? vig(it.legado, P.ant) : null);
+  // Nos anuais, sem lançamento na competência vale o de outra competência do ano, e não há "anterior" vindo do quadrimestre passado.
+  const anual = ANUAL(it);
+  const l =
+      vig(it.id, P.p) || (it.legado ? vig(it.legado, P.p) : null) || (anual ? doAno(it.id) || (it.legado ? doAno(it.legado) : null) : null),
+    ant = anual ? null : vig(it.id, P.ant);
   const d = {
     valor: l ? l.valor : null,
     anterior: l && l.anterior != null ? l.anterior : ant ? ant.valor : null,
     mediana: l ? l.mediana : null,
     quartil: l ? l.quartil : null,
     quartilAnt: l && l.quartilAnt != null ? l.quartilAnt : ant ? ant.quartil : null,
-    origem: l ? (l.item === it.id ? 'lançamento' : 'lançamento único de HPV (média de feminino e masculino)') : null,
+    origem: l
+      ? (l.item === it.id ? 'lançamento' : 'lançamento único de HPV (média de feminino e masculino)') +
+        (l.periodo !== P.p ? ', feito na competência de ' + PARCELAS.find((x) => x.p === l.periodo).c : '')
+      : null,
   };
   if (it.id === 'mortalidade' && l && l.anterior == null && ant) {
     d.anterior = ant.valor;
@@ -72,7 +85,7 @@ function calcular() {
     return { it, d, r };
   });
   const res = linhas.map((x) => ({ peso: x.it.peso, pct: x.r.pct }));
-  const ob = vig('obito_materno', parcela.p);
+  const ob = vig('obito_materno', parcela.p) || doAno('obito_materno');
   return { linhas, res, nota: R.nota(res, ob ? ob.valor === 0 : undefined), ob };
 }
 function pill(p) {
