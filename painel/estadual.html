@@ -439,7 +439,7 @@
         </p>
         <form class="form" id="f" novalidate>
           <label class="largo">Indicador<select id="item"></select></label>
-          <label>Quadrimestre avaliado<select id="per"></select></label>
+          <label>Quadrimestre de avaliação<select id="per"></select></label>
           <label id="l-valor"><span id="r-valor">Valor</span><input type="text" inputmode="decimal" id="valor" autocomplete="off" /></label>
           <label id="l-ant"
             ><span id="r-ant">Anterior (opcional)</span><input type="text" inputmode="decimal" id="ant" autocomplete="off"
@@ -550,26 +550,26 @@
             <table>
               <thead>
                 <tr>
-                  <th>Parcela</th>
-                  <th>Período avaliado</th>
+                  <th>Parcela (pagamento)</th>
+                  <th>Quadrimestre de avaliação</th>
                   <th>Comparado com</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>1ª · maio</td>
-                  <td>3º quadrimestre de 2025</td>
-                  <td>2º quadrimestre de 2025</td>
+                  <td>1ª · maio de 2026</td>
+                  <td>3º quadrimestre de 2025 (setembro a dezembro)</td>
+                  <td>2º quadrimestre de 2025 (maio a agosto)</td>
                 </tr>
                 <tr>
-                  <td>2ª · setembro</td>
-                  <td>1º quadrimestre de 2026</td>
-                  <td>3º quadrimestre de 2025</td>
+                  <td>2ª · setembro de 2026</td>
+                  <td>1º quadrimestre de 2026 (janeiro a abril)</td>
+                  <td>3º quadrimestre de 2025 (setembro a dezembro)</td>
                 </tr>
                 <tr>
-                  <td>3ª · dezembro</td>
+                  <td>3ª · dezembro de 2026</td>
                   <td>2º quadrimestre de 2026 (maio a agosto)</td>
-                  <td>1º quadrimestre de 2026</td>
+                  <td>1º quadrimestre de 2026 (janeiro a abril)</td>
                 </tr>
               </tbody>
             </table>
@@ -669,11 +669,11 @@
               '%.'
             : 'Todos os indicadores têm dado.') +
           '</div></div>' +
-          '<div class="card"><small>Período avaliado</small><div class="v" style="font-size:20px">' +
+          '<div class="card"><small>Quadrimestre de avaliação</small><div class="v" style="font-size:20px">' +
           NOMEQ(parcela.p) +
           '</div><div class="s">Comparado com o ' +
           NOMEQ(parcela.ant) +
-          '. Pagamento em ' +
+          '. Parcela paga em ' +
           parcela.n.split(' · ')[1] +
           '.</div></div>';
         PEND = pendencias(c);
@@ -723,7 +723,7 @@
         { id: 'alvo_hpv', nome: 'População-alvo: 9 a 14 anos (HPV)', tipo: 'alvo' },
       ]);
       $('item').innerHTML = ITEM_FORM.map((i) => '<option value="' + i.id + '">' + esc(i.nome) + '</option>').join('');
-      $('per').innerHTML = PARCELAS.map((P) => '<option value="' + P.p + '">' + NOMEQ(P.p) + ' (' + P.n + ')</option>').join('');
+      $('per').innerHTML = PARCELAS.map((P) => '<option value="' + P.p + '">' + NOMEQ(P.p) + ' · parcela ' + P.n + '</option>').join('');
       $('per').value = PARCELAS[2].p;
       function campos() {
         const it = ITEM_FORM.find((i) => i.id === $('item').value),
