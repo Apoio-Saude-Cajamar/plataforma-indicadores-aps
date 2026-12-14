@@ -165,10 +165,13 @@ function blocoEquipe(comp, p) {
 }
 // Uma página (ou mais) por profissional, com o nome no topo de todas elas, na ordem unidade > equipe > profissional.
 // inc: quais blocos entram. equipe: nome da equipe escolhida ('' = sem equipe) ou null para todas.
-function secProfissionais(comp, un, sel, inc, equipe) {
+// Filtro de ocupação: "cat:Médico" pega a categoria inteira; "cbo:<nome>" pega uma ocupação (CBO) específica.
+const filtroCbo = (v) => (p) => !v || (v.startsWith('cat:') ? p.categoria === v.slice(4) : (p.cbo || '') === v.slice(4));
+function secProfissionais(comp, un, sel, inc, equipe, cbo) {
   if (!ehGestor()) return '<h2>Relatório por profissional</h2><p class="vazio">Este relatório é restrito a administradores e gestores.</p>';
   let ps = profissionaisDe(un);
   if (equipe != null) ps = ps.filter((p) => (p.equipe || '') === equipe);
+  ps = ps.filter(filtroCbo(cbo));
   if (sel) ps = ps.filter((p) => chaveProf(p) === sel);
   if (!ps.length)
     return (
