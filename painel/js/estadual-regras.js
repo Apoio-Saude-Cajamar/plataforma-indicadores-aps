@@ -1,4 +1,5 @@
-// Regras de pontuação da parte variável do IGM SUS Paulista (Deliberação CIB 150/2025, que mantém a lógica da CIB 117/2023).
+// Regras de pontuação da parte variável do IGM SUS Paulista em 2026 (Deliberação CIB 150/2025 e Nota Técnica da Deliberação CIB 25/2026),
+// conferidas com as páginas de regras do painel oficial da SES-SP (NIES) em 14/12/2026.
 // Funções puras: recebem números e devolvem { pct, motivo } (pct de 0 a 1, ou null quando falta dado).
 (function (raiz) {
   const POP = 100000,
@@ -12,7 +13,9 @@
     { id: 'esf', nome: 'Cobertura da eSF', peso: 0.8, tipo: 'esf' },
     { id: 'internacoes', nome: 'Internações por causas sensíveis à APS', peso: 0.8, tipo: 'internacoes' },
     { id: 'sifilis', nome: 'Gestantes com sífilis tratadas adequadamente', peso: 0.8, tipo: 'sifilis' },
-    { id: 'hpv', nome: 'Cobertura de HPV (9 a 14 anos)', peso: 0.8, tipo: 'vacina', meta: 90 },
+    // O HPV é um indicador de peso 0,8 apurado em duas metades: feminino e masculino, 0,4 cada.
+    { id: 'hpv_fem', nome: 'Cobertura de HPV feminino (9 a 14 anos)', peso: 0.4, tipo: 'vacina', meta: 90, legado: 'hpv' },
+    { id: 'hpv_masc', nome: 'Cobertura de HPV masculino (9 a 14 anos)', peso: 0.4, tipo: 'vacina', meta: 90, legado: 'hpv' },
     { id: 'liraa', nome: 'LIRAa (Aedes aegypti)', peso: 0.8, tipo: 'liraa' },
     { id: 'mortalidade', nome: 'Mortalidade infantil (janela de 3 anos)', peso: 0.8, tipo: 'mortalidade' },
   ];
@@ -22,6 +25,11 @@
   function vacina(v, a, m, meta) {
     if (!num(v) || !num(a) || !num(m))
       return { pct: null, motivo: 'Faltam a cobertura do período, a do período anterior ou a mediana estadual.' };
+    // Exceção da norma: com a mediana estadual na meta ou acima, o critério é só manter a cobertura na meta.
+    if (m >= meta)
+      return v >= meta
+        ? { pct: 1, motivo: 'Mediana estadual na meta ou acima: basta manter ' + meta + '% ou mais.' }
+        : { pct: 0, motivo: 'Abaixo de ' + meta + '%; com a mediana estadual na meta ou acima, só vale manter a meta.' };
     if (a >= meta)
       return v >= meta
         ? { pct: 1, motivo: 'Seguiu em ' + meta + '% ou mais.' }
@@ -43,9 +51,9 @@
   function cobertura(nEsf, pop) {
     return num(nEsf) && pop > 0 ? Math.min(100, ((nEsf * TETO_ESF) / pop) * 100) : null;
   }
-  function esf(nEsf, pop) {
-    const c = cobertura(nEsf, pop);
-    if (c === null) return { pct: null, motivo: 'Falta o número de eSF.' };
+  // Faixas da média do quadrimestre (fonte oficial: histórico de cobertura do e-Gestor APS).
+  function esfPct(c) {
+    if (!num(c)) return { pct: null, motivo: 'Falta a cobertura de eSF.' };
     return c >= 70
       ? { pct: 1, motivo: '70% ou mais.' }
       : c >= 50
@@ -54,13 +62,21 @@
           ? { pct: 0.25, motivo: 'De 15% a menos de 50%.' }
           : { pct: 0, motivo: 'Abaixo de 15%.' };
   }
+  // Sem o percentual oficial, estima pelo número de eSF × 3.500 ÷ população.
+  function esf(nEsf, pop) {
+    const c = cobertura(nEsf, pop);
+    return c === null ? { pct: null, motivo: 'Falta a cobertura de eSF.' } : esfPct(c);
+  }
   function internacoes(v, media) {
     if (!num(v) || !num(media)) return { pct: null, motivo: 'Faltam o valor do município e a média estadual.' };
     return v < media ? { pct: 1, motivo: 'Abaixo da média estadual.' } : { pct: 0.5, motivo: 'Igual ou acima da média estadual.' };
   }
   function sifilis(v) {
     if (!num(v)) return { pct: null, motivo: 'Falta o percentual.' };
-    return v >= 90 ? { pct: 1, motivo: '90% ou mais.' } : { pct: 0, motivo: 'Abaixo de 90%.' };
+    // A meta é 90%. Em 2026, por insuficiência de parâmetros, a SES-SP atribui 100% a todos os municípios até redefinir o indicador.
+    return v >= 90
+      ? { pct: 1, motivo: '90% ou mais.' }
+      : { pct: 1, motivo: 'Abaixo da meta de 90%, mas a SES-SP atribui 100% a todos os municípios até redefinir o indicador.' };
   }
   function liraa(feito) {
     if (!num(feito)) return { pct: null, motivo: 'Informe se o levantamento foi realizado (1 = sim, 0 = não).' };
@@ -98,7 +114,7 @@
       case 'vacina':
         return vacina(d.valor, d.anterior, d.mediana, item.meta);
       case 'esf':
-        return esf(d.nEsf, pop || POP);
+        return num(d.cobertura) ? esfPct(d.cobertura) : esf(d.nEsf, pop || POP);
       case 'internacoes':
         return internacoes(d.valor, d.mediana);
       case 'sifilis':
@@ -155,7 +171,23 @@
       cobertura: num(alvo) && alvo > 0 ? (doses / alvo) * 100 : null,
     };
   }
-  const API = { estimativa, DEF, POP, TETO_ESF, ITENS, vacina, cobertura, esf, internacoes, sifilis, liraa, mortalidade, pontuar, nota };
+  const API = {
+    estimativa,
+    DEF,
+    POP,
+    TETO_ESF,
+    ITENS,
+    vacina,
+    cobertura,
+    esf,
+    esfPct,
+    internacoes,
+    sifilis,
+    liraa,
+    mortalidade,
+    pontuar,
+    nota,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.ESTADUAL_REGRAS = API;
 })(typeof window !== 'undefined' ? window : globalThis);

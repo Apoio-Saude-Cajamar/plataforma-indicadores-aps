@@ -23,7 +23,7 @@ test('vacina: abaixo da mediana', () => {
 test('vacina sem dado fica pendente', () => assert.equal(R.vacina(98, null, 90, 95).pct, null));
 test('internações, sífilis e LIRAa', () => {
   assert.equal(R.internacoes(20, 25).pct, 1); assert.equal(R.internacoes(25, 25).pct, 0.5);
-  assert.equal(R.sifilis(90).pct, 1); assert.equal(R.sifilis(89.9).pct, 0);
+  assert.equal(R.sifilis(90).pct, 1); assert.equal(R.sifilis(89.9).pct, 1); assert.match(R.sifilis(89.9).motivo, /100% a todos/);
   assert.equal(R.liraa(1).pct, 1); assert.equal(R.liraa(0).pct, 0);
 });
 test('mortalidade infantil por quartil', () => {
@@ -51,4 +51,12 @@ test('estimativa de vacina pelo PEC: doses acumuladas de janeiro ao fim do quadr
   assert.equal(R.estimativa('polio', linhas, '2026-Q2', 250).completo, false, 'faltam os meses de maio a agosto');
   assert.equal(R.estimativa('polio', linhas, '2025-Q1', 250), null, 'sem meses do ano');
   assert.equal(R.estimativa('polio', linhas, '2026-Q1', null).cobertura, null, 'sem população-alvo');
+});
+test('vacina: com a mediana estadual na meta ou acima, só vale manter a meta', () => {
+  assert.equal(R.vacina(96, 90, 99, 95).pct, 1); assert.equal(R.vacina(94, 90, 99, 95).pct, 0);
+});
+test('eSF pelo percentual oficial e HPV em duas metades', () => {
+  assert.equal(R.esfPct(77.3).pct, 1); assert.equal(R.esfPct(59.6).pct, 0.5); assert.equal(R.esfPct(20).pct, 0.25); assert.equal(R.esfPct(10).pct, 0);
+  assert.equal(R.pontuar(R.ITENS.find(i => i.tipo === 'esf'), { cobertura: 53.9, nEsf: 23 }, 100000).pct, 0.5);
+  assert.deepEqual(R.ITENS.filter(i => /^hpv/.test(i.id)).map(i => i.peso), [0.4, 0.4]);
 });

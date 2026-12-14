@@ -2,13 +2,16 @@
 // Usa as variáveis globais LANC, VAC, NESF e parcela, declaradas pela página; as regras vêm de estadual-regras.js.
 const R = window.ESTADUAL_REGRAS;
 const PARCELAS = [
-  { n: '1ª · maio', p: '2025-Q3', ant: '2025-Q2' },
-  { n: '2ª · setembro', p: '2026-Q1', ant: '2025-Q3' },
-  { n: '3ª · dezembro', p: '2026-Q2', ant: '2026-Q1' },
+  // c = competência de pagamento, como no painel oficial da SES-SP; p = período de avaliação; ant = período de comparação.
+  { c: 'Q1.2026', mes: 'maio de 2026', n: 'Q1.2026 · maio', p: '2025-Q3', ant: '2025-Q2' },
+  { c: 'Q2.2026', mes: 'setembro de 2026', n: 'Q2.2026 · setembro', p: '2026-Q1', ant: '2025-Q3' },
+  { c: 'Q3.2026', mes: 'dezembro de 2026', n: 'Q3.2026 · dezembro', p: '2026-Q2', ant: '2026-Q1' },
 ];
+// Meses de cada quadrimestre, para o nome não deixar dúvida sobre o período (a parcela paga o quadrimestre encerrado antes).
+const MESES_Q = { 1: 'janeiro a abril', 2: 'maio a agosto', 3: 'setembro a dezembro' };
 const NOMEQ = (p) => {
   const [a, q] = p.split('-Q');
-  return q + 'º quadrimestre de ' + a;
+  return 'Q' + q + '.' + a + ' (' + MESES_Q[q] + ')';
 };
 const fmtE = (v, c = 1) => (v == null ? '—' : v.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: c }));
 const vig = (item, per) => LANC.find((l) => l.item === item && l.periodo === per) || null;
@@ -17,16 +20,25 @@ function alvo(id, per) {
   const l = LANC.filter((x) => x.item === id && x.periodo.startsWith(ano)).sort((a, b) => b.periodo.localeCompare(a.periodo))[0];
   return l ? l.valor : null;
 }
+// Indicadores que não seguem o quadrimestre de avaliação: o que o painel oficial usa em 2026.
+function periodoDe(it, P) {
+  if (/^hpv/.test(it.id)) return 'anos: 2024 comparado com 2025';
+  if (it.tipo === 'mortalidade') return 'janelas: 2021 a 2023 comparada com 2022 a 2024';
+  if (it.tipo === 'liraa') return 'ciclo do ' + P.c;
+  if (it.tipo === 'materno') return 'ano de 2024';
+  return '';
+}
 function dadosItem(it, P) {
-  const l = vig(it.id, P.p),
-    ant = vig(it.id, P.ant);
+  // Lançamento do próprio item; o HPV feminino e o masculino aceitam o lançamento antigo, que era único.
+  const l = vig(it.id, P.p) || (it.legado ? vig(it.legado, P.p) : null),
+    ant = vig(it.id, P.ant) || (it.legado ? vig(it.legado, P.ant) : null);
   const d = {
     valor: l ? l.valor : null,
     anterior: l && l.anterior != null ? l.anterior : ant ? ant.valor : null,
     mediana: l ? l.mediana : null,
     quartil: l ? l.quartil : null,
     quartilAnt: l && l.quartilAnt != null ? l.quartilAnt : ant ? ant.quartil : null,
-    origem: l ? 'lançamento' : null,
+    origem: l ? (l.item === it.id ? 'lançamento' : 'lançamento único de HPV (média de feminino e masculino)') : null,
   };
   if (it.id === 'mortalidade' && l && l.anterior == null && ant) {
     d.anterior = ant.valor;
@@ -43,9 +55,13 @@ function dadosItem(it, P) {
     }
   }
   if (it.tipo === 'esf') {
-    d.nEsf = l ? l.valor : NESF;
-    d.origem = l ? 'lançamento' : NESF != null ? 'PEC (composição)' : null;
-    d.valor = d.nEsf;
+    // Oficial: percentual do e-Gestor lançado para o quadrimestre. Sem ele, estimativa pelas equipes (lançadas ou lidas no PEC hoje).
+    const of = vig('esf_cobertura', P.p);
+    d.cobertura = of ? of.valor : null;
+    d.nEsf = of ? null : l ? l.valor : NESF;
+    d.oficial = !!of;
+    d.origem = of ? 'lançamento (e-Gestor APS)' : d.nEsf != null ? 'estimativa pelas equipes de hoje no PEC (não oficial)' : null;
+    d.valor = of ? of.valor : d.nEsf;
   }
   return d;
 }
@@ -65,7 +81,12 @@ function pill(p) {
   return '<span class="pill p' + k + '">' + k + '%</span>';
 }
 function mostra(it, d) {
-  if (it.tipo === 'esf') return d.nEsf == null ? '—' : fmtE(d.nEsf, 0) + ' eSF · ' + fmtE(R.cobertura(d.nEsf, R.POP), 1) + '%';
+  if (it.tipo === 'esf')
+    return d.cobertura != null
+      ? fmtE(d.cobertura, 1) + '%'
+      : d.nEsf == null
+        ? '—'
+        : fmtE(d.nEsf, 0) + ' eSF · ' + fmtE(R.cobertura(d.nEsf, R.POP), 1) + '%';
   if (it.tipo === 'liraa') return d.valor == null ? '—' : d.valor ? 'realizado' : 'não realizado';
   if (it.tipo === 'mortalidade') return d.valor == null ? '—' : fmtE(d.valor, 2) + ' (' + (d.quartil || '?') + 'º quartil)';
   return (d.valor == null ? '—' : fmtE(d.valor, 2) + '%') + estPec(it, d);
@@ -102,7 +123,7 @@ function ref(it, d) {
 }
 function dica(x) {
   const { it, d, r } = x;
-  if (it.tipo === 'esf' && d.nEsf != null) {
+  if (it.tipo === 'esf' && d.cobertura == null && d.nEsf != null) {
     const c = R.cobertura(d.nEsf, R.POP),
       preciso = Math.ceil((0.7 * R.POP) / R.TETO_ESF);
     return r.motivo + (c < 70 ? ' Faltam ' + (preciso - d.nEsf) + ' eSF para 70%.' : '');
