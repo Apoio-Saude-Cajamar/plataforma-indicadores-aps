@@ -67,6 +67,11 @@ function dadosItem(it, P) {
       d.origem = 'estimativa do PEC (não oficial)';
     }
   }
+  // Valor da competência anterior nos indicadores sem comparação na regra: só informativo.
+  if (['esf', 'sifilis', 'liraa', 'internacoes'].includes(it.tipo)) {
+    const a = vig(it.tipo === 'esf' ? 'esf_cobertura' : it.id, P.ant);
+    d.antInfo = a ? a.valor : null;
+  }
   if (it.tipo === 'esf') {
     // Oficial: percentual do e-Gestor lançado para o quadrimestre. Sem ele, estimativa pelas equipes (lançadas ou lidas no PEC hoje).
     const of = vig('esf_cobertura', P.p);
@@ -125,13 +130,20 @@ function estPec(it, d) {
     '</small>'
   );
 }
+// Coluna Comparação. Onde a regra não compara períodos (eSF, sífilis e LIRAa têm meta fixa), mostra o valor da competência
+// anterior só como informação, para acompanhar a evolução; ele não entra na nota.
 function ref(it, d) {
-  if (it.tipo === 'esf') return '—';
-  if (it.tipo === 'liraa' || it.tipo === 'sifilis') return '—';
+  const info = (txt) =>
+    d.antInfo == null ? 'meta fixa: a regra não compara períodos' : 'anterior: ' + txt + ' (informativo, não entra na nota)';
+  if (it.tipo === 'esf') return info(fmtE(d.antInfo, 1) + '%');
+  if (it.tipo === 'sifilis') return info(fmtE(d.antInfo, 2) + '%');
+  if (it.tipo === 'liraa') return info(d.antInfo ? 'realizado' : 'não realizado');
   if (it.tipo === 'mortalidade') return d.anterior == null ? '—' : fmtE(d.anterior, 2) + ' (' + (d.quartilAnt || '?') + 'º quartil)';
   const a = d.anterior == null ? '—' : fmtE(d.anterior, 2) + '%';
   return it.tipo === 'internacoes'
-    ? 'média estadual: ' + (d.mediana == null ? '—' : fmtE(d.mediana, 2))
+    ? 'média estadual: ' +
+        (d.mediana == null ? '—' : fmtE(d.mediana, 2)) +
+        (d.antInfo == null ? '' : ' · anterior: ' + fmtE(d.antInfo, 2) + '% (informativo)')
     : a + (d.mediana != null ? ' · mediana ' + fmtE(d.mediana, 2) + '%' : '');
 }
 function dica(x) {

@@ -729,7 +729,7 @@
       const ITEM_FORM = R.ITENS.map((i) =>
         i.tipo === 'esf' ? { ...i, id: 'esf_cobertura', nome: 'Cobertura de eSF: média do quadrimestre (%)' } : i,
       ).concat([
-        { id: 'obito_materno', nome: 'Óbito materno no ano (1 = houve, 0 = não houve)', tipo: 'materno' },
+        { id: 'obito_materno', nome: 'Óbito materno no ano (0 = sem óbito, com bônus; 1 = com óbito, sem bônus)', tipo: 'materno' },
         { id: 'alvo_menor1', nome: 'População-alvo: crianças menores de 1 ano (nascidos vivos do ano)', tipo: 'alvo' },
         { id: 'alvo_1ano', nome: 'População-alvo: crianças de 1 ano (tríplice viral D1)', tipo: 'alvo' },
         { id: 'alvo_hpv', nome: 'População-alvo: 9 a 14 anos (HPV)', tipo: 'alvo' },
@@ -753,7 +753,7 @@
             : t === 'liraa'
               ? 'Realizado? (1 = sim, 0 = não)'
               : t === 'materno'
-                ? 'Houve óbito materno? (1 = sim, 0 = não)'
+                ? 'Óbito materno: 0 = sem óbito (com bônus), 1 = com óbito (sem bônus)'
                 : t === 'mortalidade'
                   ? 'Taxa da janela atual'
                   : t === 'internacoes'
@@ -838,7 +838,9 @@
           ['quartilAnt', 'Quartil anterior (1 a 4)'],
         ],
         esf: [['valor', 'Cobertura média de eSF no quadrimestre (%)']],
-        materno: [['valor', 'Houve óbito materno no ano?', 'sn']],
+        materno: [
+          ['valor', 'Óbito materno no ano de avaliação (2024)', ['Com óbito materno (sem bônus)', 'Sem óbito materno (com bônus)']],
+        ],
       };
       // O que falta: indicadores sem resultado e o óbito materno (ponto extra) ainda não informado.
       function pendencias(c) {
@@ -904,9 +906,13 @@
                       k +
                       '"><option value="">—</option><option value="1"' +
                       (v === 1 ? ' selected' : '') +
-                      '>Sim</option><option value="0"' +
+                      '>' +
+                      esc(Array.isArray(sn) ? sn[0] : 'Sim') +
+                      '</option><option value="0"' +
                       (v === 0 ? ' selected' : '') +
-                      '>Não</option></select>'
+                      '>' +
+                      esc(Array.isArray(sn) ? sn[1] : 'Não') +
+                      '</option></select>'
                     : '<input type="text" inputmode="decimal" autocomplete="off" id="' +
                       id +
                       '" data-i="' +
