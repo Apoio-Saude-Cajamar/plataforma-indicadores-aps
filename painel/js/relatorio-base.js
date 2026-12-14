@@ -20,7 +20,7 @@ function mesesDe(c) {
 }
 const ultimoMes = (c) => mesesDe(c).slice(-1)[0] || c;
 // Opções do emissor nos relatórios com régua: referência do município, legenda e série histórica.
-const OPC = { ref: true, leg: true, serie: false, pers: false, pad: false };
+const OPC = { ref: true, leg: true, serie: false, pers: false, pad: false, sep: false };
 // Meses coletados depois do fechamento (estimativa nos indicadores de situação).
 let TARDIAS = new Set();
 const mesAbr = (m) => MES_ABR[+m.slice(5, 7) - 1] + '/' + m.slice(2, 4);

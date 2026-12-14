@@ -253,7 +253,15 @@ function corpoEscopo(comp, E, csvl) {
         .join('');
   else if (comK.length)
     corpo += '<h3>Pontos de melhoria</h3><p>Todos os indicadores com conceito estão em Ótimo. Manter as práticas atuais.</p>';
-  if (otimos.length) corpo += '<h3>Em Ótimo (' + otimos.length + ')</h3>' + otimos.map((x) => x.html).join('');
+  // Opção do emissor: o que está em Ótimo começa em folha nova, separado dos pontos de melhoria (só se houver os dois).
+  if (otimos.length)
+    corpo +=
+      '<h3' +
+      (OPC.sep && melhorar.length ? ' class="qb"' : '') +
+      '>Em Ótimo (' +
+      otimos.length +
+      ')</h3>' +
+      otimos.map((x) => x.html).join('');
   if (semRes.length) corpo += '<h3>Sem resultado no período</h3>' + semRes.map((x) => x.html).join('');
   if (tab)
     corpo +=
