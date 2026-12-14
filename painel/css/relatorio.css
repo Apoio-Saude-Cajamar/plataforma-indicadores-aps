@@ -1169,3 +1169,65 @@ dialog#dlg::backdrop {
     border-top: 1px dashed #b7c2d6;
   }
 }
+
+/* Resumo em uma folha: todos os indicadores numa tabela, com a faixa do conceito na borda esquerda. */
+#doc table.res {
+  width: 100%;
+  margin: 8px 0 4px;
+  font-size: 12.5px;
+}
+#doc table.res th,
+#doc table.res td {
+  padding: 6px 10px;
+  line-height: 1.3;
+  vertical-align: top;
+}
+#doc table.res td:first-child {
+  border-left: 5px solid #8a94a6;
+  width: 27%;
+}
+#doc table.res tr.rk-r td:first-child {
+  border-left-color: #c0392b;
+}
+#doc table.res tr.rk-s td:first-child {
+  border-left-color: #d9a400;
+}
+#doc table.res tr.rk-b td:first-child {
+  border-left-color: #3b8fc9;
+}
+#doc table.res tr.rk-o td:first-child {
+  border-left-color: #2f9e6a;
+}
+#doc table.res td:last-child {
+  width: 46%;
+}
+#doc table.res td small {
+  color: #4a5670;
+}
+#doc table.res .sem {
+  color: #6b7688;
+}
+#doc table.res tr {
+  break-inside: avoid;
+}
+@media print {
+  #doc table.res {
+    font-size: 10.5px;
+    margin-top: 4px;
+  }
+  #doc table.res th,
+  #doc table.res td {
+    padding: 3px 7px;
+    line-height: 1.22;
+  }
+  /* Com o resumo, as fichas detalhadas começam em folha nova. */
+  #doc .detq {
+    break-before: page;
+  }
+}
+@media screen {
+  #doc .detq {
+    margin-top: 40px;
+    border-top: 1px dashed #b7c2d6;
+  }
+}

@@ -131,6 +131,9 @@ function corpoEscopo(comp, E, csvl) {
         fichas.push({
           cod,
           ka: null,
+          nm: nomeSem(cod, cat.nome),
+          tipo: cat.tipo,
+          vm,
           html:
             '<div class="reg"><div class="nm"><b>' +
             esc(cod) +
@@ -149,6 +152,9 @@ function corpoEscopo(comp, E, csvl) {
           g,
           ls,
           tipo: cat.tipo,
+          nm: nomeSem(cod, cat.nome),
+          vm,
+          pill: (dEq.n > 1 ? kpillDist(dEq) : kpill(k)) + (A_CONFIRMAR.has(cod) ? '*' : ''),
           doMes: (m) => {
             const tm = linhasDe(cod, [m], '');
             const gs = agregar(E.uns || E.eqs ? tm.filter(f) : tm, () => 'T').get(cod + '|T');
@@ -216,6 +222,52 @@ function corpoEscopo(comp, E, csvl) {
       (comK.length === 1 ? ' indicador com conceito' : ' indicadores com conceito') +
       (E.nivel === 'Equipe' ? '' : ', pelo resultado do conjunto') +
       '.</p></div>';
+  // Resumo em uma folha: todos os indicadores numa tabela, do pior para o melhor, com a ação principal de cada um.
+  if (OPC.resumo && fichas.length) {
+    const ORD2 = ['r', 's', 'b', 'o'];
+    const pos = (x) => (x.ka ? ORD2.indexOf(x.ka) : 9);
+    corpo +=
+      '<table class="res"><thead><tr><th>Indicador</th><th class="n">Resultado</th><th>Conceito</th>' +
+      (E.ref ? '<th class="n">Município</th>' : '') +
+      '<th>Ação principal</th></tr></thead><tbody>' +
+      fichas
+        .slice()
+        .sort((a, b) => pos(a) - pos(b))
+        .map((x) => {
+          const ac = x.ka && x.ka !== 'o' ? acoesDe(x.cod, x.v, comp, fEsc)[0] : null;
+          return (
+            '<tr class="rk-' +
+            (x.ka || 'n') +
+            '"><td><b>' +
+            esc(x.cod) +
+            '</b> · ' +
+            esc(x.nm) +
+            '</td><td class="n"><b>' +
+            (x.ka ? fmt(x.v, x.tipo) : '–') +
+            '</b></td><td>' +
+            (x.ka ? x.pill : '<span class="sem">sem resultado</span>') +
+            '</td>' +
+            (E.ref ? '<td class="n">' + fmt(x.vm, x.tipo) + '</td>' : '') +
+            '<td>' +
+            (!x.ka
+              ? 'Sem resultado no período.'
+              : x.ka === 'o'
+                ? 'Manter as práticas atuais.'
+                : ac
+                  ? esc(ac.texto) + (ac.alvo ? ' <small>(' + esc(ac.alvo) + ')</small>' : '')
+                  : '—') +
+            '</td></tr>'
+          );
+        })
+        .join('') +
+      '</tbody></table>';
+  }
+  // Fichas detalhadas: opção do emissor. Com o resumo ligado, começam em folha nova.
+  if (!OPC.det) {
+    corpo += secMelhoria(comp, fEsc, true);
+    return corpo;
+  }
+  if (OPC.resumo && fichas.length) corpo += '<div class="detq"></div>';
   if (melhorar.length)
     corpo +=
       '<h3>Pontos de melhoria (' +

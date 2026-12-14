@@ -156,8 +156,12 @@ function lerOpcoes() {
   $('lbOpPers').hidden = $('lbOpPad').hidden = !ficha;
   OPC.pers = ficha && $('opPers').checked;
   OPC.pad = ficha && $('opPad').checked;
-  // Ótimo em folha separada: nas fichas e no relatório por profissional.
-  $('lbOpSep').hidden = !(ficha || tipo === 'profissionais');
+  // Resumo, fichas detalhadas e Ótimo em folha separada: nas fichas e no relatório por profissional.
+  const comFicha = ficha || tipo === 'profissionais';
+  $('lbOpRes').hidden = $('lbOpDet').hidden = !comFicha;
+  OPC.resumo = comFicha && $('opRes').checked;
+  OPC.det = !comFicha || $('opDet').checked || !$('opRes').checked;
+  $('lbOpSep').hidden = !(comFicha && OPC.det);
   OPC.sep = !$('lbOpSep').hidden && $('opSep').checked;
 }
 // A série histórica usa meses anteriores à competência: carrega os que faltam antes de desenhar.
@@ -446,8 +450,17 @@ async function iniciar() {
   await carregarComp($('comp').value);
   comGrupo(montarSelAg);
   desenhar();
+  // Padrão por tipo: o relatório por profissional abre no resumo de uma folha; os demais, nas fichas detalhadas.
+  const padraoFicha = () => {
+    const prof = $('tipo').value === 'profissionais';
+    $('opRes').checked = prof;
+    $('opDet').checked = !prof;
+  };
+  padraoFicha();
+  if ($('tipo').value === 'profissionais') desenhar();
   $('tipo').onchange = () => {
     $('eq').value = '';
+    padraoFicha();
     comGrupo(montarSelAg);
     desenhar();
   };
@@ -463,9 +476,22 @@ async function iniciar() {
     desenhar();
   };
   $('eq').onchange = () => desenhar();
-  ['opRef', 'opLeg', 'opSerie', 'opPers', 'opPad', 'opSep', 'prof', 'cbo', 'incAbs', 'incHor', 'incOcio', 'incEq'].forEach(
-    (id) => ($(id).onchange = () => desenhar()),
-  );
+  [
+    'opRef',
+    'opLeg',
+    'opSerie',
+    'opPers',
+    'opPad',
+    'opSep',
+    'opRes',
+    'opDet',
+    'prof',
+    'cbo',
+    'incAbs',
+    'incHor',
+    'incOcio',
+    'incEq',
+  ].forEach((id) => ($(id).onchange = () => desenhar()));
   $('orient').onchange = () => desenhar();
   $('un').onchange = () => {
     $('eq').value = '';
@@ -542,6 +568,8 @@ async function iniciar() {
     OPC.pers = $('opPers').checked;
     OPC.pad = $('opPad').checked;
     OPC.sep = $('opSep').checked;
+    OPC.resumo = $('opRes').checked;
+    OPC.det = $('opDet').checked || !$('opRes').checked;
     if (OPC.serie || OPC.pers) await carregarSerie(comp);
     comGrupo(() => moldura('lote', comp, abr + sufixoGrupo(), secEscopos(comp, lista, introEsc(lista.some((E) => E.ref)))));
     registrar('pdf', 'lote', (m + ' · ' + lista.length + ' dossiês').slice(0, 80));
