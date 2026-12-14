@@ -236,6 +236,12 @@
         background: #e7eaf0;
         color: #3a4660;
       }
+      th small {
+        display: block;
+        text-transform: none;
+        letter-spacing: 0;
+        font-weight: 500;
+      }
       td small {
         display: block;
         color: #4a5670;
@@ -290,6 +296,73 @@
         color: #fff;
         cursor: pointer;
       }
+      #dlg-pend {
+        width: min(760px, calc(100vw - 24px));
+        max-height: calc(100vh - 32px);
+        border: 1px solid #c9d2e3;
+        border-radius: 12px;
+        padding: 20px 22px;
+        color: inherit;
+      }
+      #dlg-pend::backdrop {
+        background: rgba(15, 26, 51, 0.45);
+      }
+      #dlg-pend h2 {
+        margin: 0 0 6px;
+      }
+      #dlg-pend fieldset {
+        border: 1px solid #dfe5f0;
+        border-radius: 10px;
+        margin: 12px 0 0;
+        padding: 10px 14px 14px;
+      }
+      #dlg-pend legend {
+        font-weight: 700;
+        padding: 0 6px;
+      }
+      #dlg-pend legend small {
+        font-weight: 500;
+        color: #4a5670;
+      }
+      #dlg-pend .cp {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 10px 14px;
+      }
+      #dlg-pend .cp label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #dlg-pend .cp input,
+      #dlg-pend .cp select {
+        font: inherit;
+        padding: 8px 10px;
+        border: 1px solid #8b97b0;
+        border-radius: 8px;
+        min-height: 40px;
+      }
+      #dlg-pend .cp small {
+        font-weight: 500;
+        color: #4a5670;
+      }
+      #dlg-pend .acoes-dlg {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+        position: sticky;
+        bottom: -20px;
+        background: #fff;
+        padding: 10px 0 2px;
+      }
+      .btn.sec {
+        background: #fff;
+        color: #1f3c72;
+        border: 1px solid #1f3c72;
+      }
       .msg {
         font-size: 14px;
         font-weight: 600;
@@ -314,7 +387,7 @@
     <link rel="stylesheet" href="/css/carregando.css" />
     <script src="/js/publico/tema.js"></script>
     <script src="/js/util.js"></script>
-      <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#1F3C72" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -323,7 +396,7 @@
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
     <link rel="stylesheet" href="/css/mobile.css" />
     <script src="/js/publico/mobile.js" defer></script>
-</head>
+  </head>
   <body>
     <header>
       <div class="topo">
@@ -332,7 +405,9 @@
       </div>
     </header>
     <main>
-      <p><a class="voltar" href="/" style="font-weight: 600; color: #1f3c72; text-decoration: underline">← Voltar aos acompanhamentos</a></p>
+      <p>
+        <a class="voltar" href="/" style="font-weight: 600; color: #1f3c72; text-decoration: underline">← Voltar aos acompanhamentos</a>
+      </p>
       <h1>Cofinanciamento estadual <span class="pill ok" style="vertical-align: middle">Calculado</span></h1>
       <p class="intro" style="max-width: 760px">
         Incentivo à Gestão Municipal do SUS Paulista (IGM SUS Paulista). As regras de 2026 vêm da Deliberação CIB 150/2025 (republicada em
@@ -348,6 +423,10 @@
         </p>
         <div class="chips" id="parcelas" role="group" aria-label="Parcela"></div>
         <div class="cards" id="cards"></div>
+        <p id="p-pend" hidden style="margin: 12px 0 0">
+          <button class="btn" type="button" id="b-pend">Preencher pendências</button>
+          <span class="nota" id="t-pend" style="margin-left: 8px"></span>
+        </p>
         <div class="tab" style="margin-top: 14px"><table id="tab"></table></div>
         <p class="nota" id="nota-calc"></p>
       </section>
@@ -525,12 +604,25 @@
         Fontes: Deliberação CIB 150/2025 (republicação de 09/01/2026) e COSEMS-SP. Resumo para planejamento; os valores oficiais valem sobre
         este texto.
       </p>
+      <dialog id="dlg-pend" aria-labelledby="h-pend">
+        <form id="f-pend" novalidate>
+          <h2 id="h-pend">Pendências da parcela</h2>
+          <p class="nota" id="i-pend" style="margin: 0"></p>
+          <div id="c-pend"></div>
+          <p class="msg" id="m-pend" role="status"></p>
+          <div class="acoes-dlg">
+            <button class="btn" type="submit">Lançar o que foi preenchido</button>
+            <button class="btn sec" type="button" id="x-pend">Fechar</button>
+          </div>
+        </form>
+      </dialog>
     </main>
     <script src="/js/sessao.js"></script>
     <script src="/js/estadual-regras.js"></script>
     <script src="/js/estadual-calculo.js"></script>
     <script>
       const $ = (id) => document.getElementById(id);
+      let PEND = [];
       let LANC = [],
         VAC = [],
         NESF = null,
@@ -584,8 +676,18 @@
           '. Pagamento em ' +
           parcela.n.split(' · ')[1] +
           '.</div></div>';
+        PEND = pendencias(c);
+        $('p-pend').hidden = !PEND.length;
+        $('b-pend').textContent = 'Preencher pendências (' + PEND.length + ')';
+        $('t-pend').textContent = PEND.length
+          ? 'Abre um formulário único com tudo o que falta para a ' + parcela.n.split(' · ')[0] + ' parcela.'
+          : '';
         $('tab').innerHTML =
-          '<thead><tr><th>Indicador</th><th class="n">Peso</th><th>Valor</th><th>Comparação</th><th>Resultado</th><th class="n">Pontos</th></tr></thead><tbody>' +
+          '<thead><tr><th>Indicador</th><th class="n">Peso</th><th>Valor<small>' +
+          NOMEQ(parcela.p) +
+          '</small></th><th>Comparação<small>' +
+          NOMEQ(parcela.ant) +
+          ' e referência estadual</small></th><th>Resultado</th><th class="n">Pontos</th></tr></thead><tbody>' +
           c.linhas
             .map(
               (x) =>
@@ -701,6 +803,186 @@
         } catch (_) {
           m.className = 'msg er';
           m.textContent = 'Sem conexão com o Painel. Tente de novo.';
+        }
+      });
+      // ---------- Pendências: um formulário só com o que falta para a parcela escolhida ----------
+      // Campos de cada tipo de indicador: [chave, rótulo]. "sn" vira lista Sim/Não.
+      const CAMPOS_PEND = {
+        vacina: [
+          ['valor', 'Cobertura no quadrimestre (%)'],
+          ['anterior', 'Cobertura no quadrimestre anterior (%)'],
+          ['mediana', 'Mediana estadual (%)'],
+        ],
+        internacoes: [
+          ['valor', 'Valor do município'],
+          ['mediana', 'Média estadual'],
+        ],
+        sifilis: [['valor', 'Gestantes tratadas adequadamente (%)']],
+        liraa: [['valor', 'Levantamento realizado?', 'sn']],
+        mortalidade: [
+          ['valor', 'Taxa da janela atual'],
+          ['anterior', 'Taxa da janela anterior'],
+          ['quartil', 'Quartil atual (1 a 4)'],
+          ['quartilAnt', 'Quartil anterior (1 a 4)'],
+        ],
+        esf: [['valor', 'Média de eSF no quadrimestre']],
+        materno: [['valor', 'Houve óbito materno no ano?', 'sn']],
+      };
+      // O que falta: indicadores sem resultado e o óbito materno (ponto extra) ainda não informado.
+      function pendencias(c) {
+        const ps = c.linhas.filter((x) => x.r.pct === null).map((x) => ({ it: x.it, tipo: x.it.tipo, motivo: x.r.motivo }));
+        if (!c.ob)
+          ps.push({
+            it: { id: 'obito_materno', nome: 'Óbito materno no ano', peso: null },
+            tipo: 'materno',
+            motivo: 'Ponto extra: sem óbito materno, a nota ganha 10 pontos percentuais.',
+          });
+        return ps;
+      }
+      function abrirPendencias() {
+        $('i-pend').textContent =
+          parcela.n +
+          ': avalia o ' +
+          NOMEQ(parcela.p) +
+          ' e compara com o ' +
+          NOMEQ(parcela.ant) +
+          '. Preencha o que tiver; o que ficar em branco continua pendente. Use os dados oficiais do painel da SES-SP.';
+        $('m-pend').textContent = '';
+        $('m-pend').className = 'msg';
+        $('c-pend').innerHTML = PEND.map((pd, i) => {
+          const l = vig(pd.it.id, parcela.p),
+            ant = vig(pd.it.id, parcela.ant);
+          return (
+            '<fieldset><legend>' +
+            esc(pd.it.nome) +
+            (pd.it.peso ? ' <small>· peso ' + fmtE(pd.it.peso, 1) + '</small>' : ' <small>· opcional</small>') +
+            '</legend><div class="cp">' +
+            CAMPOS_PEND[pd.tipo]
+              .map(([k, rot, sn]) => {
+                // Já lançado no período: o campo vem preenchido. "Anterior" e "quartil anterior" vêm do lançamento do quadrimestre anterior.
+                let v = l && l[k] != null ? l[k] : null,
+                  dica = '';
+                if (v == null && ant && k === 'anterior' && ant.valor != null)
+                  ((v = ant.valor), (dica = 'do lançamento do ' + NOMEQ(parcela.ant)));
+                if (v == null && ant && k === 'quartilAnt' && ant.quartil != null)
+                  ((v = ant.quartil), (dica = 'do lançamento do ' + NOMEQ(parcela.ant)));
+                if (v == null && k === 'mediana' && pd.tipo === 'vacina') {
+                  const m = LANC.filter((x) => x.item === pd.it.id && x.mediana != null).sort((a, b) =>
+                    b.periodo.localeCompare(a.periodo),
+                  )[0];
+                  if (m) dica = 'último lançado: ' + fmtE(m.mediana, 2) + ' (' + NOMEQ(m.periodo) + ')';
+                }
+                const id = 'pd-' + i + '-' + k;
+                return (
+                  '<label for="' +
+                  id +
+                  '">' +
+                  esc(rot) +
+                  (sn
+                    ? '<select id="' +
+                      id +
+                      '" data-i="' +
+                      i +
+                      '" data-k="' +
+                      k +
+                      '"><option value="">—</option><option value="1"' +
+                      (v === 1 ? ' selected' : '') +
+                      '>Sim</option><option value="0"' +
+                      (v === 0 ? ' selected' : '') +
+                      '>Não</option></select>'
+                    : '<input type="text" inputmode="decimal" autocomplete="off" id="' +
+                      id +
+                      '" data-i="' +
+                      i +
+                      '" data-k="' +
+                      k +
+                      '" value="' +
+                      (v == null ? '' : String(v).replace('.', ',')) +
+                      '" />') +
+                  (dica ? '<small>' + esc(dica) + '</small>' : '') +
+                  '</label>'
+                );
+              })
+              .join('') +
+            '</div></fieldset>'
+          );
+        }).join('');
+        $('dlg-pend').showModal();
+      }
+      $('b-pend').addEventListener('click', abrirPendencias);
+      $('x-pend').addEventListener('click', () => $('dlg-pend').close());
+      $('f-pend').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const m = $('m-pend');
+        m.className = 'msg';
+        m.textContent = '';
+        // Junta os campos por indicador. Sem "valor" o indicador é pulado; valor inválido interrompe antes de gravar qualquer coisa.
+        const corpos = [];
+        for (let i = 0; i < PEND.length; i++) {
+          const c = { item: PEND[i].it.id, periodo: parcela.p, obs: 'Lançado pelo formulário de pendências' };
+          let algum = false;
+          for (const el of document.querySelectorAll('#c-pend [data-i="' + i + '"]')) {
+            const v = nv(el.value);
+            if (v !== null && (!isFinite(v) || v < 0)) {
+              m.className = 'msg er';
+              m.textContent = PEND[i].it.nome + ': use número igual ou maior que zero.';
+              el.focus();
+              return;
+            }
+            c[el.dataset.k] = v;
+            if (v !== null) algum = true;
+          }
+          if (!algum) continue;
+          if (c.valor == null) {
+            m.className = 'msg er';
+            m.textContent = PEND[i].it.nome + ': falta o primeiro campo (o valor do período).';
+            document.getElementById('pd-' + i + '-valor').focus();
+            return;
+          }
+          corpos.push(c);
+        }
+        if (!corpos.length) {
+          m.className = 'msg er';
+          m.textContent = 'Nada foi preenchido.';
+          return;
+        }
+        let feitos = 0;
+        try {
+          for (const c of corpos) {
+            const r = await fetch('/api/v1/estadual/lancamentos', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(c),
+            });
+            if (r.status === 403) {
+              m.className = 'msg er';
+              m.textContent = 'Seu perfil só permite consulta. Peça a um administrador ou gestor para lançar.';
+              return;
+            }
+            if (!r.ok) {
+              const j = await r.json().catch(() => ({}));
+              throw new Error(j.erro || j.mensagem || 'falha ao gravar');
+            }
+            feitos++;
+          }
+        } catch (err) {
+          m.className = 'msg er';
+          m.textContent =
+            (feitos ? feitos + ' lançado(s) antes do erro. ' : '') + 'Não foi possível concluir: ' + err.message + '. Tente de novo.';
+          if (feitos) await carregar();
+          return;
+        }
+        await carregar();
+        if (PEND.length) {
+          abrirPendencias();
+          $('m-pend').className = 'msg ok';
+          $('m-pend').textContent =
+            feitos + ' lançado(s). Ainda ' + (PEND.length === 1 ? 'falta 1 item' : 'faltam ' + PEND.length + ' itens') + '.';
+        } else {
+          $('dlg-pend').close();
+          $('msg').className = 'msg ok';
+          $('msg').textContent = feitos + ' lançado(s). Não há mais pendências nesta parcela.';
         }
       });
       async function carregar() {
