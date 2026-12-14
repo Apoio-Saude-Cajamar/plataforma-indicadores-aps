@@ -144,7 +144,51 @@ const normEq = (s) =>
     .trim()
     .toUpperCase()
     .replace(/\s+/g, ' ');
+// Indicadores de saúde bucal (B1 a B6): os que envolvem o cirurgião-dentista.
+const COD_BUCAL = new Set(GRUPOS.find((g) => g[0] === 'Odontologia')[1]);
+// Roda fn enxergando só os indicadores aceitos por "aceita" (a mesma técnica do filtro por tipo de equipe do relatório).
+function soCodigos(aceita, fn) {
+  const inteiro = {};
+  for (const m of Object.keys(dados)) {
+    inteiro[m] = dados[m];
+    dados[m] = dados[m].filter((l) => aceita(l.codigo));
+  }
+  try {
+    return fn();
+  } finally {
+    for (const m of Object.keys(inteiro)) dados[m] = inteiro[m];
+  }
+}
+// As notas que envolvem o profissional dependem da ocupação: o cirurgião-dentista responde pelos indicadores de saúde bucal,
+// apurados na equipe de saúde bucal (eSB) da unidade; médico e enfermeiro, pelos indicadores da equipe em que estão lotados.
 function blocoEquipe(comp, p) {
+  const dentista = p.categoria === 'Cirurgião-dentista';
+  if (dentista)
+    return soCodigos(
+      (c) => COD_BUCAL.has(c),
+      () => {
+        // Com o filtro ligado, equipesDe só devolve equipes que têm indicador de saúde bucal.
+        const bucais = equipesDe(comp, p.unidade),
+          propria = bucais.filter((x) => normEq(x.e) === normEq(p.equipe)),
+          ts = propria.length ? propria : bucais;
+        if (!ts.length)
+          return (
+            '<h2>Indicadores de saúde bucal</h2><p class="vazio">A unidade ' +
+            esc(p.unidade) +
+            ' não tem indicadores de saúde bucal (B1 a B6) coletados nesta competência.</p>'
+          );
+        const E = { ...(ts.length === 1 ? escEquipe(ts[0]) : escEquipes(ts)), ref: OPC.ref };
+        return (
+          '<h2>Indicadores de saúde bucal · ' +
+          esc(ts.map((t) => t.e).join(' · ')) +
+          '</h2><p>Indicadores B1 a B6, os que envolvem o cirurgião-dentista. São apurados por equipe de saúde bucal, não por profissional' +
+          (propria.length ? '' : '; como a agenda do profissional não aponta para uma delas, vale a equipe de saúde bucal da unidade') +
+          '.</p>' +
+          (OPC.leg ? legEnt(E) : '') +
+          (corpoEscopo(comp, E, []) || '<p class="vazio">Sem indicadores nesta competência.</p>')
+        );
+      },
+    );
   const t = equipesDe(comp, p.unidade).find((x) => normEq(x.e) === normEq(p.equipe));
   if (!p.equipe || !t)
     return (
@@ -155,12 +199,14 @@ function blocoEquipe(comp, p) {
       '</p>'
     );
   const E = { ...escEquipe(t), ref: OPC.ref };
-  return (
-    '<h2>Indicadores da equipe · ' +
-    esc(t.e) +
-    '</h2><p>Resultado da equipe em que o profissional está lotado. Os indicadores do cofinanciamento são apurados por equipe, não por profissional.</p>' +
-    (OPC.leg ? legEnt(E) : '') +
-    (corpoEscopo(comp, E, []) || '<p class="vazio">Sem indicadores nesta competência.</p>')
+  return soCodigos(
+    (c) => !COD_BUCAL.has(c),
+    () =>
+      '<h2>Indicadores da equipe · ' +
+      esc(t.e) +
+      '</h2><p>Resultado da equipe em que o profissional está lotado. Os indicadores do cofinanciamento são apurados por equipe, não por profissional.</p>' +
+      (OPC.leg ? legEnt(E) : '') +
+      (corpoEscopo(comp, E, []) || '<p class="vazio">Sem indicadores nesta competência.</p>'),
   );
 }
 // Uma página (ou mais) por profissional, com o nome no topo de todas elas, na ordem unidade > equipe > profissional.
