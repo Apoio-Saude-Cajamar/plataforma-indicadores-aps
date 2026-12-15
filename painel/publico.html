@@ -453,7 +453,7 @@
     <link rel="stylesheet" href="/css/carregando.css" />
     <script src="/js/publico/tema.js"></script>
     <script src="/js/util.js"></script>
-      <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#1F3C72" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -462,7 +462,7 @@
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
     <link rel="stylesheet" href="/css/mobile.css" />
     <script src="/js/publico/mobile.js" defer></script>
-</head>
+  </head>
   <body>
     <header>
       <div class="topo">
@@ -489,8 +489,8 @@
           l: (i) => i.linhas.map((x) => [x.meta, x.ind, num(x.alvo), num(x.acum), x.sit]),
         },
         vacina: {
-          c: ['Vacina', 'Meta', '2025', 'Jan–ago/2026', 'Jan–set/2026'],
-          l: (i) => [[i.linhas.v, pct(i.linhas.metaPAS), pct(i.linhas.d25), pct(i.linhas.ago), pct(i.linhas.set)]],
+          c: ['Vacina', 'Meta', '2025', 'Jan–ago/2026', 'Jan–set/2026', 'Jan–out/2026'],
+          l: (i) => [[i.linhas.v, pct(i.linhas.metaPAS), pct(i.linhas.d25), pct(i.linhas.ago), pct(i.linhas.set), pct(i.linhas.out)]],
         },
         conceito: {
           c: ['Quadrimestre', 'Equipe', 'Indicador', 'Ótimo', 'Bom', 'Suficiente', 'Regular'],
@@ -709,7 +709,9 @@
           cats = [...new Set(Q.linhas.map((l) => l.cat))];
         $('#q-sel').innerHTML =
           sel('q-un', 'Unidade', [['', 'Todas']].concat(uns.map((u) => [u, u]))) +
-          (cats.length > 1 ? sel('q-ct', 'Categoria', [['', 'Todas as categorias']].concat(cats.map((c) => [c, PLURAL[c] || c + 's']))) : '');
+          (cats.length > 1
+            ? sel('q-ct', 'Categoria', [['', 'Todas as categorias']].concat(cats.map((c) => [c, PLURAL[c] || c + 's'])))
+            : '');
         const des = () => {
           const un = $('#q-un').value,
             ct = $('#q-ct') ? $('#q-ct').value : '';

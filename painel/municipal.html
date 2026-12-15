@@ -383,7 +383,7 @@
     <link rel="stylesheet" href="/css/carregando.css" />
     <script src="/js/publico/tema.js"></script>
     <script src="/js/util.js"></script>
-      <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#1F3C72" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -392,7 +392,7 @@
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
     <link rel="stylesheet" href="/css/mobile.css" />
     <script src="/js/publico/mobile.js" defer></script>
-</head>
+  </head>
   <body>
     <header>
       <div class="topo">
@@ -580,7 +580,7 @@
       });
       function vac() {
         $('#vac').innerHTML =
-          '<table><thead><tr><th>Vacina</th><th class="n">Meta PAS</th><th class="n">Meta MS</th><th class="n">Dez/2025</th><th class="n">Jan–ago/26</th><th class="n">Jan–set/26</th><th class="n">Formulário</th><th>Abaixo da meta PAS?</th></tr></thead><tbody>' +
+          '<table><thead><tr><th>Vacina</th><th class="n">Meta PAS</th><th class="n">Meta MS</th><th class="n">Dez/2025</th><th class="n">Jan–ago/26</th><th class="n">Jan–set/26</th><th class="n">Jan–out/26</th><th class="n">Formulário</th><th>Abaixo da meta PAS?</th></tr></thead><tbody>' +
           D.vacinas
             .map(
               (v) =>
@@ -597,6 +597,8 @@
                 fv(v.ago, '%') +
                 '</td><td class="n">' +
                 fv(v.set, '%') +
+                '</td><td class="n">' +
+                fv(v.out, '%') +
                 '</td><td class="n">' +
                 (LV[v.v] ? fv(LV[v.v].valor, '%') + '<br><small style="color:#4A5670">' + mesN(LV[v.v].competencia) + '</small>' : '—') +
                 '</td><td>' +
