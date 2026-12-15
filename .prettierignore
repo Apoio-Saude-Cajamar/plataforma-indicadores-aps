@@ -10,3 +10,4 @@ node_modules/
 .wrangler/
 migrations/
 painel/downloads/
+painel/js/vendor/
