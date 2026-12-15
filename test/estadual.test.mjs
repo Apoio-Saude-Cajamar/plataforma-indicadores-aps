@@ -142,3 +142,15 @@ test('série histórica: referência e situação (na meta, atenção, fora)', a
   const av = S.avaliada(ind('internacoes'), ['2026-Q1', '2026-Q2', '2026-Q3'], ctx);
   assert.deepEqual(av.map((x) => x.sit), ['ok', 'ok', null]);
 });
+
+test('série histórica: referência dos valores acompanha o lançamento e os agregados', async () => {
+  await import('../painel/js/estadual-serie.js');
+  const S = globalThis.ESTADUAL_SERIE;
+  const ind = S.INDICADORES.find((i) => i.id === 'mortalidade');
+  const vig = [1, 2, 3, 4].map((m) => ({ item: 'mortalidade', periodo: '2026-0' + m, valor: 10, numerador: 1, denominador: 100, obs: m < 4 ? 'Painel do MS, 2ª prévia' : 'SINASC local' }));
+  const ctx = { mapa: S.indexar(vig), vigentes: vig };
+  assert.deepEqual(S.valor(ind, '2026-01', ctx).refs, ['Painel do MS, 2ª prévia']);
+  assert.deepEqual(S.valor(ind, '2026-Q1', ctx).refs, ['Painel do MS, 2ª prévia', 'SINASC local']);
+  const rs = S.referencias(S.avaliada(ind, ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05'], ctx));
+  assert.deepEqual(rs.map((r) => [r.texto, r.de, r.ate, r.n]), [['Painel do MS, 2ª prévia', '2026-01', '2026-03', 3], ['SINASC local', '2026-04', '2026-04', 1]]);
+});

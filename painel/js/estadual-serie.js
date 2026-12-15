@@ -194,6 +194,7 @@
         num: num(l.numerador) ? l.numerador : null,
         den: num(l.denominador) ? l.denominador : null,
         origem: 'lancado',
+        refs: l.obs ? [l.obs] : [],
       };
     const doses = dosesPec(ind, mes, ctx);
     if (doses === null) return null;
@@ -209,6 +210,8 @@
       esperados,
       origem: ok.length < esperados ? 'parcial' : 'calculado',
       pec: ok.some((f) => f.origem === 'pec' || f.pec),
+      // Referências (campo de observação) dos valores que entraram na conta, sem repetir.
+      refs: [...new Set(ok.flatMap((f) => f.refs || []))],
     };
     if (ind.agreg === 'razao') {
       if (!ok.every((f) => num(f.num) && num(f.den))) return null;
@@ -234,6 +237,7 @@
           num: num(l.numerador) ? l.numerador : null,
           den: num(l.denominador) ? l.denominador : null,
           origem: 'lancado',
+          refs: l.obs ? [l.obs] : [],
         };
     }
     const meses = mesesDe(per);
@@ -251,6 +255,20 @@
       [1, 2, 3].map((q) => valor(ind, per + '-Q' + q, ctx)),
       3,
     );
+  }
+  // Referências dos valores de um indicador no intervalo: [{ texto, de, ate, n }], na ordem em que aparecem.
+  function referencias(av) {
+    const m = new Map();
+    for (const x of av) {
+      if (!x.c || !num(x.c.valor)) continue;
+      for (const t of x.c.refs || []) {
+        const r = m.get(t) || { texto: t, de: x.periodo, ate: x.periodo, n: 0 };
+        r.ate = x.periodo;
+        r.n++;
+        m.set(t, r);
+      }
+    }
+    return [...m.values()];
   }
   // Tabela da série: uma linha por período, uma célula por indicador.
   function serie(inds, pers, ctx) {
@@ -335,6 +353,7 @@
     referencia,
     situacao,
     avaliada,
+    referencias,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.ESTADUAL_SERIE = API;

@@ -557,6 +557,22 @@
       .op {
         margin: 0 0 6px;
       }
+      details.refs {
+        overflow-wrap: anywhere;
+        margin-top: 8px;
+        font-size: 13px;
+        color: #4a5670;
+      }
+      details.refs summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: #1f3c72;
+      }
+      details.refs ul {
+        margin: 6px 0 0;
+        padding-left: 18px;
+        line-height: 1.6;
+      }
       table.mapa {
         border-collapse: separate;
         border-spacing: 2px;
@@ -783,7 +799,10 @@
               <tr>
                 <td>Cobertura de eSF</td>
                 <td>Painel do IGM SUS Paulista (média do quadrimestre).</td>
-                <td>e-Gestor APS, relatórios públicos, histórico de cobertura da Atenção Primária, por competência.</td>
+                <td>
+                  e-Gestor APS, relatórios públicos, histórico de cobertura da APS: município, competência inicial e final. A cobertura de
+                  eSF é o número de equipes × 3.500 ÷ população.
+                </td>
               </tr>
               <tr>
                 <td>Internações por causas sensíveis à APS</td>
@@ -809,8 +828,9 @@
                 <td>Mortalidade infantil</td>
                 <td>Painel do IGM SUS Paulista: taxa da janela de três anos e quartil.</td>
                 <td>
-                  Óbitos de menores de 1 ano (SIM) e nascidos vivos (SINASC), por mês de ocorrência e município de residência, com a
-                  Vigilância Epidemiológica municipal.
+                  Painéis de monitoramento do Ministério da Saúde: mortalidade infantil e fetal (indicador "Óbitos totais", grupo
+                  "Infantil") e nascidos vivos, com abrangência "Município", UF "São Paulo", localidade "Cajamar" e botão "Atualizar". Os
+                  meses mais recentes, ainda fora desses painéis, saem do SIM e do SINASC com a Vigilância Epidemiológica.
                 </td>
               </tr>
               <tr>
@@ -839,7 +859,29 @@
               >Painel de Monitoramento da Mortalidade Materna (Ministério da Saúde)</a
             >.
           </li>
-          <li><a class="lk" href="https://egestorab.saude.gov.br/" target="_blank" rel="noopener">e-Gestor APS</a>.</li>
+          <li>
+            <a
+              class="lk"
+              href="https://svs.aids.gov.br/daent/centrais-de-conteudos/paineis-de-monitoramento/mortalidade/infantil-e-fetal/"
+              target="_blank"
+              rel="noopener"
+              >Painel de Monitoramento da Mortalidade Infantil e Fetal (Ministério da Saúde)</a
+            >.
+          </li>
+          <li>
+            <a
+              class="lk"
+              href="https://svs.aids.gov.br/daent/centrais-de-conteudos/paineis-de-monitoramento/natalidade/nascidos-vivos/"
+              target="_blank"
+              rel="noopener"
+              >Painel de Monitoramento de Nascidos Vivos (Ministério da Saúde)</a
+            >.
+          </li>
+          <li>
+            <a class="lk" href="https://relatorioaps.saude.gov.br/cobertura/aps" target="_blank" rel="noopener"
+              >Histórico de cobertura da APS (e-Gestor APS)</a
+            >.
+          </li>
         </ul>
         <p class="nota">
           Os dados de 2025 e de 2026 dos painéis do Ministério são preliminares e podem mudar. Para o Tabnet da SES-SP, o Sinan e o Sisaweb

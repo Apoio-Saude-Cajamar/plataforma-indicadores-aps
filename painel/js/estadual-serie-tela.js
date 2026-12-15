@@ -68,6 +68,30 @@
     atencao: { rot: 'Atenção', m: '!' },
     fora: { rot: 'Fora da meta', m: '▼' },
   };
+  // Texto da referência, com os endereços https transformados em links.
+  const comLinks = (t) =>
+    esc(t).replace(
+      /https:\/\/[^\s<)"']+/g,
+      (u) => '<a class="lk" href="' + u + '" target="_blank" rel="noopener">' + u.replace(/^https:\/\//, '').replace(/\/$/, '') + '</a>',
+    );
+  function blocoRefs(av) {
+    const rs = S.referencias(av);
+    if (!rs.length) return '<p class="nota">Sem referência registrada para estes valores.</p>';
+    return (
+      '<details class="refs" open><summary>Referência dos valores</summary><ul>' +
+      rs
+        .map(
+          (r) =>
+            '<li>' +
+            comLinks(r.texto) +
+            ' <small>(' +
+            (r.de === r.ate ? esc(S.curto(r.de)) : esc(S.curto(r.de)) + ' a ' + esc(S.curto(r.ate))) +
+            ')</small></li>',
+        )
+        .join('') +
+      '</ul></details>'
+    );
+  }
   const nf = (v, c) => v.toLocaleString('pt-BR', { maximumFractionDigits: c });
   const temDado = (x) => !!x.c && typeof x.c.valor === 'number';
   const selo = (sit, ind) =>
@@ -341,11 +365,17 @@
             esc(S.curto(u.periodo)) +
             '</small></td><td class="n">' +
             esc(variacao(ind, u, a)) +
-            (a ? '<small>sobre ' + esc(S.curto(a.periodo)) + '</small>' : '') +
+            (a
+              ? '<small>sobre ' +
+                esc(S.curto(a.periodo)) +
+                (u.c.origem === 'parcial' && ind.agreg === 'soma' ? ' (não comparável: período incompleto)' : '') +
+                '</small>'
+              : '') +
             '</td><td>' +
             selo(u.sit, ind) +
+            (u.c.origem === 'parcial' ? '<small>período incompleto: ' + u.c.n + ' de ' + u.c.esperados + '</small>' : '') +
             '</td></tr>' +
-            (aberto ? '<tr class="detl"><td colspan="5">' + detalhe(ind, avs[k], ctx) + '</td></tr>' : '')
+            (aberto ? '<tr class="detl"><td colspan="5">' + detalhe(ind, avs[k], ctx) + blocoRefs(avs[k]) + '</td></tr>' : '')
           );
         })
         .join('') +
@@ -415,7 +445,7 @@
         const det = c && typeof c.num === 'number' && typeof c.den === 'number' && c.origem !== 'pec';
         h +=
           '<td class="n" title="' +
-          esc(S.origem(c)) +
+          esc(S.origem(c) + (c && c.refs && c.refs.length ? ' · Referência: ' + c.refs.join('; ') : '')) +
           '">' +
           esc(S.texto(ind, c)) +
           (m ? ' <span class="mk">' + m + '</span>' : '') +
