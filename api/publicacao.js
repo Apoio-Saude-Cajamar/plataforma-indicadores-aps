@@ -32,7 +32,7 @@ async function carregar(env, url) {
 
 const pick = (o, campos) => Object.fromEntries(campos.map((c) => [c, o[c]]));
 const META = ['id', 'dir', 'meta', 'ind', 'un', 'alvo', 'acum', 'pct', 'sit'];
-const VAC = ['v', 'metaPAS', 'd25', 'ago', 'set', 'abaixo'];
+const VAC = ['v', 'metaPAS', 'd25', 'ago', 'set', 'out', 'abaixo'];
 const CONC = ['q', 'eq', 'sig', 'nome', 'peso', 'o', 'b', 's', 'r', 'n'];
 const FINAL = ['q', 'eq', 'comp', 'o', 'b', 's', 'r', 'n'];
 
