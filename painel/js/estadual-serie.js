@@ -70,13 +70,14 @@
     num: 'Doses aplicadas no período',
     den: 'População-alvo do período',
     pec: alvo,
+    meta: 95,
   });
   const INDICADORES = [
     vac('polio', 'Cobertura vacinal: poliomielite (< 1 ano)', 'Poliomielite', 'alvo_menor1'),
     vac('penta', 'Cobertura vacinal: pentavalente (< 1 ano)', 'Pentavalente', 'alvo_menor1'),
     vac('pneumo', 'Cobertura vacinal: pneumocócica (< 1 ano)', 'Pneumocócica', 'alvo_menor1'),
     vac('triplice', 'Cobertura vacinal: tríplice viral D1 (1 ano)', 'Tríplice viral D1', 'alvo_1ano'),
-    { id: 'esf_cobertura', nome: 'Cobertura de eSF', curto: 'eSF', un: '%', agreg: 'media', gran: ['m', 'q', 'a'] },
+    { id: 'esf_cobertura', nome: 'Cobertura de eSF', curto: 'eSF', un: '%', agreg: 'media', gran: ['m', 'q', 'a'], meta: 70 },
     {
       id: 'internacoes',
       nome: 'Internações por causas sensíveis à APS',
@@ -87,6 +88,7 @@
       gran: ['m', 'q', 'a'],
       num: 'Internações por causas sensíveis à APS',
       den: 'Total de internações (denominador do indicador)',
+      melhor: 'menor',
     },
     {
       id: 'sifilis',
@@ -98,11 +100,13 @@
       gran: ['m', 'q', 'a'],
       num: 'Gestantes com sífilis tratadas adequadamente',
       den: 'Gestantes com sífilis',
+      meta: 90,
     },
     {
       id: 'hpv_fem',
       nome: 'Cobertura de HPV feminino (9 a 14 anos)',
       curto: 'HPV feminino',
+      meta: 90,
       un: '%',
       agreg: null,
       gran: ['a'],
@@ -112,6 +116,7 @@
       id: 'hpv_masc',
       nome: 'Cobertura de HPV masculino (9 a 14 anos)',
       curto: 'HPV masculino',
+      meta: 90,
       un: '%',
       agreg: null,
       gran: ['a'],
@@ -129,6 +134,7 @@
       num: 'Óbitos de menores de 1 ano',
       den: 'Nascidos vivos',
       semQuad: true,
+      melhor: 'menor',
     },
     {
       id: 'obito_materno',
@@ -263,7 +269,63 @@
     if (c.origem === 'calculado' && c.pec) return 'calculado dos meses; inclui estimativa do PEC (não oficial)';
     return ORIGEM[c.origem] || '';
   }
-  const API = { INDICADORES, MESES, MESES_Q, tipoDe, nome, curto, periodos, mesesDe, indexar, valor, serie, texto, origem };
+  // Referência do indicador no período: a meta fixa da regra ou, nas internações, a média estadual do último quadrimestre lançado
+  // até aquele período. Mortalidade infantil não tem referência aqui (a regra usa quartis entre municípios).
+  function referencia(ind, per, ctx) {
+    if (num(ind.meta)) return { v: ind.meta, rot: 'meta de ' + ind.meta + '%' };
+    if (ind.id !== 'internacoes' || !ctx || !ctx.vigentes) return null;
+    const t = tipoDe(per),
+      a = per.slice(0, 4);
+    const ate = t === 'q' ? per : t === 'm' ? a + '-Q' + Math.ceil(Number(per.slice(5)) / 4) : a + '-Q3';
+    const l = ctx.vigentes
+      .filter((x) => x.item === ind.id && tipoDe(x.periodo) === 'q' && num(x.mediana) && x.periodo <= ate)
+      .sort((x, y) => y.periodo.localeCompare(x.periodo))[0];
+    return l ? { v: l.mediana, rot: 'média estadual do ' + curto(l.periodo) } : null;
+  }
+  // Situação: 'ok' (na meta), 'atencao' (na meta, mas a até 2% dela ou piorando há três períodos seguidos), 'fora' ou null (sem como avaliar).
+  // ants = valores dos períodos anteriores com dado, do mais antigo para o mais recente.
+  const PERTO = 0.02;
+  function situacao(ind, c, ref, ants) {
+    if (!c || !num(c.valor)) return null;
+    const v = c.valor;
+    if (ind.un === 'sn') return c.esperados ? null : v ? 'ok' : 'fora';
+    if (ind.un === 'n') return v > 0 ? 'fora' : 'ok';
+    if (!ref) return null;
+    const menor = ind.melhor === 'menor';
+    if (!(menor ? v < ref.v : v >= ref.v)) return 'fora';
+    const u = (ants || []).slice(-3).concat(v);
+    const piora = u.length === 4 && u.every((x, i) => i === 0 || (menor ? x > u[i - 1] : x < u[i - 1]));
+    return Math.abs(v - ref.v) <= Math.abs(ref.v) * PERTO || piora ? 'atencao' : 'ok';
+  }
+  // Série de um indicador com referência e situação em cada período: [{ periodo, c, ref, sit }].
+  function avaliada(ind, pers, ctx) {
+    const ants = [];
+    return pers.map((p) => {
+      const c = valor(ind, p, ctx),
+        ref = referencia(ind, p, ctx),
+        sit = situacao(ind, c, ref, ants);
+      if (c && num(c.valor)) ants.push(c.valor);
+      return { periodo: p, c, ref, sit };
+    });
+  }
+  const API = {
+    INDICADORES,
+    MESES,
+    MESES_Q,
+    tipoDe,
+    nome,
+    curto,
+    periodos,
+    mesesDe,
+    indexar,
+    valor,
+    serie,
+    texto,
+    origem,
+    referencia,
+    situacao,
+    avaliada,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.ESTADUAL_SERIE = API;
 })(typeof window !== 'undefined' ? window : globalThis);

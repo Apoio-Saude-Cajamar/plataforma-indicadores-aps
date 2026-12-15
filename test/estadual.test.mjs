@@ -112,3 +112,32 @@ test('série histórica: períodos, nomes e agregação de meses em quadrimestre
   assert.equal(pq.valor, 95); assert.equal(pq.pec, true); assert.match(S.origem(pq), /estimativa do PEC/);
   assert.equal(S.valor(ind('polio'), '2025-Q1', ctx), null);
 });
+
+test('série histórica: referência e situação (na meta, atenção, fora)', async () => {
+  await import('../painel/js/estadual-serie.js');
+  const S = globalThis.ESTADUAL_SERIE;
+  const ind = (id) => S.INDICADORES.find((i) => i.id === id);
+  const c = (valor) => ({ valor, origem: 'lancado' });
+  const meta95 = S.referencia(ind('polio'), '2026-03', {});
+  assert.equal(meta95.v, 95);
+  assert.equal(S.situacao(ind('polio'), c(99), meta95, []), 'ok');
+  assert.equal(S.situacao(ind('polio'), c(96), meta95, []), 'atencao', 'a até 2% da meta');
+  assert.equal(S.situacao(ind('polio'), c(94.9), meta95, []), 'fora');
+  assert.equal(S.situacao(ind('polio'), c(99), meta95, [102, 101, 100]), 'atencao', 'três quedas seguidas');
+  assert.equal(S.situacao(ind('polio'), c(99), meta95, [102, 98, 100]), 'ok');
+  // internações: quanto menor, melhor; referência é a média estadual do último quadrimestre lançado até o período
+  const vig = [{ item: 'internacoes', periodo: '2026-Q1', valor: 10.4, mediana: 14.73 }, { item: 'internacoes', periodo: '2026-Q2', valor: 11.2, mediana: 15.03 }];
+  const ctx = { mapa: S.indexar(vig), vigentes: vig };
+  assert.equal(S.referencia(ind('internacoes'), '2026-03', ctx).v, 14.73);
+  assert.equal(S.referencia(ind('internacoes'), '2026-10', ctx).v, 15.03);
+  assert.equal(S.referencia(ind('internacoes'), '2025-10', ctx), null);
+  const r = S.referencia(ind('internacoes'), '2026-Q2', ctx);
+  assert.equal(S.situacao(ind('internacoes'), c(11.2), r, []), 'ok'); assert.equal(S.situacao(ind('internacoes'), c(15.03), r, []), 'fora');
+  assert.equal(S.situacao(ind('internacoes'), c(14.9), r, []), 'atencao');
+  // contagens e casos sem referência
+  assert.equal(S.situacao(ind('obito_materno'), c(0), null, []), 'ok'); assert.equal(S.situacao(ind('obito_materno'), c(1), null, []), 'fora');
+  assert.equal(S.situacao(ind('mortalidade'), c(12), S.referencia(ind('mortalidade'), '2026', ctx), []), null);
+  assert.equal(S.situacao(ind('polio'), null, meta95, []), null);
+  const av = S.avaliada(ind('internacoes'), ['2026-Q1', '2026-Q2', '2026-Q3'], ctx);
+  assert.deepEqual(av.map((x) => x.sit), ['ok', 'ok', null]);
+});

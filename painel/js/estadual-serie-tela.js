@@ -8,17 +8,32 @@
     anoAtual = hoje.getFullYear();
   const mesAtual = anoAtual + '-' + String(hoje.getMonth() + 1).padStart(2, '0');
   // Seleção: indicadores, granularidade e intervalo. Guardada no navegador para a próxima visita.
-  let sel = { inds: ['polio', 'penta', 'pneumo', 'triplice'], gran: 'q', de: anoAtual - 1 + '-01', ate: anoAtual + '-12' };
+  let sel = {
+    inds: S.INDICADORES.map((i) => i.id),
+    gran: 'q',
+    de: anoAtual - 1 + '-01',
+    ate: anoAtual + '-12',
+    vista: 'resumo',
+    aberto: null,
+    anos: false,
+  };
   try {
     const g = JSON.parse(localStorage.getItem(CHAVE) || 'null');
     if (g && Array.isArray(g.inds) && ['m', 'q', 'a'].includes(g.gran) && S.tipoDe(g.de) === 'm' && S.tipoDe(g.ate) === 'm')
-      sel = { inds: g.inds.filter((i) => S.INDICADORES.some((x) => x.id === i)), gran: g.gran, de: g.de, ate: g.ate };
+      sel = {
+        ...sel,
+        inds: g.inds.filter((i) => S.INDICADORES.some((x) => x.id === i)),
+        gran: g.gran,
+        de: g.de,
+        ate: g.ate,
+        vista: ['resumo', 'mapa', 'tabela'].includes(g.vista) ? g.vista : 'resumo',
+      };
   } catch (_) {
     /* sem armazenamento: vale o padrão */
   }
   const guardar = () => {
     try {
-      localStorage.setItem(CHAVE, JSON.stringify(sel));
+      localStorage.setItem(CHAVE, JSON.stringify({ inds: sel.inds, gran: sel.gran, de: sel.de, ate: sel.ate, vista: sel.vista }));
     } catch (_) {
       /* sem armazenamento */
     }
@@ -44,111 +59,374 @@
     el('s-gran').innerHTML = Object.keys(GRAN)
       .map((g) => '<button type="button" class="chip" data-g="' + g + '" aria-pressed="' + (sel.gran === g) + '">' + GRAN[g] + '</button>')
       .join('');
+    for (const b of el('s-vista').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === sel.vista);
     el('s-de').value = sel.de;
     el('s-ate').value = sel.ate;
   }
-  // Um gráfico pequeno por indicador (cada um na sua escala, sem dois eixos). Ponto vazado = estimativa ou período incompleto.
-  function grafico(ind, linhas, k) {
-    const pts = linhas.map((l, i) => ({ i, p: l.periodo, c: l.celulas[k] })).filter((x) => x.c && typeof x.c.valor === 'number');
-    const cab = '<h3>' + esc(ind.nome) + '</h3>';
-    if (!pts.length) return '<div class="mini">' + cab + '<p class="vazio">Sem dado no intervalo, nesta granularidade.</p></div>';
-    const W = 440,
-      H = 150,
-      ml = 42,
-      mr = 58,
-      mt = 14,
-      mb = 26;
-    const vs = pts.map((x) => x.c.valor);
-    let lo = Math.min(...vs),
+  const SIT = {
+    ok: { rot: 'Na meta', m: '✓' },
+    atencao: { rot: 'Atenção', m: '!' },
+    fora: { rot: 'Fora da meta', m: '▼' },
+  };
+  const nf = (v, c) => v.toLocaleString('pt-BR', { maximumFractionDigits: c });
+  const temDado = (x) => !!x.c && typeof x.c.valor === 'number';
+  const selo = (sit, ind) =>
+    sit
+      ? '<span class="sit s-' +
+        sit +
+        '">' +
+        SIT[sit].m +
+        ' ' +
+        (ind.un === 'n' ? (sit === 'ok' ? 'Sem óbito' : 'Houve óbito') : SIT[sit].rot) +
+        '</span>'
+      : '<span class="sit s-nd">Sem referência</span>';
+  // Tendência em miniatura: linha (ou barras, nas contagens) com a referência tracejada.
+  function mini(ind, av) {
+    const pts = av.map((x, i) => ({ i, x })).filter((q) => temDado(q.x));
+    if (!pts.length) return '';
+    const W = 170,
+      H = 40,
+      ref = av[av.length - 1].ref || (av.find((x) => x.ref) || {}).ref;
+    const vs = pts.map((q) => q.x.c.valor).concat(ref ? [ref.v] : []);
+    const cont = ind.un === 'n' || ind.un === 'sn';
+    let lo = cont ? 0 : Math.min(...vs),
       hi = Math.max(...vs);
-    if (ind.un === 'n' || ind.un === 'sn') lo = 0;
-    if (hi === lo) ((hi = hi + 1), (lo = Math.max(0, lo - 1)));
-    const folga = (hi - lo) * 0.12;
-    hi += folga;
-    lo = ind.un === 'n' || ind.un === 'sn' ? 0 : Math.max(0, lo - folga);
-    const n = linhas.length,
-      x = (i) => ml + (n === 1 ? (W - ml - mr) / 2 : (i * (W - ml - mr)) / (n - 1)),
-      y = (v) => mt + (1 - (v - lo) / (hi - lo)) * (H - mt - mb);
-    const f = (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: ind.un === 'taxa' ? 2 : 1 });
-    // A linha se interrompe onde falta dado.
-    let d = '',
-      ant = null;
-    for (const q of pts) {
-      d += (ant !== null && q.i === ant + 1 ? 'L' : 'M') + x(q.i).toFixed(1) + ' ' + y(q.c.valor).toFixed(1);
-      ant = q.i;
+    if (hi === lo) hi = lo + 1;
+    const n = av.length,
+      px = (i) => 5 + (n === 1 ? (W - 10) / 2 : (i * (W - 10)) / (n - 1)),
+      py = (v) => 5 + (1 - (v - lo) / (hi - lo)) * (H - 10);
+    let corpo;
+    if (cont) {
+      const l = Math.max(2, Math.min(10, (W - 10) / n - 2));
+      corpo = pts
+        .map(
+          (q) =>
+            '<rect x="' +
+            (px(q.i) - l / 2).toFixed(1) +
+            '" y="' +
+            py(q.x.c.valor).toFixed(1) +
+            '" width="' +
+            l.toFixed(1) +
+            '" height="' +
+            Math.max(1.5, H - 5 - py(q.x.c.valor)).toFixed(1) +
+            '" class="br"/>',
+        )
+        .join('');
+    } else {
+      let d = '',
+        ant = null;
+      for (const q of pts) {
+        d += (ant !== null && q.i === ant + 1 ? 'L' : 'M') + px(q.i).toFixed(1) + ' ' + py(q.x.c.valor).toFixed(1);
+        ant = q.i;
+      }
+      const u = pts[pts.length - 1];
+      corpo =
+        '<path d="' +
+        d +
+        '" class="ln"/><circle cx="' +
+        px(u.i).toFixed(1) +
+        '" cy="' +
+        py(u.x.c.valor).toFixed(1) +
+        '" r="4" class="pt"/>';
     }
-    const passo = Math.max(1, Math.ceil(n / 6));
-    const eixo = linhas
-      .map((l, i) =>
-        (i % passo === 0 && n - 1 - i >= passo / 2) || i === n - 1
-          ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" class="ex">' + esc(S.curto(l.periodo)) + '</text>'
-          : '',
-      )
-      .join('');
-    const ult = pts[pts.length - 1];
-    const marcas = pts
-      .map((q) => {
-        const cheio = q.c.origem === 'lancado' || (q.c.origem === 'calculado' && !q.c.pec);
-        return (
-          '<g><circle cx="' +
-          x(q.i).toFixed(1) +
-          '" cy="' +
-          y(q.c.valor).toFixed(1) +
-          '" r="4.5" class="' +
-          (cheio ? 'pt' : 'pt oco') +
-          '"/><circle cx="' +
-          x(q.i).toFixed(1) +
-          '" cy="' +
-          y(q.c.valor).toFixed(1) +
-          '" r="13" class="alvo"><title>' +
-          esc(S.nome(q.p) + ': ' + S.texto(ind, q.c) + ' · ' + S.origem(q.c)) +
-          '</title></circle></g>'
-        );
-      })
-      .join('');
     return (
-      '<div class="mini">' +
-      cab +
-      '<svg viewBox="0 0 ' +
+      '<svg class="spark" viewBox="0 0 ' +
+      W +
+      ' ' +
+      H +
+      '" width="' +
+      W +
+      '" height="' +
+      H +
+      '" aria-hidden="true">' +
+      (ref && !cont ? '<line x1="0" x2="' + W + '" y1="' + py(ref.v).toFixed(1) + '" y2="' + py(ref.v).toFixed(1) + '" class="rf"/>' : '') +
+      corpo +
+      '</svg>'
+    );
+  }
+  // Gráfico detalhado de um indicador: linha com a referência, barras nas contagens, ou um traço por ano (mesmos meses sobrepostos).
+  function detalhe(ind, av, ctx) {
+    const W = 760,
+      H = 240,
+      ml = 48,
+      mr = 96,
+      mt = 16,
+      mb = 30;
+    const cont = ind.un === 'n' || ind.un === 'sn',
+      casas = ind.un === 'taxa' ? 2 : 1,
+      suf = ind.un === '%' ? '%' : '';
+    const anos = [...new Set(av.map((x) => x.periodo.slice(0, 4)))];
+    const porAno = sel.anos && sel.gran === 'm' && anos.length > 1 && !cont;
+    // Séries: uma só, ou uma por ano com os doze meses no eixo.
+    const series = porAno ? anos.map((a) => ({ nome: a, pts: S.avaliada(ind, S.mesesDe(a), ctx) })) : [{ nome: '', pts: av }];
+    const n = series[0].pts.length;
+    const ref = av[av.length - 1].ref || (av.find((x) => x.ref) || {}).ref;
+    const vs = series.flatMap((s) => s.pts.filter(temDado).map((x) => x.c.valor)).concat(ref && !cont ? [ref.v] : []);
+    if (!vs.length) return '<p class="vazio">Sem dado no intervalo.</p>';
+    let lo = cont ? 0 : Math.min(...vs),
+      hi = Math.max(...vs);
+    if (hi === lo) hi = lo + 1;
+    const folga = (hi - lo) * 0.1;
+    hi += folga;
+    lo = cont ? 0 : Math.max(0, lo - folga);
+    const px = (i) => ml + (n === 1 ? (W - ml - mr) / 2 : (i * (W - ml - mr)) / (n - 1)),
+      py = (v) => mt + (1 - (v - lo) / (hi - lo)) * (H - mt - mb);
+    const passo = Math.max(1, Math.ceil(n / 12));
+    const rotX = (x, i) => (porAno ? S.MESES[i].slice(0, 3) : S.curto(x.periodo));
+    let h = '';
+    for (const v of [hi - folga, lo])
+      h +=
+        '<line x1="' +
+        ml +
+        '" x2="' +
+        (W - mr) +
+        '" y1="' +
+        py(v).toFixed(1) +
+        '" y2="' +
+        py(v).toFixed(1) +
+        '" class="gr"/><text x="' +
+        (ml - 8) +
+        '" y="' +
+        (py(v) + 4).toFixed(1) +
+        '" text-anchor="end" class="ex">' +
+        nf(v, casas) +
+        '</text>';
+    series[0].pts.forEach((x, i) => {
+      if ((i % passo === 0 && n - 1 - i > passo / 2) || i === n - 1)
+        h += '<text x="' + px(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="ex">' + esc(rotX(x, i)) + '</text>';
+    });
+    if (ref && !cont)
+      h +=
+        '<line x1="' +
+        ml +
+        '" x2="' +
+        (W - mr) +
+        '" y1="' +
+        py(ref.v).toFixed(1) +
+        '" y2="' +
+        py(ref.v).toFixed(1) +
+        '" class="rf"/><text x="' +
+        (W - mr + 8) +
+        '" y="' +
+        (py(ref.v) + 4).toFixed(1) +
+        '" class="ex">' +
+        esc((ind.meta ? 'meta ' : 'média est. ') + nf(ref.v, casas) + suf) +
+        '</text>';
+    const dica = (s, x) =>
+      '<title>' +
+      esc(
+        (s.nome && porAno ? S.nome(x.periodo) : S.nome(x.periodo)) +
+          ': ' +
+          S.texto(ind, x.c) +
+          ' · ' +
+          S.origem(x.c) +
+          (x.sit ? ' · ' + SIT[x.sit].rot.toLowerCase() : ''),
+      ) +
+      '</title>';
+    series.forEach((s, k) => {
+      const atual = k === series.length - 1,
+        cls = atual ? '' : ' ctx' + Math.min(2, series.length - 1 - k);
+      const pts = s.pts.map((x, i) => ({ i, x })).filter((q) => temDado(q.x));
+      if (!pts.length) return;
+      if (cont) {
+        const l = Math.max(4, Math.min(24, (W - ml - mr) / n - 4));
+        for (const q of pts)
+          h +=
+            '<rect x="' +
+            (px(q.i) - l / 2).toFixed(1) +
+            '" y="' +
+            py(q.x.c.valor).toFixed(1) +
+            '" width="' +
+            l.toFixed(1) +
+            '" height="' +
+            Math.max(2, H - mb - py(q.x.c.valor)).toFixed(1) +
+            '" rx="3" class="br">' +
+            dica(s, q.x) +
+            '</rect>';
+        return;
+      }
+      let d = '',
+        ant = null;
+      for (const q of pts) {
+        d += (ant !== null && q.i === ant + 1 ? 'L' : 'M') + px(q.i).toFixed(1) + ' ' + py(q.x.c.valor).toFixed(1);
+        ant = q.i;
+      }
+      h += '<path d="' + d + '" class="ln' + cls + '"/>';
+      for (const q of pts) {
+        const cheio = q.x.c.origem === 'lancado' || (q.x.c.origem === 'calculado' && !q.x.c.pec);
+        h +=
+          '<circle cx="' +
+          px(q.i).toFixed(1) +
+          '" cy="' +
+          py(q.x.c.valor).toFixed(1) +
+          '" r="4.5" class="pt' +
+          (cheio ? '' : ' oco') +
+          cls +
+          '"/><circle cx="' +
+          px(q.i).toFixed(1) +
+          '" cy="' +
+          py(q.x.c.valor).toFixed(1) +
+          '" r="13" class="alvo">' +
+          dica(s, q.x) +
+          '</circle>';
+      }
+      const u = pts[pts.length - 1];
+      h +=
+        '<text x="' +
+        (px(u.i) + 10).toFixed(1) +
+        '" y="' +
+        (py(u.x.c.valor) + 4).toFixed(1) +
+        '" class="' +
+        (atual ? 'rot' : 'ex') +
+        '">' +
+        esc((porAno ? s.nome + ': ' : '') + nf(u.x.c.valor, casas) + suf) +
+        '</text>';
+    });
+    const podeAnos = sel.gran === 'm' && anos.length > 1 && !cont;
+    return (
+      (podeAnos
+        ? '<p class="op"><button type="button" class="chip leve" data-anos aria-pressed="' +
+          !!sel.anos +
+          '">Sobrepor os anos (mesmos meses)</button></p>'
+        : '') +
+      '<svg class="det" viewBox="0 0 ' +
       W +
       ' ' +
       H +
       '" role="img" aria-label="' +
-      esc(ind.nome + ': ' + pts.length + ' períodos com dado; último, ' + S.nome(ult.p) + ', ' + S.texto(ind, ult.c)) +
+      esc(ind.nome + ', ' + GRAN[sel.gran].toLowerCase() + (ref ? ', com ' + ref.rot : '')) +
       '">' +
-      [hi - folga, lo]
+      h +
+      '</svg>'
+    );
+  }
+  function variacao(ind, a, b) {
+    if (!a || !b) return '—';
+    const d = a.c.valor - b.c.valor,
+      un = ind.un === '%' ? ' p.p.' : '';
+    if (Math.abs(d) < 0.05) return '= estável';
+    return (d > 0 ? '▲ ' : '▼ ') + nf(Math.abs(d), ind.un === 'taxa' ? 2 : 1) + un;
+  }
+  function vistaResumo(usados, avs, ctx) {
+    return (
+      '<div class="tab"><table class="resumo"><thead><tr><th>Indicador</th><th>Tendência no intervalo</th><th class="n">Último valor</th><th class="n">Variação</th><th>Situação</th></tr></thead><tbody>' +
+      usados
+        .map((ind, k) => {
+          const com = avs[k].filter(temDado),
+            u = com[com.length - 1],
+            a = com[com.length - 2],
+            aberto = sel.aberto === ind.id;
+          return (
+            '<tr class="lin' +
+            (aberto ? ' ab' : '') +
+            '"><td><button type="button" class="exp" data-ab="' +
+            ind.id +
+            '" aria-expanded="' +
+            aberto +
+            '">' +
+            (aberto ? '▾ ' : '▸ ') +
+            esc(ind.nome) +
+            '</button>' +
+            (u.ref ? '<small>' + esc(u.ref.rot) + '</small>' : '') +
+            '</td><td>' +
+            mini(ind, avs[k]) +
+            '</td><td class="n" title="' +
+            esc(S.origem(u.c)) +
+            '">' +
+            esc(S.texto(ind, u.c)) +
+            (MARCA[u.c.origem === 'calculado' && u.c.pec ? 'pec' : u.c.origem]
+              ? ' <span class="mk">' + MARCA[u.c.origem === 'calculado' && u.c.pec ? 'pec' : u.c.origem] + '</span>'
+              : '') +
+            '<small>' +
+            esc(S.curto(u.periodo)) +
+            '</small></td><td class="n">' +
+            esc(variacao(ind, u, a)) +
+            (a ? '<small>sobre ' + esc(S.curto(a.periodo)) + '</small>' : '') +
+            '</td><td>' +
+            selo(u.sit, ind) +
+            '</td></tr>' +
+            (aberto ? '<tr class="detl"><td colspan="5">' + detalhe(ind, avs[k], ctx) + '</td></tr>' : '')
+          );
+        })
+        .join('') +
+      '</tbody></table></div><p class="nota">Clique em um indicador para abrir o gráfico. Linha tracejada: meta ou média estadual. "Atenção": dentro da meta, mas a até 2% dela ou piorando há três períodos seguidos.</p>'
+    );
+  }
+  function vistaMapa(usados, avsT, persT) {
+    // Começa no primeiro período com dado e termina no último.
+    const tem = persT.map((_, i) => avsT.some((av) => temDado(av[i])));
+    const ini = tem.indexOf(true),
+      fim = tem.lastIndexOf(true) + 1;
+    const pers = persT.slice(ini, fim),
+      avs = avsT.map((av) => av.slice(ini, fim));
+    return (
+      '<div class="tab"><table class="mapa"><thead><tr><th>Indicador</th>' +
+      pers.map((p) => '<th title="' + esc(S.nome(p)) + '">' + esc(S.curto(p)) + '</th>').join('') +
+      '</tr></thead><tbody>' +
+      usados
         .map(
-          (v) =>
-            '<line x1="' +
-            ml +
-            '" x2="' +
-            (W - mr) +
-            '" y1="' +
-            y(v).toFixed(1) +
-            '" y2="' +
-            y(v).toFixed(1) +
-            '" class="gr"/><text x="' +
-            (ml - 8) +
-            '" y="' +
-            (y(v) + 4).toFixed(1) +
-            '" text-anchor="end" class="ex">' +
-            f(v) +
-            '</text>',
+          (ind, k) =>
+            '<tr><th scope="row" title="' +
+            esc(ind.nome) +
+            '">' +
+            esc(ind.curto) +
+            '</th>' +
+            avs[k]
+              .map((x) =>
+                temDado(x)
+                  ? '<td class="s-' +
+                    (x.sit || 'nd') +
+                    '" title="' +
+                    esc(
+                      S.nome(x.periodo) +
+                        ': ' +
+                        S.texto(ind, x.c) +
+                        ' · ' +
+                        S.origem(x.c) +
+                        (x.sit ? ' · ' + SIT[x.sit].rot.toLowerCase() : ''),
+                    ) +
+                    '">' +
+                    (x.sit && x.sit !== 'ok' ? SIT[x.sit].m + ' ' : '') +
+                    nf(x.c.valor, ind.un === 'taxa' ? 2 : ind.un === '%' ? 1 : 0) +
+                    '</td>'
+                  : '<td class="s-vz" title="' + esc(S.nome(x.periodo)) + ': sem dado">·</td>',
+              )
+              .join('') +
+            '</tr>',
         )
         .join('') +
-      '<path d="' +
-      d +
-      '" class="ln"/>' +
-      marcas +
-      '<text x="' +
-      (x(ult.i) + 10).toFixed(1) +
-      '" y="' +
-      (y(ult.c.valor) + 4).toFixed(1) +
-      '" class="rot">' +
-      esc(f(ult.c.valor) + (ind.un === '%' ? '%' : '')) +
-      '</text>' +
-      eixo +
-      '</svg></div>'
+      '</tbody></table></div><p class="nota"><span class="sit s-ok">✓ Na meta</span> <span class="sit s-atencao">! Atenção</span> <span class="sit s-fora">▼ Fora da meta</span> <span class="sit s-nd">Sem referência</span> · ponto: sem dado. Percentuais em %, mortalidade infantil por mil nascidos vivos, óbitos e LIRAa em número.</p>'
+    );
+  }
+  function vistaTabela(usados, avs, pers) {
+    const tem = pers.map((_, i) => avs.some((av) => temDado(av[i]) || (av[i].c && typeof av[i].c.num === 'number')));
+    const ini = tem.indexOf(true),
+      fim = tem.lastIndexOf(true);
+    let h =
+      '<div class="tab"><table class="serie"><thead><tr><th>Período</th>' +
+      usados.map((i) => '<th class="n" title="' + esc(i.nome) + '">' + esc(i.curto) + '</th>').join('') +
+      '</tr></thead><tbody>';
+    for (let i = ini; i <= fim; i++) {
+      h +=
+        '<tr><td class="per" title="' + esc(S.nome(pers[i])) + '">' + esc(sel.gran === 'q' ? S.curto(pers[i]) : S.nome(pers[i])) + '</td>';
+      usados.forEach((ind, k) => {
+        const c = avs[k][i].c,
+          m = c && MARCA[c.origem === 'calculado' && c.pec ? 'pec' : c.origem];
+        const det = c && typeof c.num === 'number' && typeof c.den === 'number' && c.origem !== 'pec';
+        h +=
+          '<td class="n" title="' +
+          esc(S.origem(c)) +
+          '">' +
+          esc(S.texto(ind, c)) +
+          (m ? ' <span class="mk">' + m + '</span>' : '') +
+          (det ? '<small>' + nf(c.num, 1) + ' de ' + nf(c.den, 1) + '</small>' : '') +
+          '</td>';
+      });
+      h += '</tr>';
+    }
+    return (
+      h +
+      '</tbody></table></div><p class="nota">Marcas: <b>est.</b> estimativa pelas doses do PEC ÷ população-alvo proporcional ao período (não oficial); <b>calc.</b> calculado dos meses lançados; <b>parcial</b> faltam meses do período. Sem marca, é o valor lançado para o próprio período.</p>'
     );
   }
   function desenhar() {
@@ -156,96 +434,59 @@
     const todos = S.INDICADORES.filter((i) => sel.inds.includes(i.id)),
       inds = todos.filter((i) => i.gran.includes(sel.gran)),
       pers = S.periodos(sel.de, sel.ate, sel.gran);
-    const aviso = el('s-aviso');
+    const aviso = el('s-aviso'),
+      corpo = el('s-corpo');
     if (!todos.length || !pers.length) {
-      el('s-graf').innerHTML = '';
-      el('s-tab').innerHTML = '';
+      corpo.innerHTML = '';
       aviso.textContent = !todos.length ? 'Escolha ao menos um indicador.' : 'O mês inicial precisa ser anterior ou igual ao final.';
       return;
     }
+    const partes = [];
     const fora = todos.filter((i) => !i.gran.includes(sel.gran));
-    aviso.textContent = fora.length
-      ? 'Sem leitura ' +
-        GRAN[sel.gran].toLowerCase() +
-        ': ' +
-        fora.map((i) => i.nome).join('; ') +
-        '. ' +
-        (sel.gran === 'm' ? 'Esses indicadores só existem por quadrimestre ou ano.' : 'Esses indicadores só existem por ano.')
-      : '';
+    if (fora.length)
+      partes.push(
+        'Sem leitura ' +
+          GRAN[sel.gran].toLowerCase() +
+          ': ' +
+          fora.map((i) => i.curto).join(', ') +
+          (sel.gran === 'm' ? ' (só por quadrimestre ou ano).' : ' (só por ano).'),
+      );
     const ctx = { mapa: S.indexar(LANC), vigentes: LANC, vac: VAC, DEF: R.DEF };
-    // Indicadores sem nenhum dado no intervalo não ganham gráfico nem coluna: são só citados no aviso.
-    const bruto = S.serie(inds, pers, ctx);
-    const temDado = (c) => !!c && (typeof c.valor === 'number' || typeof c.num === 'number');
-    const cols = inds.map((_, k) => k).filter((k) => bruto.some((l) => temDado(l.celulas[k])));
-    const vazios = inds.filter((_, k) => !cols.includes(k));
+    // Indicadores sem nenhum dado no intervalo são só citados no aviso.
+    const tudo = inds.map((ind) => S.avaliada(ind, pers, ctx));
+    const ks = inds.map((_, k) => k).filter((k) => tudo[k].some((x) => temDado(x) || (x.c && typeof x.c.num === 'number')));
+    const vazios = inds.filter((_, k) => !ks.includes(k));
     if (vazios.length)
-      aviso.textContent =
-        (aviso.textContent ? aviso.textContent + ' ' : '') +
-        'Sem dado ' +
-        GRAN[sel.gran].toLowerCase() +
-        ' no intervalo: ' +
-        vazios.map((i) => i.curto).join(', ') +
-        '.';
-    const usados = cols.map((k) => inds[k]),
-      linhas = bruto.map((l) => ({ periodo: l.periodo, celulas: cols.map((k) => l.celulas[k]) }));
-    el('s-graf').innerHTML = usados.map((ind, k) => grafico(ind, linhas, k)).join('');
-    // A tabela começa no primeiro período com dado e termina no último; os vazios do meio ficam, para mostrar a falha.
-    const tem = linhas.map((l) => l.celulas.some(temDado));
-    const ini = tem.indexOf(true),
-      fim = tem.lastIndexOf(true);
-    if (ini < 0) {
-      el('s-tab').innerHTML = '';
+      partes.push('Sem dado ' + GRAN[sel.gran].toLowerCase() + ' no intervalo: ' + vazios.map((i) => i.curto).join(', ') + '.');
+    aviso.textContent = partes.join(' ');
+    const usados = ks.map((k) => inds[k]).filter((_, j) => tudo[ks[j]].some(temDado)),
+      avs = ks.map((k) => tudo[k]).filter((av) => av.some(temDado));
+    if (!usados.length) {
+      corpo.innerHTML = '';
       return;
     }
-    const corte = linhas.slice(ini, fim + 1);
-    if (corte.length < linhas.length)
-      aviso.textContent =
-        (aviso.textContent ? aviso.textContent + ' ' : '') +
-        'A tabela mostra de ' +
-        S.nome(corte[0].periodo) +
-        ' a ' +
-        S.nome(corte[corte.length - 1].periodo) +
-        ': fora disso não há dado.';
-    el('s-tab').innerHTML =
-      '<thead><tr><th>Período</th>' +
-      usados.map((i) => '<th class="n" title="' + esc(i.nome) + '">' + esc(i.curto) + '</th>').join('') +
-      '</tr></thead><tbody>' +
-      corte
-        .map(
-          (l) =>
-            '<tr><td class="per" title="' +
-            esc(S.nome(l.periodo)) +
-            '">' +
-            esc(sel.gran === 'q' ? S.curto(l.periodo) : S.nome(l.periodo)) +
-            '</td>' +
-            l.celulas
-              .map((c, k) => {
-                const ind = usados[k];
-                const det = c && typeof c.num === 'number' && typeof c.den === 'number' && c.origem !== 'pec';
-                return (
-                  '<td class="n" title="' +
-                  esc(S.origem(c)) +
-                  '">' +
-                  esc(S.texto(ind, c)) +
-                  (c && MARCA[c.origem === 'calculado' && c.pec ? 'pec' : c.origem]
-                    ? ' <span class="mk">' + MARCA[c.origem === 'calculado' && c.pec ? 'pec' : c.origem] + '</span>'
-                    : '') +
-                  (det
-                    ? '<small>' +
-                      c.num.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) +
-                      ' de ' +
-                      c.den.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) +
-                      '</small>'
-                    : '') +
-                  '</td>'
-                );
-              })
-              .join('') +
-            '</tr>',
-        )
-        .join('') +
-      '</tbody>';
+    corpo.innerHTML =
+      sel.vista === 'mapa'
+        ? vistaMapa(usados, avs, pers)
+        : sel.vista === 'tabela'
+          ? vistaTabela(usados, avs, pers)
+          : vistaResumo(usados, avs, ctx);
   }
+  el('s-vista').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    sel.vista = b.dataset.v;
+    guardar();
+    desenhar();
+  });
+  el('s-corpo').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.ab) sel.aberto = sel.aberto === b.dataset.ab ? null : b.dataset.ab;
+    else if ('anos' in b.dataset) sel.anos = !sel.anos;
+    else return;
+    desenhar();
+  });
   // ---------- Eventos dos filtros ----------
   el('s-inds').addEventListener('click', (e) => {
     const b = e.target.closest('button');
