@@ -92,6 +92,12 @@
       '</ul></details>'
     );
   }
+  const linkF = (f) => '<a class="lk" href="' + f.url + '" target="_blank" rel="noopener">' + esc(f.rot) + '</a>';
+  // Onde obter o dado do indicador: links das fontes públicas.
+  function blocoFontes(ind) {
+    const fs = S.fontes(ind.id);
+    return fs.length ? '<p class="fontes-ind"><b>Onde obter:</b> ' + fs.map(linkF).join(' · ') + '</p>' : '';
+  }
   const nf = (v, c) => v.toLocaleString('pt-BR', { maximumFractionDigits: c });
   const temDado = (x) => !!x.c && typeof x.c.valor === 'number';
   const selo = (sit, ind) =>
@@ -120,7 +126,23 @@
       px = (i) => 5 + (n === 1 ? (W - 10) / 2 : (i * (W - 10)) / (n - 1)),
       py = (v) => 5 + (1 - (v - lo) / (hi - lo)) * (H - 10);
     let corpo;
-    if (cont) {
+    if (ind.un === 'sn' && pts.every((q) => q.x.c.esperados == null)) {
+      // Realizado ou não em cada período: uma marca por período, no lugar de barras.
+      corpo = pts
+        .map(
+          (q) =>
+            '<text x="' +
+            px(q.i).toFixed(1) +
+            '" y="' +
+            (H / 2 + 5) +
+            '" text-anchor="middle" class="' +
+            (q.x.c.valor ? 'mk-ok' : 'mk-no') +
+            '">' +
+            (q.x.c.valor ? '✓' : '✕') +
+            '</text>',
+        )
+        .join('');
+    } else if (cont) {
       const l = Math.max(2, Math.min(10, (W - 10) / n - 2));
       corpo = pts
         .map(
@@ -325,7 +347,7 @@
     );
   }
   function variacao(ind, a, b) {
-    if (!a || !b) return '—';
+    if (!a || !b || ind.un === 'sn') return '—';
     const d = a.c.valor - b.c.valor,
       un = ind.un === '%' ? ' p.p.' : '';
     if (Math.abs(d) < 0.05) return '= estável';
@@ -365,7 +387,7 @@
             esc(S.curto(u.periodo)) +
             '</small></td><td class="n">' +
             esc(variacao(ind, u, a)) +
-            (a
+            (a && ind.un !== 'sn'
               ? '<small>sobre ' +
                 esc(S.curto(a.periodo)) +
                 (u.c.origem === 'parcial' && ind.agreg === 'soma' ? ' (não comparável: período incompleto)' : '') +
@@ -375,7 +397,9 @@
             selo(u.sit, ind) +
             (u.c.origem === 'parcial' ? '<small>período incompleto: ' + u.c.n + ' de ' + u.c.esperados + '</small>' : '') +
             '</td></tr>' +
-            (aberto ? '<tr class="detl"><td colspan="5">' + detalhe(ind, avs[k], ctx) + blocoRefs(avs[k]) + '</td></tr>' : '')
+            (aberto
+              ? '<tr class="detl"><td colspan="5">' + detalhe(ind, avs[k], ctx) + blocoFontes(ind) + blocoRefs(avs[k]) + '</td></tr>'
+              : '')
           );
         })
         .join('') +
@@ -645,5 +669,250 @@
       erro('Sem conexão com o Painel. Tente de novo.');
     }
   });
-  window.desenharSerie = desenhar;
+  // ---- Aba Projeções ----
+  const nfx = (v, c) => v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
+  const mesesTxt = (l) => (l.length === 1 ? S.MESES[l[0]] : S.MESES[l[0]] + ' a ' + S.MESES[l[l.length - 1]]);
+  function valorP(ind, v) {
+    if (ind.un === '%') return nfx(v, 1) + '%';
+    if (ind.un === 'taxa') return nfx(v, 2) + ' por mil';
+    return nfx(v, Number.isInteger(v) ? 0 : 1);
+  }
+  function grafJanelas(js) {
+    const W = 760,
+      H = 230,
+      ml = 44,
+      mt = 26,
+      mb = 46;
+    const hi = Math.max(...js.map((j) => j.max)) * 1.15;
+    const larg = (W - ml - 20) / js.length,
+      bw = Math.min(90, larg * 0.55),
+      py = (v) => mt + (1 - v / hi) * (H - mt - mb);
+    let h = '';
+    for (let g = 0; g <= 4; g++) {
+      const v = (hi * g) / 4;
+      h +=
+        '<line x1="' +
+        ml +
+        '" x2="' +
+        (W - 10) +
+        '" y1="' +
+        py(v).toFixed(1) +
+        '" y2="' +
+        py(v).toFixed(1) +
+        '" class="gr"/><text x="' +
+        (ml - 6) +
+        '" y="' +
+        (py(v) + 4).toFixed(1) +
+        '" text-anchor="end" class="ex">' +
+        nf(v, 0) +
+        '</text>';
+    }
+    js.forEach((j, i) => {
+      const cx = ml + larg * (i + 0.5),
+        x = cx - bw / 2,
+        y = py(j.taxa);
+      h +=
+        '<rect x="' +
+        x.toFixed(1) +
+        '" y="' +
+        y.toFixed(1) +
+        '" width="' +
+        bw.toFixed(1) +
+        '" height="' +
+        (py(0) - y).toFixed(1) +
+        '" rx="4" class="bj bj-' +
+        j.estado +
+        '"><title>' +
+        esc(j.de + ' a ' + j.ate + ': ' + nfx(j.taxa, 2) + ' por mil') +
+        '</title></rect>';
+      if (j.max - j.min > 0.005)
+        h +=
+          '<line x1="' +
+          cx.toFixed(1) +
+          '" x2="' +
+          cx.toFixed(1) +
+          '" y1="' +
+          py(j.max).toFixed(1) +
+          '" y2="' +
+          py(j.min).toFixed(1) +
+          '" class="faixa"/><line x1="' +
+          (cx - 7).toFixed(1) +
+          '" x2="' +
+          (cx + 7).toFixed(1) +
+          '" y1="' +
+          py(j.max).toFixed(1) +
+          '" y2="' +
+          py(j.max).toFixed(1) +
+          '" class="faixa"/><line x1="' +
+          (cx - 7).toFixed(1) +
+          '" x2="' +
+          (cx + 7).toFixed(1) +
+          '" y1="' +
+          py(j.min).toFixed(1) +
+          '" y2="' +
+          py(j.min).toFixed(1) +
+          '" class="faixa"/>';
+      h +=
+        '<text x="' +
+        cx.toFixed(1) +
+        '" y="' +
+        (py(j.max) - 7).toFixed(1) +
+        '" text-anchor="middle" class="rot">' +
+        nfx(j.taxa, 2) +
+        '</text><text x="' +
+        cx.toFixed(1) +
+        '" y="' +
+        (H - mb + 17) +
+        '" text-anchor="middle" class="ex">' +
+        j.de +
+        ' a ' +
+        j.ate +
+        '</text><text x="' +
+        cx.toFixed(1) +
+        '" y="' +
+        (H - mb + 32) +
+        '" text-anchor="middle" class="ex">' +
+        ESTADO[j.estado].curto +
+        '</text>';
+    });
+    return (
+      '<svg class="det" viewBox="0 0 ' +
+      W +
+      ' ' +
+      H +
+      '" role="img" aria-label="Mortalidade infantil por janela de três anos, por mil nascidos vivos">' +
+      h +
+      '</svg>'
+    );
+  }
+  const ESTADO = {
+    fechada: { rot: 'Dados fechados', curto: 'fechada', cls: 's-ok' },
+    preliminar: { rot: 'Dados preliminares', curto: 'preliminar', cls: 's-atencao' },
+    projecao: { rot: 'Projeção', curto: 'projeção', cls: 's-nd' },
+  };
+  function desenharProj() {
+    const corpo = el('p-corpo');
+    if (!corpo) return;
+    const ctx = { mapa: S.indexar(LANC), vigentes: LANC, vac: VAC, DEF: R.DEF };
+    const ano = S.ultimoAno(LANC);
+    if (!ano) {
+      corpo.innerHTML = '<p class="vazio">Sem valores mensais lançados. As projeções usam os meses lançados em "Lançar valores".</p>';
+      return;
+    }
+    const linhas = S.INDICADORES.map((ind) => ({ ind, p: S.projecaoAno(ind, ano, ctx), ant: S.valor(ind, String(ano - 1), ctx) })).filter(
+      (x) => x.p,
+    );
+    let h = '<h3>Fechamento de ' + ano + '</h3>';
+    if (!linhas.length) h += '<p class="vazio">Nenhum indicador tem meses de ' + ano + ' e histórico suficientes para projetar.</p>';
+    else
+      h +=
+        '<div class="tab"><table class="resumo"><thead><tr><th>Indicador</th><th>Com dado até</th><th class="n">Projeção para o ano</th><th class="n">Faixa</th><th class="n">' +
+        (ano - 1) +
+        '</th><th>Referência</th></tr></thead><tbody>' +
+        linhas
+          .map(({ ind, p, ant }) => {
+            const ref = S.referencia(ind, String(ano), ctx),
+              sit = S.situacao(ind, { valor: p.valor }, ref, []);
+            return (
+              '<tr><td><b>' +
+              esc(ind.nome) +
+              '</b><small>' +
+              blocoFontes(ind).replace(/^<p class="fontes-ind">|<\/p>$/g, '') +
+              '</small></td><td>' +
+              esc(S.MESES[p.ate]) +
+              (p.fechado ? '<small>ano completo</small>' : '<small>estimado: ' + esc(mesesTxt(p.faltam)) + '</small>') +
+              '</td><td class="n"><b>' +
+              esc(valorP(ind, p.valor)) +
+              '</b>' +
+              (p.num
+                ? '<small>' +
+                  nfx(p.num.central, 1) +
+                  (ind.id === 'mortalidade' ? ' óbitos ÷ ' : ' ÷ ') +
+                  nfx(p.den.central, 0) +
+                  (ind.id === 'mortalidade' ? ' nascidos vivos' : '') +
+                  '</small>'
+                : '') +
+              '</td><td class="n">' +
+              (p.max - p.min > 0.005 ? esc(valorP(ind, p.min)) + ' a ' + esc(valorP(ind, p.max)) : '—') +
+              '</td><td class="n">' +
+              esc(S.texto(ind, ant)) +
+              '</td><td>' +
+              (ref ? selo(sit, ind) + '<small>' + esc(ref.rot) + '</small>' : '<span class="sit s-nd">Sem meta</span>') +
+              '</td></tr>'
+            );
+          })
+          .join('') +
+        '</tbody></table></div>';
+    const om = S.valor(
+      S.INDICADORES.find((i) => i.id === 'obito_materno'),
+      String(ano),
+      ctx,
+    );
+    if (om && typeof om.valor === 'number')
+      h +=
+        '<p class="nota">Óbitos maternos em ' +
+        ano +
+        ': <b>' +
+        nf(om.valor, 0) +
+        '</b> registrado(s) nos meses lançados (' +
+        om.n +
+        ' de 12). Não se projeta: basta um óbito no ano avaliado para não haver o ponto extra.</p>';
+    const js = S.janelasMortalidade(ano, ctx, anoAtual);
+    h += '<h3>Mortalidade infantil: janelas de três anos</h3>';
+    if (!js.length) h += '<p class="vazio">Faltam óbitos e nascidos vivos mensais de três anos seguidos para montar a janela.</p>';
+    else {
+      const u = js[js.length - 1];
+      h +=
+        grafJanelas(js) +
+        '<div class="tab"><table class="resumo"><thead><tr><th>Janela</th><th class="n">Óbitos</th><th class="n">Nascidos vivos</th><th class="n">Taxa por mil</th><th class="n">Janela anterior</th><th>Situação dos dados</th></tr></thead><tbody>' +
+        js
+          .map(
+            (j) =>
+              '<tr><td><b>' +
+              j.de +
+              ' a ' +
+              j.ate +
+              '</b></td><td class="n">' +
+              nfx(j.obitos, j.estado === 'projecao' ? 1 : 0) +
+              '</td><td class="n">' +
+              nfx(j.nascidos, 0) +
+              '</td><td class="n"><b>' +
+              nfx(j.taxa, 2) +
+              '</b>' +
+              (j.max - j.min > 0.005 ? '<small>faixa: ' + nfx(j.min, 2) + ' a ' + nfx(j.max, 2) + '</small>' : '') +
+              '</td><td class="n">' +
+              (j.anterior != null
+                ? nfx(j.anterior, 2) +
+                  '<small>' +
+                  (j.taxa < j.anterior ? 'redução' : j.taxa > j.anterior ? 'aumento' : 'igual') +
+                  '</small>'
+                : '—') +
+              '</td><td><span class="sit ' +
+              ESTADO[j.estado].cls +
+              '">' +
+              ESTADO[j.estado].rot +
+              '</span></td></tr>',
+          )
+          .join('') +
+        '</tbody></table></div>';
+      if (u.margem != null)
+        h +=
+          '<p class="nota"><b>Margem da janela de ' +
+          u.de +
+          ' a ' +
+          u.ate +
+          ':</b> até ' +
+          u.margem +
+          ' óbito(s) em ' +
+          esc(mesesTxt(u.faltamObitos)) +
+          ' mantêm a taxa abaixo da janela anterior (' +
+          nfx(u.anterior, 2) +
+          ' por mil), com os nascidos vivos projetados.</p>';
+    }
+    corpo.innerHTML = h;
+  }
+  window.desenharSerie = () => {
+    desenhar();
+    desenharProj();
+  };
 })();

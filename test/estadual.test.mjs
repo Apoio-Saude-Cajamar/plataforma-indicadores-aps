@@ -154,3 +154,37 @@ test('série histórica: referência dos valores acompanha o lançamento e os ag
   const rs = S.referencias(S.avaliada(ind, ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05'], ctx));
   assert.deepEqual(rs.map((r) => [r.texto, r.de, r.ate, r.n]), [['Painel do MS, 2ª prévia', '2026-01', '2026-03', 3], ['SINASC local', '2026-04', '2026-04', 1]]);
 });
+
+test('projeções: fechamento do ano e janelas de três anos da mortalidade infantil', async () => {
+  await import('../painel/js/estadual-serie.js');
+  const S = globalThis.ESTADUAL_SERIE;
+  const ind = (id) => S.INDICADORES.find((i) => i.id === id);
+  // completar: mês que falta recebe a média do mesmo mês nos anos anteriores; faixa pelo menor e maior total
+  const c = S.completar([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, null, null], [Array(12).fill(2), Array(12).fill(4), Array(12).fill(null)]);
+  assert.equal(c.obs, 10); assert.equal(c.central, 16); assert.equal(c.min, 14); assert.equal(c.max, 18); assert.deepEqual(c.faltam, [10, 11]);
+  assert.equal(S.completar([1, null, ...Array(10).fill(1)], [Array(12).fill(null)]), null, 'sem histórico do mês que falta');
+  // três anos completos (1 óbito e 100 nascidos por mês) e o quarto até junho, com óbitos lançados até setembro
+  const vig = [];
+  const p2 = (n) => String(n).padStart(2, '0');
+  for (const a of [2023, 2024, 2025]) for (let m = 1; m <= 12; m++) vig.push({ item: 'mortalidade', periodo: a + '-' + p2(m), valor: 10, numerador: 1, denominador: 100 });
+  for (let m = 1; m <= 6; m++) vig.push({ item: 'mortalidade', periodo: '2026-' + p2(m), valor: 20, numerador: 2, denominador: 100 });
+  for (let m = 7; m <= 9; m++) vig.push({ item: 'obitos_infantis', periodo: '2026-' + p2(m), valor: 0 });
+  for (let m = 1; m <= 9; m++) vig.push({ item: 'esf_cobertura', periodo: '2026-' + p2(m), valor: m <= 3 ? 60 : 80 });
+  const ctx = { mapa: S.indexar(vig), vigentes: vig };
+  assert.equal(S.ultimoAno(vig), 2026);
+  const p = S.projecaoAno(ind('mortalidade'), 2026, ctx);
+  // óbitos: 12 até junho + 0 de julho a setembro + 3 estimados (outubro a dezembro); nascidos: 600 + 600 estimados
+  assert.equal(p.num.central, 15); assert.equal(p.den.central, 1200); assert.equal(p.valor, 12.5); assert.equal(p.fechado, false);
+  assert.equal(p.ate, 5); assert.deepEqual(p.faltam, [6, 7, 8, 9, 10, 11]);
+  assert.equal(S.projecaoAno(ind('mortalidade'), 2025, ctx).fechado, true);
+  // eSF: os meses que faltam repetem o último lançado
+  assert.equal(S.projecaoAno(ind('esf_cobertura'), 2026, ctx).valor, 75);
+  assert.equal(S.projecaoAno(ind('obito_materno'), 2026, ctx), null, 'óbito materno não se projeta');
+  assert.equal(S.projecaoAno(ind('hpv_fem'), 2026, ctx), null);
+  const js = S.janelasMortalidade(2026, ctx);
+  assert.deepEqual(js.map((j) => [j.de, j.ate, j.estado]), [[2023, 2025, 'preliminar'], [2024, 2026, 'projecao']]);
+  assert.equal(js[0].taxa, 10); assert.equal(js[1].obitos, 39); assert.equal(js[1].nascidos, 3600); assert.equal(js[1].anterior, 10);
+  // limite: 10 por mil × 3.600 = 36 óbitos; já há 36 observados, então não cabe nenhum
+  assert.equal(js[1].margem, 0);
+  assert.ok(S.fontes('mortalidade').every((f) => f.url.startsWith('https://')));
+});

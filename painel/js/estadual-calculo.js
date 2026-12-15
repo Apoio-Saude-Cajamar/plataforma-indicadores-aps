@@ -2,13 +2,13 @@
 // Usa as variáveis globais LANC, VAC, NESF e parcela, declaradas pela página; as regras vêm de estadual-regras.js.
 const R = window.ESTADUAL_REGRAS;
 const PARCELAS = [
-  // c = nome da parcela; n = nome com o mês do pagamento; p = período de avaliação; ant = período de comparação.
+  // c e n = nome da parcela (o mês do pagamento fica em 'mes', citado só onde se fala do pagamento); p = período de avaliação; ant = período de comparação.
   // oficial = rótulo da mesma parcela no painel da SES-SP, citado só onde se explica como achar o dado lá.
-  { c: '1ª parcela de 2026', mes: 'maio de 2026', n: '1ª parcela · maio de 2026', oficial: 'Q1.2026', p: '2025-Q3', ant: '2025-Q2' },
+  { c: '1ª parcela de 2026', mes: 'maio de 2026', n: '1ª parcela de 2026', oficial: 'Q1.2026', p: '2025-Q3', ant: '2025-Q2' },
   {
     c: '2ª parcela de 2026',
     mes: 'setembro de 2026',
-    n: '2ª parcela · setembro de 2026',
+    n: '2ª parcela de 2026',
     oficial: 'Q2.2026',
     p: '2026-Q1',
     ant: '2025-Q3',
@@ -16,7 +16,7 @@ const PARCELAS = [
   {
     c: '3ª parcela de 2026',
     mes: 'dezembro de 2026',
-    n: '3ª parcela · dezembro de 2026',
+    n: '3ª parcela de 2026',
     oficial: 'Q3.2026',
     p: '2026-Q2',
     ant: '2026-Q1',
