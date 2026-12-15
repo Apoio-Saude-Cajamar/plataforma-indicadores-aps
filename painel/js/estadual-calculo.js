@@ -2,16 +2,51 @@
 // Usa as variáveis globais LANC, VAC, NESF e parcela, declaradas pela página; as regras vêm de estadual-regras.js.
 const R = window.ESTADUAL_REGRAS;
 const PARCELAS = [
-  // c = competência de pagamento, como no painel oficial da SES-SP; p = período de avaliação; ant = período de comparação.
-  { c: 'Q1.2026', mes: 'maio de 2026', n: 'Q1.2026 · maio', p: '2025-Q3', ant: '2025-Q2' },
-  { c: 'Q2.2026', mes: 'setembro de 2026', n: 'Q2.2026 · setembro', p: '2026-Q1', ant: '2025-Q3' },
-  { c: 'Q3.2026', mes: 'dezembro de 2026', n: 'Q3.2026 · dezembro', p: '2026-Q2', ant: '2026-Q1' },
+  // c = nome da parcela; n = nome com o mês do pagamento; p = período de avaliação; ant = período de comparação.
+  // oficial = rótulo da mesma parcela no painel da SES-SP, citado só onde se explica como achar o dado lá.
+  { c: '1ª parcela de 2026', mes: 'maio de 2026', n: '1ª parcela · maio de 2026', oficial: 'Q1.2026', p: '2025-Q3', ant: '2025-Q2' },
+  {
+    c: '2ª parcela de 2026',
+    mes: 'setembro de 2026',
+    n: '2ª parcela · setembro de 2026',
+    oficial: 'Q2.2026',
+    p: '2026-Q1',
+    ant: '2025-Q3',
+  },
+  {
+    c: '3ª parcela de 2026',
+    mes: 'dezembro de 2026',
+    n: '3ª parcela · dezembro de 2026',
+    oficial: 'Q3.2026',
+    p: '2026-Q2',
+    ant: '2026-Q1',
+  },
 ];
-// Meses de cada quadrimestre, para o nome não deixar dúvida sobre o período (a parcela paga o quadrimestre encerrado antes).
+// Nome do período por extenso, sem siglas: "3º quadrimestre de 2025 (setembro a dezembro)"; também aceita mês (AAAA-MM) e ano.
 const MESES_Q = { 1: 'janeiro a abril', 2: 'maio a agosto', 3: 'setembro a dezembro' };
+const MESES_N = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
 const NOMEQ = (p) => {
-  const [a, q] = p.split('-Q');
-  return 'Q' + q + '.' + a + ' (' + MESES_Q[q] + ')';
+  const [a, r] = String(p).split('-');
+  if (!r) return a;
+  return r[0] === 'Q' ? r[1] + 'º quadrimestre de ' + a + ' (' + MESES_Q[r[1]] + ')' : MESES_N[Number(r) - 1] + ' de ' + a;
+};
+// Forma curta, para cabeçalho de coluna.
+const CURTOQ = (p) => {
+  const [a, r] = String(p).split('-');
+  return r && r[0] === 'Q' ? r[1] + 'º quad. de ' + a : NOMEQ(p);
 };
 const fmtE = (v, c = 1) => (v == null ? '—' : v.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: c }));
 const vig = (item, per) => LANC.find((l) => l.item === item && l.periodo === per) || null;
@@ -24,7 +59,7 @@ function alvo(id, per) {
 function periodoDe(it, P) {
   if (/^hpv/.test(it.id)) return 'anos: 2024 comparado com 2025';
   if (it.tipo === 'mortalidade') return 'janelas: 2021 a 2023 comparada com 2022 a 2024';
-  if (it.tipo === 'liraa') return 'ciclo do ' + P.c;
+  if (it.tipo === 'liraa') return 'ciclo de 2026 avaliado na ' + P.c;
   if (it.tipo === 'materno') return 'ano de 2024';
   return '';
 }
@@ -50,7 +85,7 @@ function dadosItem(it, P) {
     quartilAnt: l && l.quartilAnt != null ? l.quartilAnt : ant ? ant.quartil : null,
     origem: l
       ? (l.item === it.id ? 'lançamento' : 'lançamento único de HPV (média de feminino e masculino)') +
-        (l.periodo !== P.p ? ', feito na competência de ' + PARCELAS.find((x) => x.p === l.periodo).c : '')
+        (l.periodo !== P.p ? ', feito na ' + PARCELAS.find((x) => x.p === l.periodo).c : '')
       : null,
   };
   if (it.id === 'mortalidade' && l && l.anterior == null && ant) {

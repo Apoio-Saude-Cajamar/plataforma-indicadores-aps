@@ -60,3 +60,97 @@ test('eSF pelo percentual oficial e HPV em duas metades', () => {
   assert.equal(R.pontuar(R.ITENS.find(i => i.tipo === 'esf'), { cobertura: 53.9, nEsf: 23 }, 100000).pct, 0.5);
   assert.deepEqual(R.ITENS.filter(i => /^hpv/.test(i.id)).map(i => i.peso), [0.4, 0.4]);
 });
+
+test('série histórica: períodos, nomes e agregação de meses em quadrimestre e ano', async () => {
+  await import('../painel/js/estadual-serie.js');
+  const S = globalThis.ESTADUAL_SERIE, R = globalThis.ESTADUAL_REGRAS;
+  assert.equal(S.nome('2025-Q3'), '3º quadrimestre de 2025 (setembro a dezembro)');
+  assert.equal(S.nome('2026-05'), 'maio de 2026'); assert.equal(S.nome('2026'), '2026');
+  assert.deepEqual(S.periodos('2025-11', '2026-02', 'm'), ['2025-11', '2025-12', '2026-01', '2026-02']);
+  assert.deepEqual(S.periodos('2025-11', '2026-02', 'q'), ['2025-Q3', '2026-Q1']);
+  assert.deepEqual(S.periodos('2025-11', '2026-02', 'a'), ['2025', '2026']);
+  assert.deepEqual(S.periodos('2026-02', '2025-11', 'm'), []);
+  const ind = (id) => S.INDICADORES.find((i) => i.id === id);
+  const L = (item, periodo, valor, numerador = null, denominador = null) => ({ item, periodo, valor, numerador, denominador });
+  const vig = [
+    L('sifilis', '2026-01', 50, 1, 2), L('sifilis', '2026-02', 100, 3, 3), L('sifilis', '2026-03', 100, 2, 2), L('sifilis', '2026-04', 75, 3, 4),
+    L('esf_cobertura', '2026-01', 60), L('esf_cobertura', '2026-02', 62),
+    L('esf_cobertura', '2026-Q2', 77.3),
+    L('mortalidade', '2026-Q1', 13.35), L('mortalidade', '2026-01', 0, 0, 100), L('mortalidade', '2026-02', 10, 1, 100),
+    L('obito_materno', '2026-Q1', 0), L('obito_materno', '2026-07', 1),
+    L('internacoes', '2026-01', 11), L('internacoes', '2026-02', 12),
+    L('hpv_fem', '2025', 98.02), L('hpv_fem', '2026-Q1', 91),
+    L('liraa', '2026-Q1', 1), L('liraa', '2026-Q2', 1), L('liraa', '2026-Q3', 0),
+    L('alvo_menor1', '2026-Q1', 1200),
+  ];
+  const vac = [1, 2, 3, 4].map((m) => ({ competencia: '2026-0' + m, vacina: 'polio', faixa: 'Menos de 01 ano', dose: '3ª DOSE', n: 95 }));
+  const ctx = { mapa: S.indexar(vig), vigentes: vig, vac, DEF: R.DEF };
+  // razão: soma numeradores e denominadores (9 de 11), não a média dos percentuais
+  const sq = S.valor(ind('sifilis'), '2026-Q1', ctx);
+  assert.equal(sq.origem, 'calculado'); assert.equal(sq.num, 9); assert.equal(sq.den, 11); assert.ok(Math.abs(sq.valor - 81.8181) < 0.01);
+  assert.equal(S.valor(ind('sifilis'), '2026', ctx).origem, 'parcial');
+  // média: quadrimestre incompleto fica parcial; lançamento do próprio quadrimestre prevalece
+  const eq = S.valor(ind('esf_cobertura'), '2026-Q1', ctx);
+  assert.equal(eq.origem, 'parcial'); assert.equal(eq.valor, 61); assert.equal(eq.n, 2); assert.equal(eq.esperados, 4);
+  assert.equal(S.valor(ind('esf_cobertura'), '2026-Q2', ctx).origem, 'lancado');
+  // percentual sem numerador e denominador não é recalculado
+  assert.equal(S.valor(ind('internacoes'), '2026-Q1', ctx), null);
+  // itens anuais: o lançamento do quadrimestre guarda o valor da janela usada na nota e fica fora da série
+  const mq = S.valor(ind('mortalidade'), '2026-Q1', ctx);
+  assert.equal(mq.origem, 'parcial'); assert.equal(mq.valor, 5);
+  assert.equal(S.valor(ind('obito_materno'), '2026-Q1', ctx), null);
+  assert.equal(S.valor(ind('obito_materno'), '2026-07', ctx).valor, 1);
+  assert.equal(S.valor(ind('hpv_fem'), '2025', ctx).valor, 98.02); assert.equal(S.valor(ind('hpv_fem'), '2026', ctx), null);
+  assert.equal(S.valor(ind('hpv_fem'), '2026-01', ctx), null, 'HPV não tem leitura mensal');
+  // LIRAa: o ano soma os quadrimestres realizados
+  const la = S.valor(ind('liraa'), '2026', ctx);
+  assert.equal(la.valor, 2); assert.equal(la.origem, 'calculado'); assert.equal(S.texto(ind('liraa'), S.valor(ind('liraa'), '2026-Q1', ctx)), 'realizado');
+  // vacina sem lançamento: estimativa do PEC com a população-alvo proporcional ao período (1.200 no ano = 100 por mês)
+  const pm = S.valor(ind('polio'), '2026-02', ctx);
+  assert.equal(pm.origem, 'pec'); assert.equal(pm.valor, 95);
+  const pq = S.valor(ind('polio'), '2026-Q1', ctx);
+  assert.equal(pq.valor, 95); assert.equal(pq.pec, true); assert.match(S.origem(pq), /estimativa do PEC/);
+  assert.equal(S.valor(ind('polio'), '2025-Q1', ctx), null);
+});
+
+test('série histórica: referência e situação (na meta, atenção, fora)', async () => {
+  await import('../painel/js/estadual-serie.js');
+  const S = globalThis.ESTADUAL_SERIE;
+  const ind = (id) => S.INDICADORES.find((i) => i.id === id);
+  const c = (valor) => ({ valor, origem: 'lancado' });
+  const meta95 = S.referencia(ind('polio'), '2026-03', {});
+  assert.equal(meta95.v, 95);
+  assert.equal(S.situacao(ind('polio'), c(99), meta95, []), 'ok');
+  assert.equal(S.situacao(ind('polio'), c(96), meta95, []), 'atencao', 'a até 2% da meta');
+  assert.equal(S.situacao(ind('polio'), c(94.9), meta95, []), 'fora');
+  assert.equal(S.situacao(ind('polio'), c(99), meta95, [102, 101, 100]), 'atencao', 'três quedas seguidas');
+  assert.equal(S.situacao(ind('polio'), c(99), meta95, [102, 98, 100]), 'ok');
+  // internações: quanto menor, melhor; referência é a média estadual do último quadrimestre lançado até o período
+  const vig = [{ item: 'internacoes', periodo: '2026-Q1', valor: 10.4, mediana: 14.73 }, { item: 'internacoes', periodo: '2026-Q2', valor: 11.2, mediana: 15.03 }];
+  const ctx = { mapa: S.indexar(vig), vigentes: vig };
+  assert.equal(S.referencia(ind('internacoes'), '2026-03', ctx).v, 14.73);
+  assert.equal(S.referencia(ind('internacoes'), '2026-10', ctx).v, 15.03);
+  assert.equal(S.referencia(ind('internacoes'), '2025-10', ctx), null);
+  const r = S.referencia(ind('internacoes'), '2026-Q2', ctx);
+  assert.equal(S.situacao(ind('internacoes'), c(11.2), r, []), 'ok'); assert.equal(S.situacao(ind('internacoes'), c(15.03), r, []), 'fora');
+  assert.equal(S.situacao(ind('internacoes'), c(14.9), r, []), 'atencao');
+  // contagens e casos sem referência
+  assert.equal(S.situacao(ind('obito_materno'), c(0), null, []), 'ok'); assert.equal(S.situacao(ind('obito_materno'), c(1), null, []), 'fora');
+  assert.equal(S.situacao(ind('obitos_infantis'), c(2), null, []), null, 'contagem sem meta');
+  assert.equal(S.situacao(ind('mortalidade'), c(12), S.referencia(ind('mortalidade'), '2026', ctx), []), null);
+  assert.equal(S.situacao(ind('polio'), null, meta95, []), null);
+  const av = S.avaliada(ind('internacoes'), ['2026-Q1', '2026-Q2', '2026-Q3'], ctx);
+  assert.deepEqual(av.map((x) => x.sit), ['ok', 'ok', null]);
+});
+
+test('série histórica: referência dos valores acompanha o lançamento e os agregados', async () => {
+  await import('../painel/js/estadual-serie.js');
+  const S = globalThis.ESTADUAL_SERIE;
+  const ind = S.INDICADORES.find((i) => i.id === 'mortalidade');
+  const vig = [1, 2, 3, 4].map((m) => ({ item: 'mortalidade', periodo: '2026-0' + m, valor: 10, numerador: 1, denominador: 100, obs: m < 4 ? 'Painel do MS, 2ª prévia' : 'SINASC local' }));
+  const ctx = { mapa: S.indexar(vig), vigentes: vig };
+  assert.deepEqual(S.valor(ind, '2026-01', ctx).refs, ['Painel do MS, 2ª prévia']);
+  assert.deepEqual(S.valor(ind, '2026-Q1', ctx).refs, ['Painel do MS, 2ª prévia', 'SINASC local']);
+  const rs = S.referencias(S.avaliada(ind, ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05'], ctx));
+  assert.deepEqual(rs.map((r) => [r.texto, r.de, r.ate, r.n]), [['Painel do MS, 2ª prévia', '2026-01', '2026-03', 3], ['SINASC local', '2026-04', '2026-04', 1]]);
+});

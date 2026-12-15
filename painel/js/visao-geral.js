@@ -135,7 +135,7 @@ let LANC = [],
         pontos = r.res.reduce((t, x) => t + (x.pct === null ? 0 : x.peso * x.pct), 0),
         pend = r.linhas.filter((x) => x.r.pct === null);
       el.innerHTML =
-        '<p class="sub">IGM SUS Paulista, parte variável. Parcela ' +
+        '<p class="sub">IGM SUS Paulista, parte variável. ' +
         esc(parcela.n) +
         ': avalia o ' +
         NOMEQ(parcela.p) +
