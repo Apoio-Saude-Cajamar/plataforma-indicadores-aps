@@ -336,6 +336,194 @@
       return { periodo: p, c, ref, sit };
     });
   }
+  // Onde obter o dado de cada indicador, para os links da tela. Só endereços públicos conferidos.
+  const F = {
+    igm: { rot: 'Painel do IGM SUS Paulista (SES-SP)', url: 'https://nies.saude.sp.gov.br/ses/indicadores-igm-sus-paulista-atual' },
+    vac: { rot: 'Painéis de vacinação (Ministério da Saúde)', url: 'https://www.gov.br/saude/pt-br/vacinacao/paineis-de-vacinacao' },
+    esf: { rot: 'Histórico de cobertura da APS (e-Gestor APS)', url: 'https://relatorioaps.saude.gov.br/cobertura/aps' },
+    sih: { rot: 'Tabnet do DATASUS (internações do SIH/SUS)', url: 'https://datasus.saude.gov.br/informacoes-de-saude-tabnet/' },
+    sif: { rot: 'Indicadores de sífilis nos municípios (Ministério da Saúde)', url: 'https://indicadoressifilis.aids.gov.br/' },
+    inf: {
+      rot: 'Painel da mortalidade infantil e fetal (Ministério da Saúde)',
+      url: 'https://svs.aids.gov.br/daent/centrais-de-conteudos/paineis-de-monitoramento/mortalidade/infantil-e-fetal/',
+    },
+    nv: {
+      rot: 'Painel de nascidos vivos (Ministério da Saúde)',
+      url: 'https://svs.aids.gov.br/daent/centrais-de-conteudos/paineis-de-monitoramento/natalidade/nascidos-vivos/',
+    },
+    mat: {
+      rot: 'Painel da mortalidade materna (Ministério da Saúde)',
+      url: 'https://svs.aids.gov.br/daent/centrais-de-conteudos/paineis-de-monitoramento/mortalidade/materna/',
+    },
+  };
+  const FONTES = {
+    polio: [F.igm, F.vac],
+    penta: [F.igm, F.vac],
+    pneumo: [F.igm, F.vac],
+    triplice: [F.igm, F.vac],
+    esf_cobertura: [F.igm, F.esf],
+    internacoes: [F.igm, F.sih],
+    sifilis: [F.igm, F.sif],
+    hpv_fem: [F.igm, F.vac],
+    hpv_masc: [F.igm, F.vac],
+    liraa: [F.igm],
+    mortalidade: [F.igm, F.inf, F.nv],
+    obito_materno: [F.igm, F.mat],
+    obitos_infantis: [F.inf],
+  };
+  const fontes = (id) => FONTES[id] || [];
+
+  // ---- Projeções (estimativas do Painel; não entram na nota) ----
+  // Completa os meses sem dado de um ano com a média do mesmo mês nos anos anteriores (até três).
+  // atual e anteriores: listas de 12 valores, null onde não há dado. Faixa: os meses que faltam repetindo o menor e o maior
+  // total desses anos. Devolve null se algum mês que falta não tiver histórico.
+  function completar(atual, anteriores) {
+    const faltam = [],
+      tem = [];
+    atual.forEach((v, i) => (num(v) ? tem : faltam).push(i));
+    const obs = tem.reduce((t, i) => t + atual[i], 0);
+    if (!faltam.length) return { obs, nObs: 12, faltam, central: obs, min: obs, max: obs, base: 0 };
+    let est = 0;
+    for (const i of faltam) {
+      const vs = anteriores.map((a) => a[i]).filter(num);
+      if (!vs.length) return null;
+      est += vs.reduce((t, v) => t + v, 0) / vs.length;
+    }
+    const totais = anteriores.filter((a) => faltam.every((i) => num(a[i]))).map((a) => faltam.reduce((t, i) => t + a[i], 0));
+    return {
+      obs,
+      nObs: tem.length,
+      faltam,
+      central: obs + est,
+      min: obs + (totais.length ? Math.min(...totais) : est),
+      max: obs + (totais.length ? Math.max(...totais) : est),
+      base: totais.length,
+    };
+  }
+  // Componentes mensais de um ano: numerador, denominador e valor de cada mês (null onde falta).
+  // Na mortalidade infantil, o numerador usa também a contagem de óbitos infantis, que costuma estar mais adiantada que os nascidos vivos.
+  function doAno(ind, ano, ctx) {
+    const ms = mesesDe(String(ano)).map((m) => doMes(ind, m, ctx));
+    const nums = ms.map((c) => (c && num(c.num) ? c.num : null));
+    if (ind.id === 'mortalidade') {
+      const ob = INDICADORES.find((i) => i.id === 'obitos_infantis');
+      mesesDe(String(ano)).forEach((m, i) => {
+        const c = doMes(ob, m, ctx);
+        if (nums[i] === null && c && num(c.valor)) nums[i] = c.valor;
+      });
+    }
+    return { nums, dens: ms.map((c) => (c && num(c.den) ? c.den : null)), vals: ms.map((c) => (c && num(c.valor) ? c.valor : null)) };
+  }
+  const ultimoMes = (l) => l.reduce((u, v, i) => (num(v) ? i : u), -1);
+  // Projeção do fechamento do ano de um indicador com leitura mensal. Devolve null se não houver como projetar.
+  // { valor, min, max, fechado, ate (índice do último mês com dado), faltam (meses estimados), num, den, metodo }
+  function projecaoAno(ind, ano, ctx) {
+    if (!ind.gran.includes('m') || !ind.agreg || ind.zero || ind.un === 'sn') return null;
+    ano = Number(ano);
+    const at = doAno(ind, ano, ctx),
+      ants = [1, 2, 3].map((k) => doAno(ind, ano - k, ctx));
+    if (ind.agreg === 'media') {
+      const u = ultimoMes(at.vals);
+      if (u < 0) return null;
+      const cheios = at.vals.map((v) => (num(v) ? v : at.vals[u]));
+      const faltam = at.vals.map((v, i) => (num(v) ? -1 : i)).filter((i) => i >= 0);
+      const v = cheios.reduce((t, x) => t + x, 0) / 12;
+      return { valor: v, min: v, max: v, fechado: !faltam.length, ate: u, faltam, metodo: 'ultimo' };
+    }
+    if (ind.agreg === 'soma') {
+      if (ultimoMes(at.vals) < 0) return null;
+      const p = completar(
+        at.vals,
+        ants.map((a) => a.vals),
+      );
+      return (
+        p && {
+          valor: p.central,
+          min: p.min,
+          max: p.max,
+          fechado: !p.faltam.length,
+          ate: ultimoMes(at.vals),
+          faltam: p.faltam,
+          metodo: 'media',
+        }
+      );
+    }
+    if (ultimoMes(at.nums) < 0 || ultimoMes(at.dens) < 0) return null;
+    const n = completar(
+        at.nums,
+        ants.map((a) => a.nums),
+      ),
+      d = completar(
+        at.dens,
+        ants.map((a) => a.dens),
+      );
+    if (!n || !d || !(d.central > 0) || !(d.min > 0)) return null;
+    return {
+      valor: (n.central / d.central) * ind.fator,
+      min: (n.min / d.max) * ind.fator,
+      max: (n.max / d.min) * ind.fator,
+      fechado: !n.faltam.length && !d.faltam.length,
+      ate: Math.min(ultimoMes(at.nums), ultimoMes(at.dens)),
+      faltam: [...new Set(n.faltam.concat(d.faltam))].sort((a, b) => a - b),
+      num: n,
+      den: d,
+      metodo: 'media',
+    };
+  }
+  // Janelas de três anos da mortalidade infantil, até a que termina em anoFinal. O ano incompleto entra com a projeção.
+  // [{ de, ate, obitos, nascidos, taxa, min, max, estado: 'fechada' | 'preliminar' | 'projecao', margem }]
+  // margem: quantos óbitos ainda cabem nos meses que faltam sem a janela igualar a taxa da janela anterior.
+  function janelasMortalidade(anoFinal, ctx, anoCorrente) {
+    const ind = INDICADORES.find((i) => i.id === 'mortalidade');
+    anoFinal = Number(anoFinal);
+    anoCorrente = Number(anoCorrente || anoFinal);
+    const anos = new Map();
+    const doA = (a) => {
+      if (!anos.has(a)) {
+        const p = projecaoAno(ind, a, ctx);
+        anos.set(a, p && p.num && p.den ? p : null);
+      }
+      return anos.get(a);
+    };
+    const l = [];
+    for (let fim = anoFinal; fim >= anoFinal - 6; fim--) {
+      const ps = [fim - 2, fim - 1, fim].map(doA);
+      if (ps.some((p) => !p)) continue;
+      const soma = (k, c) => ps.reduce((t, p) => t + p[k][c], 0);
+      const ob = soma('num', 'central'),
+        nv = soma('den', 'central');
+      l.unshift({
+        de: fim - 2,
+        ate: fim,
+        obitos: ob,
+        nascidos: nv,
+        obitosObs: soma('num', 'obs'),
+        taxa: (ob / nv) * ind.fator,
+        min: (soma('num', 'min') / soma('den', 'max')) * ind.fator,
+        max: (soma('num', 'max') / soma('den', 'min')) * ind.fator,
+        estado: ps.some((p) => !p.fechado) ? 'projecao' : fim >= anoCorrente - 1 ? 'preliminar' : 'fechada',
+        faltamObitos: ps[2].num.faltam,
+        margem: null,
+      });
+    }
+    l.forEach((j, i) => {
+      const ant = l[i - 1];
+      if (!ant || ant.ate !== j.ate - 1) return;
+      j.anterior = ant.taxa;
+      if (j.estado === 'projecao' && j.faltamObitos.length) {
+        const limite = (ant.taxa * j.nascidos) / ind.fator - j.obitosObs;
+        j.margem = Math.max(0, Math.ceil(limite) - 1);
+      }
+    });
+    return l;
+  }
+  // Último ano com algum lançamento mensal.
+  function ultimoAno(vigentes) {
+    return (vigentes || []).reduce(
+      (u, l) => (tipoDe(l.periodo) === 'm' && Number(l.periodo.slice(0, 4)) > u ? Number(l.periodo.slice(0, 4)) : u),
+      0,
+    );
+  }
   const API = {
     INDICADORES,
     MESES,
@@ -354,6 +542,11 @@
     situacao,
     avaliada,
     referencias,
+    fontes,
+    completar,
+    projecaoAno,
+    janelasMortalidade,
+    ultimoAno,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.ESTADUAL_SERIE = API;

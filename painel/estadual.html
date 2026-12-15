@@ -620,6 +620,39 @@
       .op {
         margin: 0 0 6px;
       }
+      #fontes th:nth-child(1) {
+        width: 18%;
+      }
+      #fontes th:nth-child(2) {
+        width: 30%;
+      }
+      .fontes-ind {
+        margin: 8px 0 0;
+        font-size: 13px;
+        color: #4a5670;
+        overflow-wrap: anywhere;
+      }
+      #p-corpo h3 {
+        font-size: 16px;
+        color: #1f3c72;
+        margin: 20px 0 8px;
+      }
+      .bj-fechada {
+        fill: #1f3c72;
+      }
+      .bj-preliminar {
+        fill: #00a7e7;
+      }
+      .bj-projecao {
+        fill: #cfe9f7;
+        stroke: #00a7e7;
+        stroke-width: 2;
+        stroke-dasharray: 5 4;
+      }
+      .faixa {
+        stroke: #1b2340;
+        stroke-width: 1.5;
+      }
       details.refs {
         overflow-wrap: anywhere;
         margin-top: 8px;
@@ -731,6 +764,7 @@
       <nav class="abas" id="abas" aria-label="Seções do cofinanciamento estadual">
         <button type="button" data-ir="nota">Nota do IGM</button>
         <button type="button" data-ir="serie">Série histórica</button>
+        <button type="button" data-ir="projecoes">Projeções</button>
         <button type="button" data-ir="lancar">Lançar valores</button>
         <button type="button" data-ir="fontes">Onde obter os dados</button>
         <button type="button" data-ir="regras">Regras de 2026</button>
@@ -791,6 +825,34 @@
           <button type="button" class="chip" data-v="tabela">Tabela</button>
         </div>
         <div id="s-corpo"></div>
+      </section>
+
+      <section class="bloco largo" data-aba="projecoes" id="projecoes" aria-labelledby="t-proj">
+        <h2 id="t-proj">Projeções</h2>
+        <p class="nota" style="margin: 0">
+          Estimativas do Painel a partir dos meses lançados na série histórica. Não são dado oficial e não entram na nota do IGM.
+        </p>
+        <div id="p-corpo"></div>
+        <details class="refs" open>
+          <summary>Como a projeção é feita</summary>
+          <ul>
+            <li>
+              Contagens e taxas: cada mês sem dado recebe a média do mesmo mês nos três anos anteriores. Na mortalidade infantil, óbitos e
+              nascidos vivos são projetados em separado.
+            </li>
+            <li>Faixa: os meses que faltam repetindo o menor e o maior total desses três anos.</li>
+            <li>Cobertura de eSF: os meses que faltam repetem o último mês lançado.</li>
+            <li>
+              Janela de três anos: soma dos óbitos e dos nascidos vivos dos três anos. As janelas de 2021 a 2023 e de 2022 a 2024 são as
+              usadas no IGM de 2026. A regra de 2027 não está cadastrada no Painel; se o critério de 2026 for mantido, a próxima comparação
+              será a janela de 2023 a 2025 contra a de 2022 a 2024.
+            </li>
+            <li>
+              Os dados de 2025 e de 2026 dos painéis do Ministério da Saúde são preliminares e mudam a cada atualização. A classificação por
+              quartil entre os municípios não é projetada: depende dos demais municípios.
+            </li>
+          </ul>
+        </details>
       </section>
 
       <section class="bloco largo" data-aba="lancar" id="lancar" aria-labelledby="t-form">
@@ -856,55 +918,131 @@
             <tbody>
               <tr>
                 <td>Coberturas vacinais (poliomielite, penta, pneumocócica, tríplice viral D1)</td>
-                <td>Painel do IGM SUS Paulista, da SES-SP: cobertura do município e mediana estadual.</td>
                 <td>
-                  Doses: chegam sozinhas pelo Coletor APS (relatório de vacinação do PEC). População-alvo do ano: nascidos vivos do SINASC,
-                  com a Vigilância Epidemiológica; lance em "Lançar o valor oficial de um quadrimestre".
+                  <a class="lk" href="https://nies.saude.sp.gov.br/ses/indicadores-igm-sus-paulista-atual" target="_blank" rel="noopener"
+                    >Painel do IGM SUS Paulista</a
+                  >, da SES-SP: cobertura do município e mediana estadual.
+                </td>
+                <td>
+                  Doses: chegam sozinhas pelo Coletor APS (relatório de vacinação do PEC). Conferência:
+                  <a class="lk" href="https://www.gov.br/saude/pt-br/vacinacao/paineis-de-vacinacao" target="_blank" rel="noopener"
+                    >painéis de vacinação</a
+                  >
+                  do Ministério da Saúde (cobertura por residência). População-alvo do ano: nascidos vivos do SINASC, com a Vigilância
+                  Epidemiológica; lance em "Lançar o valor oficial de um quadrimestre".
                 </td>
               </tr>
               <tr>
                 <td>Cobertura de eSF</td>
-                <td>Painel do IGM SUS Paulista (média do quadrimestre).</td>
                 <td>
-                  e-Gestor APS, relatórios públicos, histórico de cobertura da APS: município, competência inicial e final. A cobertura de
-                  eSF é o número de equipes × 3.500 ÷ população.
+                  <a class="lk" href="https://nies.saude.sp.gov.br/ses/indicadores-igm-sus-paulista-atual" target="_blank" rel="noopener"
+                    >Painel do IGM SUS Paulista</a
+                  >
+                  (média do quadrimestre).
+                </td>
+                <td>
+                  <a class="lk" href="https://relatorioaps.saude.gov.br/cobertura/aps" target="_blank" rel="noopener"
+                    >e-Gestor APS, histórico de cobertura da APS</a
+                  >: município, competência inicial e final. A cobertura de eSF é o número de equipes × 3.500 ÷ população.
                 </td>
               </tr>
               <tr>
                 <td>Internações por causas sensíveis à APS</td>
-                <td>Painel do IGM SUS Paulista: valor do município e média estadual.</td>
-                <td>Tabnet da SES-SP (internações do SIH/SUS, por município de residência e mês).</td>
+                <td>
+                  <a class="lk" href="https://nies.saude.sp.gov.br/ses/indicadores-igm-sus-paulista-atual" target="_blank" rel="noopener"
+                    >Painel do IGM SUS Paulista</a
+                  >: valor do município e média estadual.
+                </td>
+                <td>
+                  <a class="lk" href="https://datasus.saude.gov.br/informacoes-de-saude-tabnet/" target="_blank" rel="noopener"
+                    >Tabnet do DATASUS</a
+                  >: Epidemiológicas e Morbidade, Morbidade Hospitalar do SUS, por local de residência (internações do SIH/SUS por município
+                  e mês). A lista de causas sensíveis à APS é a da regra do IGM.
+                </td>
               </tr>
               <tr>
                 <td>Gestantes com sífilis tratadas adequadamente</td>
-                <td>Painel do IGM SUS Paulista.</td>
-                <td>Sinan, com a Vigilância Epidemiológica municipal: gestantes notificadas e tratadas no mês.</td>
+                <td>
+                  <a class="lk" href="https://nies.saude.sp.gov.br/ses/indicadores-igm-sus-paulista-atual" target="_blank" rel="noopener"
+                    >Painel do IGM SUS Paulista</a
+                  >.
+                </td>
+                <td>
+                  Sinan, com a Vigilância Epidemiológica municipal: gestantes notificadas e tratadas no mês. Série anual pública:
+                  <a class="lk" href="https://indicadoressifilis.aids.gov.br/" target="_blank" rel="noopener"
+                    >Indicadores de sífilis nos municípios</a
+                  >, do Ministério da Saúde.
+                </td>
               </tr>
               <tr>
                 <td>Cobertura de HPV, feminino e masculino</td>
-                <td>Painel do IGM SUS Paulista (valor anual, com a mediana estadual).</td>
-                <td>Só anual: o mesmo painel.</td>
+                <td>
+                  <a class="lk" href="https://nies.saude.sp.gov.br/ses/indicadores-igm-sus-paulista-atual" target="_blank" rel="noopener"
+                    >Painel do IGM SUS Paulista</a
+                  >
+                  (valor anual, com a mediana estadual).
+                </td>
+                <td>
+                  Só anual: o mesmo painel. Conferência:
+                  <a class="lk" href="https://www.gov.br/saude/pt-br/vacinacao/paineis-de-vacinacao" target="_blank" rel="noopener"
+                    >painéis de vacinação</a
+                  >
+                  do Ministério da Saúde.
+                </td>
               </tr>
               <tr>
                 <td>LIRAa</td>
-                <td>Painel do IGM SUS Paulista; a realização de cada ciclo consta no Sisaweb, com o controle de vetores do município.</td>
+                <td>
+                  <a class="lk" href="https://nies.saude.sp.gov.br/ses/indicadores-igm-sus-paulista-atual" target="_blank" rel="noopener"
+                    >Painel do IGM SUS Paulista</a
+                  >; a realização de cada ciclo consta no Sisaweb, com o controle de vetores do município.
+                </td>
                 <td>Não tem leitura mensal: é feito por ciclo.</td>
               </tr>
               <tr>
                 <td>Mortalidade infantil</td>
-                <td>Painel do IGM SUS Paulista: taxa da janela de três anos e quartil.</td>
                 <td>
-                  Painéis de monitoramento do Ministério da Saúde: mortalidade infantil e fetal (indicador "Óbitos totais", grupo
-                  "Infantil") e nascidos vivos, com abrangência "Município", UF "São Paulo", localidade "Cajamar" e botão "Atualizar". Os
-                  meses mais recentes, ainda fora desses painéis, saem do SIM e do SINASC com a Vigilância Epidemiológica.
+                  <a class="lk" href="https://nies.saude.sp.gov.br/ses/indicadores-igm-sus-paulista-atual" target="_blank" rel="noopener"
+                    >Painel do IGM SUS Paulista</a
+                  >: taxa da janela de três anos e quartil.
+                </td>
+                <td>
+                  Painéis de monitoramento do Ministério da Saúde:
+                  <a
+                    class="lk"
+                    href="https://svs.aids.gov.br/daent/centrais-de-conteudos/paineis-de-monitoramento/mortalidade/infantil-e-fetal/"
+                    target="_blank"
+                    rel="noopener"
+                    >mortalidade infantil e fetal</a
+                  >
+                  (indicador "Óbitos totais", grupo "Infantil") e
+                  <a
+                    class="lk"
+                    href="https://svs.aids.gov.br/daent/centrais-de-conteudos/paineis-de-monitoramento/natalidade/nascidos-vivos/"
+                    target="_blank"
+                    rel="noopener"
+                    >nascidos vivos</a
+                  >, com abrangência "Município", UF "São Paulo", localidade "Cajamar" e botão "Atualizar". Os meses mais recentes, ainda
+                  fora desses painéis, saem do SIM e do SINASC com a Vigilância Epidemiológica.
                 </td>
               </tr>
               <tr>
                 <td>Óbitos maternos</td>
-                <td>Painel do IGM SUS Paulista (mostra "Bônus" quando não houve óbito no ano avaliado).</td>
                 <td>
-                  Painel de Monitoramento da Mortalidade Materna, do Ministério da Saúde: abrangência "Município", UF "São Paulo",
-                  localidade "Cajamar", indicador "Maternos declarados", botão "Atualizar". Mostra os óbitos mês a mês.
+                  <a class="lk" href="https://nies.saude.sp.gov.br/ses/indicadores-igm-sus-paulista-atual" target="_blank" rel="noopener"
+                    >Painel do IGM SUS Paulista</a
+                  >
+                  (mostra "Bônus" quando não houve óbito no ano avaliado).
+                </td>
+                <td>
+                  <a
+                    class="lk"
+                    href="https://svs.aids.gov.br/daent/centrais-de-conteudos/paineis-de-monitoramento/mortalidade/materna/"
+                    target="_blank"
+                    rel="noopener"
+                    >Painel de Monitoramento da Mortalidade Materna</a
+                  >, do Ministério da Saúde: abrangência "Município", UF "São Paulo", localidade "Cajamar", indicador "Maternos declarados",
+                  botão "Atualizar". Mostra os óbitos mês a mês.
                 </td>
               </tr>
             </tbody>
@@ -948,10 +1086,25 @@
               >Histórico de cobertura da APS (e-Gestor APS)</a
             >.
           </li>
+          <li>
+            <a class="lk" href="https://www.gov.br/saude/pt-br/vacinacao/paineis-de-vacinacao" target="_blank" rel="noopener"
+              >Painéis de vacinação (Ministério da Saúde)</a
+            >: cobertura vacinal por residência e HPV.
+          </li>
+          <li>
+            <a class="lk" href="https://datasus.saude.gov.br/informacoes-de-saude-tabnet/" target="_blank" rel="noopener"
+              >Tabnet do DATASUS</a
+            >: internações do SIH/SUS por município de residência.
+          </li>
+          <li>
+            <a class="lk" href="https://indicadoressifilis.aids.gov.br/" target="_blank" rel="noopener"
+              >Indicadores de sífilis nos municípios (Ministério da Saúde)</a
+            >.
+          </li>
         </ul>
         <p class="nota">
-          Os dados de 2025 e de 2026 dos painéis do Ministério são preliminares e podem mudar. Para o Tabnet da SES-SP, o Sinan e o Sisaweb
-          não há endereço aqui: o acesso é feito pela Vigilância e pelo controle de vetores do município.
+          Os dados de 2025 e de 2026 dos painéis do Ministério são preliminares e podem mudar. O Sinan e o Sisaweb são sistemas de acesso
+          restrito, sem endereço público aqui: a consulta é feita pela Vigilância Epidemiológica e pelo controle de vetores do município.
         </p>
       </section>
 
@@ -1543,7 +1696,7 @@
     <script src="/js/estadual-serie-tela.js"></script>
     <script>
       // Menu superior: mostra uma seção por vez; o endereço guarda a seção (#serie, #lancar...), e os atalhos antigos continuam valendo.
-      const ABAS = ['nota', 'serie', 'lancar', 'fontes', 'regras'],
+      const ABAS = ['nota', 'serie', 'projecoes', 'lancar', 'fontes', 'regras'],
         ATALHO = { 't-form': 'lancar', 't-form2': 'lancar', 't-calc': 'nota', 't-serie': 'serie', 't-fontes': 'fontes' };
       function abrirAba(nome, gravar) {
         if (!ABAS.includes(nome)) nome = 'nota';
