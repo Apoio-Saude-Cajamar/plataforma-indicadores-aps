@@ -382,6 +382,69 @@
         margin: 22px 0 0;
         max-width: 900px;
       }
+      /* Menu superior: uma seção por vez */
+      .abas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 10px 0 0;
+        border-bottom: 2px solid #d5dce8;
+        max-width: 1560px;
+      }
+      .abas button {
+        font: inherit;
+        font-weight: 700;
+        font-size: 15px;
+        color: #4a5670;
+        background: none;
+        border: 0;
+        border-bottom: 4px solid transparent;
+        margin-bottom: -2px;
+        padding: 10px 16px;
+        cursor: pointer;
+        min-height: 44px;
+      }
+      .abas button[aria-current='true'] {
+        color: #1f3c72;
+        border-bottom-color: #00a7e7;
+      }
+      [data-aba][hidden] {
+        display: none;
+      }
+      details.regras > summary {
+        display: none;
+      }
+      .chip.dupla {
+        text-align: left;
+        border-radius: 14px;
+        padding: 8px 16px;
+      }
+      .chip.dupla small {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        opacity: 0.85;
+      }
+      div.lancar {
+        margin-top: 26px;
+        padding-top: 18px;
+        border-top: 2px solid #d5dce8;
+      }
+      .mk-ok {
+        fill: #0b5a2e;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .mk-no {
+        fill: #8a1c1c;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      @media print {
+        .abas {
+          display: none;
+        }
+      }
       /* Série histórica */
       .form label[hidden] {
         display: none;
@@ -665,12 +728,15 @@
         três parcelas em 2026: maio, setembro e dezembro.
       </p>
 
-      <nav class="chips nav" aria-label="Nesta página">
-        <a class="chip" href="#t-calc">Nota do IGM</a><a class="chip" href="#serie">Série histórica</a
-        ><a class="chip" href="#t-form">Lançar valor oficial</a><a class="chip" href="#fontes">Onde obter os dados</a>
+      <nav class="abas" id="abas" aria-label="Seções do cofinanciamento estadual">
+        <button type="button" data-ir="nota">Nota do IGM</button>
+        <button type="button" data-ir="serie">Série histórica</button>
+        <button type="button" data-ir="lancar">Lançar valores</button>
+        <button type="button" data-ir="fontes">Onde obter os dados</button>
+        <button type="button" data-ir="regras">Regras de 2026</button>
       </nav>
 
-      <section class="bloco largo" aria-labelledby="t-calc">
+      <section class="bloco largo" data-aba="nota" aria-labelledby="t-calc">
         <h2 id="t-calc">Nota da parte variável de Cajamar</h2>
         <p class="nota" style="margin: 0">
           Cada parcela avalia um quadrimestre já encerrado e o compara com o anterior. Todos os indicadores são lançados com o dado oficial
@@ -687,11 +753,11 @@
         <p class="nota" id="nota-calc"></p>
       </section>
 
-      <section class="bloco largo" id="serie" aria-labelledby="t-serie">
+      <section class="bloco largo" data-aba="serie" id="serie" aria-labelledby="t-serie">
         <h2 id="t-serie">Série histórica</h2>
         <p class="nota" style="margin: 0">
           Acompanhamento por mês, quadrimestre ou ano, com a seleção que você quiser. Não altera a nota do IGM, que usa só os períodos
-          oficiais de cada parcela.
+          oficiais de cada parcela. Para incluir valores, use a seção "Lançar valores".
         </p>
         <div class="filtros">
           <div>
@@ -725,33 +791,9 @@
           <button type="button" class="chip" data-v="tabela">Tabela</button>
         </div>
         <div id="s-corpo"></div>
-        <details class="lancar">
-          <summary>Lançar o valor de um mês ou de um ano</summary>
-          <p class="nota">
-            O quadrimestre não é lançado aqui: ele vem do valor oficial da parcela (formulário abaixo) ou é calculado dos meses.
-            <span id="sl-dica"></span>
-          </p>
-          <form class="form" id="sl-f" novalidate>
-            <label class="largo">Indicador<select id="sl-item"></select></label>
-            <label
-              >Período<select id="sl-tipo">
-                <option value="m">Mês</option>
-                <option value="a">Ano</option>
-              </select></label
-            >
-            <label id="sl-l-mes">Mês<input type="month" id="sl-mes" /></label>
-            <label id="sl-l-ano">Ano<input type="text" inputmode="numeric" id="sl-ano" maxlength="4" autocomplete="off" /></label>
-            <label id="sl-l-num"><span id="sl-r-num"></span><input type="text" inputmode="decimal" id="sl-num" autocomplete="off" /></label>
-            <label id="sl-l-den"><span id="sl-r-den"></span><input type="text" inputmode="decimal" id="sl-den" autocomplete="off" /></label>
-            <label><span id="sl-r-valor">Valor</span><input type="text" inputmode="decimal" id="sl-valor" autocomplete="off" /></label>
-            <label class="largo">Observação (opcional)<input type="text" id="sl-obs" maxlength="500" /></label>
-            <div><button class="btn" type="submit">Lançar na série</button></div>
-          </form>
-          <p class="msg" id="sl-msg" role="status"></p>
-        </details>
       </section>
 
-      <section class="bloco largo" aria-labelledby="t-form">
+      <section class="bloco largo" data-aba="lancar" id="lancar" aria-labelledby="t-form">
         <h2 id="t-form">Lançar o valor oficial de um quadrimestre</h2>
         <p class="nota" style="margin: 0">
           Cada lançamento fica no histórico; para corrigir, lance de novo o mesmo indicador e quadrimestre. Estes valores entram na nota. A
@@ -774,9 +816,33 @@
           <div><button class="btn" type="submit">Lançar</button></div>
         </form>
         <p class="msg" id="msg" role="status"></p>
+        <div class="lancar">
+          <h2 id="t-form2">Lançar o valor de um mês ou de um ano (série histórica)</h2>
+          <p class="nota">
+            O quadrimestre não é lançado aqui: ele vem do valor oficial da parcela (formulário abaixo) ou é calculado dos meses.
+            <span id="sl-dica"></span>
+          </p>
+          <form class="form" id="sl-f" novalidate>
+            <label class="largo">Indicador<select id="sl-item"></select></label>
+            <label
+              >Período<select id="sl-tipo">
+                <option value="m">Mês</option>
+                <option value="a">Ano</option>
+              </select></label
+            >
+            <label id="sl-l-mes">Mês<input type="month" id="sl-mes" /></label>
+            <label id="sl-l-ano">Ano<input type="text" inputmode="numeric" id="sl-ano" maxlength="4" autocomplete="off" /></label>
+            <label id="sl-l-num"><span id="sl-r-num"></span><input type="text" inputmode="decimal" id="sl-num" autocomplete="off" /></label>
+            <label id="sl-l-den"><span id="sl-r-den"></span><input type="text" inputmode="decimal" id="sl-den" autocomplete="off" /></label>
+            <label><span id="sl-r-valor">Valor</span><input type="text" inputmode="decimal" id="sl-valor" autocomplete="off" /></label>
+            <label class="largo">Observação (opcional)<input type="text" id="sl-obs" maxlength="500" /></label>
+            <div><button class="btn" type="submit">Lançar na série</button></div>
+          </form>
+          <p class="msg" id="sl-msg" role="status"></p>
+        </div>
       </section>
 
-      <section class="bloco largo" id="fontes" aria-labelledby="t-fontes">
+      <section class="bloco largo" data-aba="fontes" id="fontes" aria-labelledby="t-fontes">
         <h2 id="t-fontes">Onde obter os dados</h2>
         <div class="tab">
           <table>
@@ -889,7 +955,7 @@
         </p>
       </section>
 
-      <details class="regras">
+      <details class="regras" data-aba="regras" id="regras" open>
         <summary>Como o valor é formado e as regras de 2026</summary>
         <div class="bloco">
           <h2>Como o valor é formado</h2>
@@ -996,17 +1062,17 @@
               </thead>
               <tbody>
                 <tr>
-                  <td>1ª parcela · maio de 2026</td>
+                  <td>1ª parcela de 2026 (paga em maio)</td>
                   <td>3º quadrimestre de 2025 (setembro a dezembro)</td>
                   <td>2º quadrimestre de 2025 (maio a agosto)</td>
                 </tr>
                 <tr>
-                  <td>2ª parcela · setembro de 2026</td>
+                  <td>2ª parcela de 2026 (paga em setembro)</td>
                   <td>1º quadrimestre de 2026 (janeiro a abril)</td>
                   <td>3º quadrimestre de 2025 (setembro a dezembro)</td>
                 </tr>
                 <tr>
-                  <td>3ª parcela · dezembro de 2026</td>
+                  <td>3ª parcela de 2026 (paga em dezembro)</td>
                   <td>2º quadrimestre de 2026 (maio a agosto)</td>
                   <td>1º quadrimestre de 2026 (janeiro a abril)</td>
                 </tr>
@@ -1036,7 +1102,7 @@
           <p class="nota">O painel da SES-SP mostra o resultado oficial por município; o endereço está em "Onde obter os dados".</p>
         </div>
       </details>
-      <p class="nota" style="max-width: 900px; margin-top: 18px">
+      <p class="nota" data-aba="regras" style="max-width: 900px; margin-top: 18px">
         Fontes: Deliberação CIB 150/2025 (republicação de 09/01/2026) e COSEMS-SP. Resumo para planejamento; os valores oficiais valem sobre
         este texto.
       </p>
@@ -1067,7 +1133,18 @@
         ERRO = false;
       function desenhar() {
         $('parcelas').innerHTML = PARCELAS.map(
-          (P) => '<button type="button" class="chip" aria-pressed="' + (P === parcela) + '" data-p="' + P.p + '">' + P.n + '</button>',
+          (P) =>
+            '<button type="button" class="chip dupla" aria-pressed="' +
+            (P === parcela) +
+            '" data-p="' +
+            P.p +
+            '">' +
+            P.n +
+            '<small>avalia ' +
+            MESES_Q[P.p[6]] +
+            ' de ' +
+            P.p.slice(0, 4) +
+            '</small></button>',
         ).join('');
         document.querySelectorAll('#parcelas .chip').forEach((b) =>
           b.addEventListener('click', () => {
@@ -1465,6 +1542,25 @@
     </script>
     <script src="/js/estadual-serie-tela.js"></script>
     <script>
+      // Menu superior: mostra uma seção por vez; o endereço guarda a seção (#serie, #lancar...), e os atalhos antigos continuam valendo.
+      const ABAS = ['nota', 'serie', 'lancar', 'fontes', 'regras'],
+        ATALHO = { 't-form': 'lancar', 't-form2': 'lancar', 't-calc': 'nota', 't-serie': 'serie', 't-fontes': 'fontes' };
+      function abrirAba(nome, gravar) {
+        if (!ABAS.includes(nome)) nome = 'nota';
+        document.querySelectorAll('[data-aba]').forEach((el) => (el.hidden = el.dataset.aba !== nome));
+        document.querySelectorAll('#abas button').forEach((b) => b.setAttribute('aria-current', b.dataset.ir === nome));
+        if (gravar) history.replaceState(null, '', '#' + nome);
+      }
+      const abaDoEndereco = () => {
+        const h = location.hash.slice(1);
+        return ATALHO[h] || h;
+      };
+      $('abas').addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (b) abrirAba(b.dataset.ir, true);
+      });
+      window.addEventListener('hashchange', () => abrirAba(abaDoEndereco(), false));
+      abrirAba(abaDoEndereco(), false);
       carregar();
     </script>
   </body>

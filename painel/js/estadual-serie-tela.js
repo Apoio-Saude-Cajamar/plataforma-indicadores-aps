@@ -120,7 +120,23 @@
       px = (i) => 5 + (n === 1 ? (W - 10) / 2 : (i * (W - 10)) / (n - 1)),
       py = (v) => 5 + (1 - (v - lo) / (hi - lo)) * (H - 10);
     let corpo;
-    if (cont) {
+    if (ind.un === 'sn' && pts.every((q) => q.x.c.esperados == null)) {
+      // Realizado ou não em cada período: uma marca por período, no lugar de barras.
+      corpo = pts
+        .map(
+          (q) =>
+            '<text x="' +
+            px(q.i).toFixed(1) +
+            '" y="' +
+            (H / 2 + 5) +
+            '" text-anchor="middle" class="' +
+            (q.x.c.valor ? 'mk-ok' : 'mk-no') +
+            '">' +
+            (q.x.c.valor ? '✓' : '✕') +
+            '</text>',
+        )
+        .join('');
+    } else if (cont) {
       const l = Math.max(2, Math.min(10, (W - 10) / n - 2));
       corpo = pts
         .map(
@@ -325,7 +341,7 @@
     );
   }
   function variacao(ind, a, b) {
-    if (!a || !b) return '—';
+    if (!a || !b || ind.un === 'sn') return '—';
     const d = a.c.valor - b.c.valor,
       un = ind.un === '%' ? ' p.p.' : '';
     if (Math.abs(d) < 0.05) return '= estável';
@@ -365,7 +381,7 @@
             esc(S.curto(u.periodo)) +
             '</small></td><td class="n">' +
             esc(variacao(ind, u, a)) +
-            (a
+            (a && ind.un !== 'sn'
               ? '<small>sobre ' +
                 esc(S.curto(a.periodo)) +
                 (u.c.origem === 'parcial' && ind.agreg === 'soma' ? ' (não comparável: período incompleto)' : '') +
