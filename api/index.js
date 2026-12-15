@@ -158,7 +158,7 @@ const ROTAS = [
       ];
       if (!TIPOS.includes(c.tipo)) throw new ErroHttp(400, 'Tipo de relatório inválido.');
       const comp = competencia(c.competencia);
-      const formato = c.formato === 'csv' ? 'csv' : 'pdf';
+      const formato = c.formato === 'csv' ? 'csv' : c.formato === 'zip' ? 'zip' : 'pdf';
       await registrar(
         env,
         quem && typeof quem === 'object' ? quem.id : quem,
