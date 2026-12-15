@@ -144,6 +144,16 @@
       agreg: 'soma',
       gran: ['m', 'q', 'a'],
       semQuad: true,
+      zero: true,
+    },
+    // Contagem de óbitos de menores de 1 ano: funciona sem os nascidos vivos. Não tem meta: serve para ver o volume e a tendência.
+    {
+      id: 'obitos_infantis',
+      nome: 'Óbitos infantis (menores de 1 ano)',
+      curto: 'Óbitos infantis',
+      un: 'n',
+      agreg: 'soma',
+      gran: ['m', 'q', 'a'],
     },
   ];
   const num = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -289,7 +299,7 @@
     if (!c || !num(c.valor)) return null;
     const v = c.valor;
     if (ind.un === 'sn') return c.esperados ? null : v ? 'ok' : 'fora';
-    if (ind.un === 'n') return v > 0 ? 'fora' : 'ok';
+    if (ind.un === 'n') return ind.zero ? (v > 0 ? 'fora' : 'ok') : null;
     if (!ref) return null;
     const menor = ind.melhor === 'menor';
     if (!(menor ? v < ref.v : v >= ref.v)) return 'fora';

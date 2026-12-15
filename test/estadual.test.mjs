@@ -136,6 +136,7 @@ test('série histórica: referência e situação (na meta, atenção, fora)', a
   assert.equal(S.situacao(ind('internacoes'), c(14.9), r, []), 'atencao');
   // contagens e casos sem referência
   assert.equal(S.situacao(ind('obito_materno'), c(0), null, []), 'ok'); assert.equal(S.situacao(ind('obito_materno'), c(1), null, []), 'fora');
+  assert.equal(S.situacao(ind('obitos_infantis'), c(2), null, []), null, 'contagem sem meta');
   assert.equal(S.situacao(ind('mortalidade'), c(12), S.referencia(ind('mortalidade'), '2026', ctx), []), null);
   assert.equal(S.situacao(ind('polio'), null, meta95, []), null);
   const av = S.avaliada(ind('internacoes'), ['2026-Q1', '2026-Q2', '2026-Q3'], ctx);

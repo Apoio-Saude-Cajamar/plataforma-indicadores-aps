@@ -77,7 +77,7 @@
         '">' +
         SIT[sit].m +
         ' ' +
-        (ind.un === 'n' ? (sit === 'ok' ? 'Sem óbito' : 'Houve óbito') : SIT[sit].rot) +
+        (ind.zero ? (sit === 'ok' ? 'Sem óbito' : 'Houve óbito') : SIT[sit].rot) +
         '</span>'
       : '<span class="sit s-nd">Sem referência</span>';
   // Tendência em miniatura: linha (ou barras, nas contagens) com a referência tracejada.
@@ -549,7 +549,7 @@
     el('sl-r-num').textContent = ind.num || '';
     el('sl-r-den').textContent = ind.den || '';
     el('sl-r-valor').textContent =
-      ind.un === '%' ? 'Valor (%)' : ind.un === 'taxa' ? 'Taxa por mil nascidos vivos' : 'Número de óbitos maternos no período';
+      ind.un === '%' ? 'Valor (%)' : ind.un === 'taxa' ? 'Taxa por mil nascidos vivos' : 'Número de óbitos no período';
     el('sl-dica').textContent = ind.num
       ? 'Com numerador e denominador, o valor é calculado e os meses podem ser somados em quadrimestre e ano. Só com o valor, o Painel mostra o que foi lançado, sem recalcular.'
       : ind.agreg === 'media'

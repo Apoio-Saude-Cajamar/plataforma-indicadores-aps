@@ -19,6 +19,7 @@ const ITENS = [
   'liraa',
   'mortalidade',
   'obito_materno',
+  'obitos_infantis',
   'alvo_menor1',
   'alvo_1ano',
   'alvo_hpv',
