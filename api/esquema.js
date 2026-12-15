@@ -70,6 +70,8 @@ export const TABELAS = {
     'mediana',
     'quartil',
     'quartil_ant',
+    'numerador',
+    'denominador',
     'obs',
     'lancado_por',
     'lancado_em',

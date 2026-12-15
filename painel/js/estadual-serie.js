@@ -1,0 +1,269 @@
+// Série histórica dos indicadores estaduais (IGM SUS Paulista): mês, quadrimestre e ano.
+// Só acompanhamento: a nota do IGM continua calculada pelos períodos oficiais de cada parcela (estadual-calculo.js).
+// Períodos: 'AAAA-MM' (mês), 'AAAA-Qn' (quadrimestre) e 'AAAA' (ano).
+(function (raiz) {
+  const MESES = [
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
+  ];
+  const ABREV = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const MESES_Q = { 1: 'janeiro a abril', 2: 'maio a agosto', 3: 'setembro a dezembro' };
+  const p2 = (n) => String(n).padStart(2, '0');
+  const tipoDe = (p) => (/^\d{4}-Q[1-3]$/.test(p) ? 'q' : /^\d{4}-\d{2}$/.test(p) ? 'm' : /^\d{4}$/.test(p) ? 'a' : null);
+  // Nome por extenso, sem siglas: "3º quadrimestre de 2025 (setembro a dezembro)", "maio de 2026", "2026".
+  function nome(p) {
+    const t = tipoDe(p);
+    if (t === 'q') return p[6] + 'º quadrimestre de ' + p.slice(0, 4) + ' (' + MESES_Q[p[6]] + ')';
+    if (t === 'm') return MESES[Number(p.slice(5)) - 1] + ' de ' + p.slice(0, 4);
+    return String(p);
+  }
+  // Nome curto, para eixo de gráfico e cabeçalho de tabela.
+  function curto(p) {
+    const t = tipoDe(p);
+    if (t === 'q') return p[6] + 'º quad. ' + p.slice(0, 4);
+    if (t === 'm') return ABREV[Number(p.slice(5)) - 1] + '/' + p.slice(2, 4);
+    return String(p);
+  }
+  // Períodos entre dois meses ('AAAA-MM'), na granularidade pedida. Quadrimestre e ano entram se tocarem o intervalo.
+  function periodos(de, ate, gran) {
+    if (tipoDe(de) !== 'm' || tipoDe(ate) !== 'm' || de > ate) return [];
+    const l = [];
+    let a = Number(de.slice(0, 4)),
+      m = Number(de.slice(5));
+    const fa = Number(ate.slice(0, 4)),
+      fm = Number(ate.slice(5));
+    while (a < fa || (a === fa && m <= fm)) {
+      const p = gran === 'm' ? a + '-' + p2(m) : gran === 'q' ? a + '-Q' + Math.ceil(m / 4) : String(a);
+      if (l[l.length - 1] !== p) l.push(p);
+      if (++m > 12) ((m = 1), a++);
+    }
+    return l;
+  }
+  const mesesDe = (p) => {
+    const a = p.slice(0, 4),
+      t = tipoDe(p);
+    if (t === 'q') return [1, 2, 3, 4].map((i) => a + '-' + p2((Number(p[6]) - 1) * 4 + i));
+    if (t === 'a') return MESES.map((_, i) => a + '-' + p2(i + 1));
+    return [];
+  };
+  // un: '%' percentual, 'taxa' por mil nascidos vivos, 'n' contagem, 'sn' realizado ou não.
+  // agreg: como juntar meses em quadrimestre e ano. 'razao' soma numeradores e denominadores; 'media' tira a média; 'soma' soma.
+  // semQuad: os lançamentos por quadrimestre desse item guardam o valor do ano ou da janela usada na nota, não o do quadrimestre.
+  const vac = (id, nomeV, curtoV, alvo) => ({
+    id,
+    nome: nomeV,
+    curto: curtoV,
+    un: '%',
+    agreg: 'razao',
+    fator: 100,
+    gran: ['m', 'q', 'a'],
+    num: 'Doses aplicadas no período',
+    den: 'População-alvo do período',
+    pec: alvo,
+  });
+  const INDICADORES = [
+    vac('polio', 'Cobertura vacinal: poliomielite (< 1 ano)', 'Poliomielite', 'alvo_menor1'),
+    vac('penta', 'Cobertura vacinal: pentavalente (< 1 ano)', 'Pentavalente', 'alvo_menor1'),
+    vac('pneumo', 'Cobertura vacinal: pneumocócica (< 1 ano)', 'Pneumocócica', 'alvo_menor1'),
+    vac('triplice', 'Cobertura vacinal: tríplice viral D1 (1 ano)', 'Tríplice viral D1', 'alvo_1ano'),
+    { id: 'esf_cobertura', nome: 'Cobertura de eSF', curto: 'eSF', un: '%', agreg: 'media', gran: ['m', 'q', 'a'] },
+    {
+      id: 'internacoes',
+      nome: 'Internações por causas sensíveis à APS',
+      curto: 'Internações sensíveis',
+      un: '%',
+      agreg: 'razao',
+      fator: 100,
+      gran: ['m', 'q', 'a'],
+      num: 'Internações por causas sensíveis à APS',
+      den: 'Total de internações (denominador do indicador)',
+    },
+    {
+      id: 'sifilis',
+      nome: 'Gestantes com sífilis tratadas adequadamente',
+      curto: 'Sífilis tratada',
+      un: '%',
+      agreg: 'razao',
+      fator: 100,
+      gran: ['m', 'q', 'a'],
+      num: 'Gestantes com sífilis tratadas adequadamente',
+      den: 'Gestantes com sífilis',
+    },
+    {
+      id: 'hpv_fem',
+      nome: 'Cobertura de HPV feminino (9 a 14 anos)',
+      curto: 'HPV feminino',
+      un: '%',
+      agreg: null,
+      gran: ['a'],
+      semQuad: true,
+    },
+    {
+      id: 'hpv_masc',
+      nome: 'Cobertura de HPV masculino (9 a 14 anos)',
+      curto: 'HPV masculino',
+      un: '%',
+      agreg: null,
+      gran: ['a'],
+      semQuad: true,
+    },
+    { id: 'liraa', nome: 'LIRAa: levantamentos realizados', curto: 'LIRAa', un: 'sn', agreg: 'soma', gran: ['q', 'a'] },
+    {
+      id: 'mortalidade',
+      nome: 'Mortalidade infantil',
+      curto: 'Mortalidade infantil',
+      un: 'taxa',
+      agreg: 'razao',
+      fator: 1000,
+      gran: ['m', 'q', 'a'],
+      num: 'Óbitos de menores de 1 ano',
+      den: 'Nascidos vivos',
+      semQuad: true,
+    },
+    {
+      id: 'obito_materno',
+      nome: 'Óbitos maternos',
+      curto: 'Óbitos maternos',
+      un: 'n',
+      agreg: 'soma',
+      gran: ['m', 'q', 'a'],
+      semQuad: true,
+    },
+  ];
+  const num = (v) => typeof v === 'number' && Number.isFinite(v);
+  // Índice dos lançamentos vigentes: 'item|período' -> lançamento.
+  function indexar(vigentes) {
+    const m = new Map();
+    for (const l of vigentes || []) m.set(l.item + '|' + l.periodo, l);
+    return m;
+  }
+  // Doses do PEC no mês, pela mesma definição de dose e faixa etária da estimativa da nota.
+  function dosesPec(ind, mes, ctx) {
+    const d = ctx && ctx.DEF && ctx.DEF[ind.id];
+    if (!d || !ctx.vac) return null;
+    let n = 0,
+      tem = false;
+    for (const l of ctx.vac) {
+      if (l.competencia !== mes) continue;
+      tem = true;
+      if (l.vacina === ind.id && d.faixas.includes(l.faixa) && d.dose.test(l.dose)) n += l.n;
+    }
+    return tem ? n : null;
+  }
+  // População-alvo lançada para o ano (o lançamento mais recente do ano), dividida por 12 para o mês.
+  function alvoMes(ind, mes, ctx) {
+    if (!ind.pec || !ctx || !ctx.vigentes) return null;
+    const ano = mes.slice(0, 4);
+    const l = ctx.vigentes
+      .filter((x) => x.item === ind.pec && x.periodo.startsWith(ano) && num(x.valor) && x.valor > 0)
+      .sort((a, b) => b.periodo.localeCompare(a.periodo))[0];
+    return l ? l.valor / 12 : null;
+  }
+  // Valor de um mês: o lançamento; sem ele, nas vacinas, a estimativa pelas doses do PEC.
+  function doMes(ind, mes, ctx) {
+    const l = ctx.mapa.get(ind.id + '|' + mes);
+    if (l && num(l.valor))
+      return {
+        valor: l.valor,
+        num: num(l.numerador) ? l.numerador : null,
+        den: num(l.denominador) ? l.denominador : null,
+        origem: 'lancado',
+      };
+    const doses = dosesPec(ind, mes, ctx);
+    if (doses === null) return null;
+    const alvo = alvoMes(ind, mes, ctx);
+    return { valor: alvo ? (doses / alvo) * 100 : null, num: doses, den: alvo, origem: 'pec' };
+  }
+  // Junta períodos-filhos (meses, ou quadrimestres) conforme a regra do indicador. Devolve null se não houver como.
+  function juntar(ind, filhos, esperados) {
+    const ok = filhos.filter(Boolean);
+    if (!ok.length || !ind.agreg) return null;
+    const base = {
+      n: ok.length,
+      esperados,
+      origem: ok.length < esperados ? 'parcial' : 'calculado',
+      pec: ok.some((f) => f.origem === 'pec' || f.pec),
+    };
+    if (ind.agreg === 'razao') {
+      if (!ok.every((f) => num(f.num) && num(f.den))) return null;
+      const n = ok.reduce((t, f) => t + f.num, 0),
+        d = ok.reduce((t, f) => t + f.den, 0);
+      return d > 0 ? { ...base, valor: (n / d) * ind.fator, num: n, den: d } : null;
+    }
+    if (!ok.every((f) => num(f.valor))) return null;
+    const soma = ok.reduce((t, f) => t + f.valor, 0);
+    return { ...base, valor: ind.agreg === 'media' ? soma / ok.length : soma, num: null, den: null };
+  }
+  // Valor do indicador no período. ctx = { mapa, vigentes, vac, DEF }.
+  // origem: 'lancado' (valor lançado para o período), 'calculado' (de todos os meses), 'parcial' (faltam meses), 'pec' (estimativa).
+  function valor(ind, per, ctx) {
+    const t = tipoDe(per);
+    if (!t || !ind.gran.includes(t)) return null;
+    if (t === 'm') return doMes(ind, per, ctx);
+    if (!(t === 'q' && ind.semQuad)) {
+      const l = ctx.mapa.get(ind.id + '|' + per);
+      if (l && num(l.valor))
+        return {
+          valor: l.valor,
+          num: num(l.numerador) ? l.numerador : null,
+          den: num(l.denominador) ? l.denominador : null,
+          origem: 'lancado',
+        };
+    }
+    const meses = mesesDe(per);
+    const dosMeses = ind.gran.includes('m')
+      ? juntar(
+          ind,
+          meses.map((m) => doMes(ind, m, ctx)),
+          meses.length,
+        )
+      : null;
+    if (dosMeses || t === 'q') return dosMeses;
+    // Ano sem meses: tenta os três quadrimestres.
+    return juntar(
+      ind,
+      [1, 2, 3].map((q) => valor(ind, per + '-Q' + q, ctx)),
+      3,
+    );
+  }
+  // Tabela da série: uma linha por período, uma célula por indicador.
+  function serie(inds, pers, ctx) {
+    return pers.map((p) => ({ periodo: p, celulas: inds.map((i) => valor(i, p, ctx)) }));
+  }
+  const fmt = (v, c) => v.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: c });
+  // Texto do valor, com a unidade do indicador.
+  function texto(ind, c) {
+    if (!c || !num(c.valor)) return c && c.origem === 'pec' && num(c.num) ? fmt(c.num, 0) + ' doses' : '—';
+    if (ind.un === '%') return fmt(c.valor, 1) + '%';
+    if (ind.un === 'taxa') return fmt(c.valor, 2) + ' por mil';
+    if (ind.un === 'sn')
+      return c.origem === 'lancado' && c.esperados == null ? (c.valor ? 'realizado' : 'não realizado') : fmt(c.valor, 0) + ' realizado(s)';
+    return fmt(c.valor, 0);
+  }
+  const ORIGEM = {
+    lancado: 'valor lançado para o período',
+    calculado: 'calculado dos meses do período',
+    parcial: 'parcial: faltam meses do período',
+    pec: 'estimativa pelas doses do PEC (não oficial)',
+  };
+  function origem(c) {
+    if (!c) return 'sem dado';
+    if (c.origem === 'parcial')
+      return 'parcial: ' + c.n + ' de ' + c.esperados + ' períodos com dado' + (c.pec ? '; inclui estimativa do PEC' : '');
+    if (c.origem === 'calculado' && c.pec) return 'calculado dos meses; inclui estimativa do PEC (não oficial)';
+    return ORIGEM[c.origem] || '';
+  }
+  const API = { INDICADORES, MESES, MESES_Q, tipoDe, nome, curto, periodos, mesesDe, indexar, valor, serie, texto, origem };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else raiz.ESTADUAL_SERIE = API;
+})(typeof window !== 'undefined' ? window : globalThis);

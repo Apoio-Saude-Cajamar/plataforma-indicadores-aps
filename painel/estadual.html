@@ -382,6 +382,161 @@
         margin: 22px 0 0;
         max-width: 900px;
       }
+      /* Série histórica */
+      .form label[hidden] {
+        display: none;
+      }
+      .chips.nav {
+        margin: 4px 0 0;
+      }
+      .chips.nav .chip {
+        text-decoration: none;
+      }
+      .chip.leve {
+        border-style: dashed;
+        font-weight: 600;
+      }
+      .lk {
+        color: #1f3c72;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      .filtros {
+        display: grid;
+        gap: 14px;
+        margin-top: 14px;
+      }
+      .filtros .lado {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px 32px;
+      }
+      .filtros .chips {
+        margin: 6px 0 0;
+      }
+      .rf {
+        font-size: 12px;
+        font-weight: 700;
+        color: #4a5670;
+      }
+      .interv {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        margin-top: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #4a5670;
+      }
+      .interv input {
+        font: inherit;
+        padding: 7px 9px;
+        border: 2px solid #c5cedd;
+        border-radius: 8px;
+        color: #1b2340;
+      }
+      .interv .chips {
+        margin: 0;
+      }
+      .minis {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        gap: 14px;
+        margin-top: 6px;
+      }
+      .mini {
+        border: 1px solid #d5dce8;
+        border-radius: 12px;
+        padding: 12px 14px 8px;
+        min-width: 0;
+      }
+      .mini h3 {
+        margin: 0 0 4px;
+        font-size: 13px;
+        color: #1b2340;
+      }
+      .mini svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .mini .vazio {
+        margin: 8px 0;
+        font-size: 13px;
+        color: #4a5670;
+      }
+      .mini .ln {
+        fill: none;
+        stroke: #1f3c72;
+        stroke-width: 2;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .mini .pt {
+        fill: #1f3c72;
+        stroke: #fff;
+        stroke-width: 2;
+      }
+      .mini .pt.oco {
+        fill: #fff;
+        stroke: #1f3c72;
+      }
+      .mini .alvo {
+        fill: transparent;
+      }
+      .mini .alvo:hover {
+        fill: rgba(31, 60, 114, 0.12);
+      }
+      .mini .gr {
+        stroke: #e3e8f0;
+        stroke-width: 1;
+      }
+      .mini .ex {
+        font-size: 11px;
+        fill: #4a5670;
+      }
+      .mini .rot {
+        font-size: 12px;
+        font-weight: 700;
+        fill: #1b2340;
+      }
+      table.serie td.per {
+        white-space: nowrap;
+      }
+      .bloco[id],
+      h2[id] {
+        scroll-margin-top: 90px;
+      }
+      table.serie td small {
+        display: block;
+        font-weight: 500;
+      }
+      .mk {
+        font-size: 11px;
+        font-weight: 700;
+        color: #4a5670;
+        border: 1px solid #c5cedd;
+        border-radius: 6px;
+        padding: 0 5px;
+        white-space: nowrap;
+      }
+      details.lancar {
+        margin-top: 14px;
+      }
+      details.lancar > summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: #1f3c72;
+      }
+      .links {
+        margin-top: 12px !important;
+      }
+      @media (max-width: 560px) {
+        .minis {
+          grid-template-columns: 1fr;
+        }
+      }
     </style>
     <link rel="stylesheet" href="/css/tema.css" />
     <link rel="stylesheet" href="/css/carregando.css" />
@@ -412,17 +567,22 @@
       <p class="intro" style="max-width: 760px">
         Incentivo à Gestão Municipal do SUS Paulista (IGM SUS Paulista). As regras de 2026 vêm da Deliberação CIB 150/2025 (republicada em
         09/01/2026) e da Nota Técnica anexa à Deliberação CIB 25/2026, conferidas com o painel oficial da SES-SP. Pagamento fundo a fundo em
-        três competências: Q1.2026 (maio), Q2.2026 (setembro) e Q3.2026 (dezembro).
+        três parcelas em 2026: maio, setembro e dezembro.
       </p>
+
+      <nav class="chips nav" aria-label="Nesta página">
+        <a class="chip" href="#t-calc">Nota do IGM</a><a class="chip" href="#serie">Série histórica</a
+        ><a class="chip" href="#t-form">Lançar valor oficial</a><a class="chip" href="#fontes">Onde obter os dados</a>
+      </nav>
 
       <section class="bloco largo" aria-labelledby="t-calc">
         <h2 id="t-calc">Nota da parte variável de Cajamar</h2>
         <p class="nota" style="margin: 0">
-          Cada competência de pagamento avalia um quadrimestre e o compara com o anterior. Todos os indicadores são lançados com o dado
-          oficial do painel da SES-SP. Sem o percentual oficial de cobertura de eSF, o Painel mostra uma estimativa pelas equipes lidas hoje
-          no PEC, com 3.500 pessoas por equipe e 100.000 habitantes; ela não vale para quadrimestres passados.
+          Cada parcela avalia um quadrimestre já encerrado e o compara com o anterior. Todos os indicadores são lançados com o dado oficial
+          do painel da SES-SP. Sem o percentual oficial de cobertura de eSF, o Painel mostra uma estimativa pelas equipes lidas hoje no PEC,
+          com 3.500 pessoas por equipe e 100.000 habitantes; ela não vale para quadrimestres passados.
         </p>
-        <div class="chips" id="parcelas" role="group" aria-label="Competência de pagamento"></div>
+        <div class="chips" id="parcelas" role="group" aria-label="Parcela"></div>
         <div class="cards" id="cards"></div>
         <p id="p-pend" hidden style="margin: 12px 0 0">
           <button class="btn" type="button" id="b-pend">Preencher pendências</button>
@@ -432,15 +592,81 @@
         <p class="nota" id="nota-calc"></p>
       </section>
 
-      <section class="bloco largo" aria-labelledby="t-form">
-        <h2 id="t-form">Lançar um valor</h2>
+      <section class="bloco largo" id="serie" aria-labelledby="t-serie">
+        <h2 id="t-serie">Série histórica</h2>
         <p class="nota" style="margin: 0">
-          Cada lançamento fica no histórico; para corrigir, lance de novo o mesmo indicador e quadrimestre. A mediana e a média estaduais
-          saem do painel de desempenho da SES-SP (nies.saude.sp.gov.br). Se o período anterior já foi lançado, o "anterior" é buscado dele.
+          Acompanhamento por mês, quadrimestre ou ano, com a seleção que você quiser. Não altera a nota do IGM, que usa só os períodos
+          oficiais de cada parcela.
+        </p>
+        <div class="filtros">
+          <div>
+            <span class="rf" id="r-inds">Indicadores</span>
+            <div class="chips" id="s-inds" role="group" aria-labelledby="r-inds"></div>
+          </div>
+          <div class="lado">
+            <div>
+              <span class="rf" id="r-gran">Agrupar por</span>
+              <div class="chips" id="s-gran" role="group" aria-labelledby="r-gran"></div>
+            </div>
+            <div>
+              <span class="rf">Intervalo</span>
+              <div class="interv">
+                <label>De <input type="month" id="s-de" /></label>
+                <label>Até <input type="month" id="s-ate" /></label>
+                <span class="chips" id="s-atalhos" role="group" aria-label="Atalhos de intervalo">
+                  <button type="button" class="chip leve" data-a="12">Últimos 12 meses</button>
+                  <button type="button" class="chip leve" data-a="ano">Este ano</button>
+                  <button type="button" class="chip leve" data-a="2">Dois anos</button>
+                  <button type="button" class="chip leve" data-a="5">Cinco anos</button>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="nota" id="s-aviso" role="status"></p>
+        <div class="minis" id="s-graf"></div>
+        <div class="tab" style="margin-top: 14px"><table id="s-tab" class="serie"></table></div>
+        <p class="nota">
+          Marcas: <b>est.</b> estimativa pelas doses do PEC ÷ população-alvo proporcional ao período (não oficial); <b>calc.</b> calculado
+          dos meses lançados; <b>parcial</b> faltam meses do período. Sem marca, é o valor lançado para o próprio período. No gráfico, ponto
+          vazado indica estimativa ou período incompleto. Passe o cursor sobre um ponto ou uma célula para ver a origem.
+        </p>
+        <details class="lancar">
+          <summary>Lançar o valor de um mês ou de um ano</summary>
+          <p class="nota">
+            O quadrimestre não é lançado aqui: ele vem do valor oficial da parcela (formulário abaixo) ou é calculado dos meses.
+            <span id="sl-dica"></span>
+          </p>
+          <form class="form" id="sl-f" novalidate>
+            <label class="largo">Indicador<select id="sl-item"></select></label>
+            <label
+              >Período<select id="sl-tipo">
+                <option value="m">Mês</option>
+                <option value="a">Ano</option>
+              </select></label
+            >
+            <label id="sl-l-mes">Mês<input type="month" id="sl-mes" /></label>
+            <label id="sl-l-ano">Ano<input type="text" inputmode="numeric" id="sl-ano" maxlength="4" autocomplete="off" /></label>
+            <label id="sl-l-num"><span id="sl-r-num"></span><input type="text" inputmode="decimal" id="sl-num" autocomplete="off" /></label>
+            <label id="sl-l-den"><span id="sl-r-den"></span><input type="text" inputmode="decimal" id="sl-den" autocomplete="off" /></label>
+            <label><span id="sl-r-valor">Valor</span><input type="text" inputmode="decimal" id="sl-valor" autocomplete="off" /></label>
+            <label class="largo">Observação (opcional)<input type="text" id="sl-obs" maxlength="500" /></label>
+            <div><button class="btn" type="submit">Lançar na série</button></div>
+          </form>
+          <p class="msg" id="sl-msg" role="status"></p>
+        </details>
+      </section>
+
+      <section class="bloco largo" aria-labelledby="t-form">
+        <h2 id="t-form">Lançar o valor oficial de um quadrimestre</h2>
+        <p class="nota" style="margin: 0">
+          Cada lançamento fica no histórico; para corrigir, lance de novo o mesmo indicador e quadrimestre. Estes valores entram na nota. A
+          mediana e a média estaduais saem do painel da SES-SP; veja <a class="lk" href="#fontes">onde obter os dados</a>. Se o período
+          anterior já foi lançado, o "anterior" é buscado dele.
         </p>
         <form class="form" id="f" novalidate>
           <label class="largo">Indicador<select id="item"></select></label>
-          <label>Período de avaliação<select id="per"></select></label>
+          <label>Quadrimestre avaliado<select id="per"></select></label>
           <label id="l-valor"><span id="r-valor">Valor</span><input type="text" inputmode="decimal" id="valor" autocomplete="off" /></label>
           <label id="l-ant"
             ><span id="r-ant">Anterior (opcional)</span><input type="text" inputmode="decimal" id="ant" autocomplete="off"
@@ -454,6 +680,93 @@
           <div><button class="btn" type="submit">Lançar</button></div>
         </form>
         <p class="msg" id="msg" role="status"></p>
+      </section>
+
+      <section class="bloco largo" id="fontes" aria-labelledby="t-fontes">
+        <h2 id="t-fontes">Onde obter os dados</h2>
+        <div class="tab">
+          <table>
+            <thead>
+              <tr>
+                <th>Indicador</th>
+                <th>Valor oficial do quadrimestre (entra na nota)</th>
+                <th>Dado mensal ou anual (série histórica)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Coberturas vacinais (poliomielite, penta, pneumocócica, tríplice viral D1)</td>
+                <td>Painel do IGM SUS Paulista, da SES-SP: cobertura do município e mediana estadual.</td>
+                <td>
+                  Doses: chegam sozinhas pelo Coletor APS (relatório de vacinação do PEC). População-alvo do ano: nascidos vivos do SINASC,
+                  com a Vigilância Epidemiológica; lance em "Lançar o valor oficial de um quadrimestre".
+                </td>
+              </tr>
+              <tr>
+                <td>Cobertura de eSF</td>
+                <td>Painel do IGM SUS Paulista (média do quadrimestre).</td>
+                <td>e-Gestor APS, relatórios públicos, histórico de cobertura da Atenção Primária, por competência.</td>
+              </tr>
+              <tr>
+                <td>Internações por causas sensíveis à APS</td>
+                <td>Painel do IGM SUS Paulista: valor do município e média estadual.</td>
+                <td>Tabnet da SES-SP (internações do SIH/SUS, por município de residência e mês).</td>
+              </tr>
+              <tr>
+                <td>Gestantes com sífilis tratadas adequadamente</td>
+                <td>Painel do IGM SUS Paulista.</td>
+                <td>Sinan, com a Vigilância Epidemiológica municipal: gestantes notificadas e tratadas no mês.</td>
+              </tr>
+              <tr>
+                <td>Cobertura de HPV, feminino e masculino</td>
+                <td>Painel do IGM SUS Paulista (valor anual, com a mediana estadual).</td>
+                <td>Só anual: o mesmo painel.</td>
+              </tr>
+              <tr>
+                <td>LIRAa</td>
+                <td>Painel do IGM SUS Paulista; a realização de cada ciclo consta no Sisaweb, com o controle de vetores do município.</td>
+                <td>Não tem leitura mensal: é feito por ciclo.</td>
+              </tr>
+              <tr>
+                <td>Mortalidade infantil</td>
+                <td>Painel do IGM SUS Paulista: taxa da janela de três anos e quartil.</td>
+                <td>
+                  Óbitos de menores de 1 ano (SIM) e nascidos vivos (SINASC), por mês de ocorrência e município de residência, com a
+                  Vigilância Epidemiológica municipal.
+                </td>
+              </tr>
+              <tr>
+                <td>Óbitos maternos</td>
+                <td>Painel do IGM SUS Paulista (mostra "Bônus" quando não houve óbito no ano avaliado).</td>
+                <td>
+                  Painel de Monitoramento da Mortalidade Materna, do Ministério da Saúde: abrangência "Município", UF "São Paulo",
+                  localidade "Cajamar", indicador "Maternos declarados", botão "Atualizar". Mostra os óbitos mês a mês.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="links">
+          <li>
+            <a class="lk" href="https://nies.saude.sp.gov.br/ses/indicadores-igm-sus-paulista-atual" target="_blank" rel="noopener"
+              >Painel do IGM SUS Paulista (SES-SP)</a
+            >. Lá as parcelas aparecem com outro nome: Q1.2026 é a 1ª parcela (maio), Q2.2026 a 2ª (setembro) e Q3.2026 a 3ª (dezembro).
+          </li>
+          <li>
+            <a
+              class="lk"
+              href="https://svs.aids.gov.br/daent/centrais-de-conteudos/paineis-de-monitoramento/mortalidade/materna/"
+              target="_blank"
+              rel="noopener"
+              >Painel de Monitoramento da Mortalidade Materna (Ministério da Saúde)</a
+            >.
+          </li>
+          <li><a class="lk" href="https://egestorab.saude.gov.br/" target="_blank" rel="noopener">e-Gestor APS</a>.</li>
+        </ul>
+        <p class="nota">
+          Os dados de 2025 e de 2026 dos painéis do Ministério são preliminares e podem mudar. Para o Tabnet da SES-SP, o Sinan e o Sisaweb
+          não há endereço aqui: o acesso é feito pela Vigilância e pelo controle de vetores do município.
+        </p>
       </section>
 
       <details class="regras">
@@ -534,8 +847,9 @@
                   <td>Mortalidade infantil (janela de três anos)</td>
                   <td>0,8</td>
                   <td>
-                    Compara com os demais municípios por quartis e mediana. Em Q1, permanecer dá 100%; subir para Q2, 50%; para Q3, 0%. Em
-                    Q2, cair dá 100%; subir sem sair de Q2, 50%; para Q3, 0%. Em Q3, cair dá 100% ou 50%; subir, 0%.
+                    Compara com os demais municípios por quartis e mediana. No 1º quartil, permanecer dá 100%; subir para o 2º, 50%; para o
+                    3º, 0%. No 2º quartil, cair dá 100%; subir sem sair dele, 50%; para o 3º, 0%. No 3º quartil, cair dá 100% ou 50%; subir,
+                    0%.
                   </td>
                   <td>SIM / SINASC</td>
                 </tr>
@@ -555,33 +869,33 @@
             <table>
               <thead>
                 <tr>
-                  <th>Competência de pagamento</th>
+                  <th>Parcela</th>
                   <th>Período de avaliação</th>
                   <th>Período de comparação</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>Q1.2026 · maio</td>
-                  <td>Q3.2025 (setembro a dezembro)</td>
-                  <td>Q2.2025 (maio a agosto)</td>
+                  <td>1ª parcela · maio de 2026</td>
+                  <td>3º quadrimestre de 2025 (setembro a dezembro)</td>
+                  <td>2º quadrimestre de 2025 (maio a agosto)</td>
                 </tr>
                 <tr>
-                  <td>Q2.2026 · setembro</td>
-                  <td>Q1.2026 (janeiro a abril)</td>
-                  <td>Q3.2025 (setembro a dezembro)</td>
+                  <td>2ª parcela · setembro de 2026</td>
+                  <td>1º quadrimestre de 2026 (janeiro a abril)</td>
+                  <td>3º quadrimestre de 2025 (setembro a dezembro)</td>
                 </tr>
                 <tr>
-                  <td>Q3.2026 · dezembro</td>
-                  <td>Q2.2026 (maio a agosto)</td>
-                  <td>Q1.2026 (janeiro a abril)</td>
+                  <td>3ª parcela · dezembro de 2026</td>
+                  <td>2º quadrimestre de 2026 (maio a agosto)</td>
+                  <td>1º quadrimestre de 2026 (janeiro a abril)</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p class="nota">
             Fora do quadrimestre: o HPV compara 2024 com 2025; a mortalidade infantil compara a janela de 2021 a 2023 com a de 2022 a 2024;
-            o LIRAa vale pelo ciclo da própria competência de pagamento (1º, 3º e 4º ciclos de 2026); o óbito materno usa o ano de 2024.
+            o LIRAa vale pelo ciclo de 2026 ligado a cada parcela (1º, 3º e 4º ciclos); o óbito materno usa o ano de 2024.
           </p>
         </div>
 
@@ -598,14 +912,8 @@
               Esses valores são o acumulado do painel; o IGM usa o quadrimestre.
             </li>
             <li><b>Cobertura da eSF:</b> o que importa é chegar a 70%, que depende do número de equipes cadastradas e da população.</li>
-            <li>
-              <b>Sem dado ainda no painel:</b> internações por causas sensíveis, sífilis em gestantes, HPV, LIRAa e mortalidade infantil.
-            </li>
           </ul>
-          <p class="nota">
-            Falta a classificação de Cajamar na parte fixa e a população TCU para converter a nota em reais. O painel de desempenho da
-            SES-SP (nies.saude.sp.gov.br) mostra o resultado oficial por município.
-          </p>
+          <p class="nota">O painel da SES-SP mostra o resultado oficial por município; o endereço está em "Onde obter os dados".</p>
         </div>
       </details>
       <p class="nota" style="max-width: 900px; margin-top: 18px">
@@ -628,6 +936,7 @@
     <script src="/js/sessao.js"></script>
     <script src="/js/estadual-regras.js"></script>
     <script src="/js/estadual-calculo.js"></script>
+    <script src="/js/estadual-serie.js"></script>
     <script>
       const $ = (id) => document.getElementById(id);
       let PEND = [];
@@ -681,7 +990,7 @@
           NOMEQ(parcela.p) +
           '</div><div class="s">Período de comparação: ' +
           NOMEQ(parcela.ant) +
-          '. Competência de pagamento ' +
+          '. Avaliado na ' +
           parcela.c +
           ', paga em ' +
           parcela.mes +
@@ -689,12 +998,12 @@
         PEND = pendencias(c);
         $('p-pend').hidden = !PEND.length;
         $('b-pend').textContent = 'Preencher pendências (' + PEND.length + ')';
-        $('t-pend').textContent = PEND.length ? 'Abre um formulário único com tudo o que falta para a competência ' + parcela.c + '.' : '';
+        $('t-pend').textContent = PEND.length ? 'Abre um formulário único com tudo o que falta para a ' + parcela.c + '.' : '';
         $('tab').innerHTML =
           '<thead><tr><th>Indicador</th><th class="n">Peso</th><th>Valor<small>avaliação: ' +
-          NOMEQ(parcela.p) +
+          CURTOQ(parcela.p) +
           '</small></th><th>Comparação<small>comparação: ' +
-          NOMEQ(parcela.ant) +
+          CURTOQ(parcela.ant) +
           ' e referência estadual</small></th><th>Resultado</th><th class="n">Pontos</th></tr></thead><tbody>' +
           c.linhas
             .map(
@@ -735,7 +1044,7 @@
         { id: 'alvo_hpv', nome: 'População-alvo: 9 a 14 anos (HPV)', tipo: 'alvo' },
       ]);
       $('item').innerHTML = ITEM_FORM.map((i) => '<option value="' + i.id + '">' + esc(i.nome) + '</option>').join('');
-      $('per').innerHTML = PARCELAS.map((P) => '<option value="' + P.p + '">' + NOMEQ(P.p) + ' · pagamento ' + P.n + '</option>').join('');
+      $('per').innerHTML = PARCELAS.map((P) => '<option value="' + P.p + '">' + NOMEQ(P.p) + ' · ' + P.n + '</option>').join('');
       $('per').value = PARCELAS[2].p;
       function campos() {
         const it = ITEM_FORM.find((i) => i.id === $('item').value),
@@ -858,7 +1167,6 @@
       }
       function abrirPendencias() {
         $('i-pend').textContent =
-          'Competência de pagamento ' +
           parcela.n +
           ': período de avaliação ' +
           NOMEQ(parcela.p) +
@@ -1032,7 +1340,11 @@
           ERRO = true;
         }
         desenhar();
+        if (window.desenharSerie) desenharSerie();
       }
+    </script>
+    <script src="/js/estadual-serie-tela.js"></script>
+    <script>
       carregar();
     </script>
   </body>
