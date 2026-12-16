@@ -216,9 +216,17 @@ export async function sair(req, env) {
   });
 }
 
-export async function eu(req, env) {
+export async function eu(req, env, relatoriosDoPerfil) {
   const s = await exigirSessao(req, env);
-  return json({ usuario: s.usuario });
+  // Relatórios restritos que o perfil abre (configurados pelo administrador); a falha aqui não impede o login.
+  let relatorios = [];
+  if (relatoriosDoPerfil)
+    try {
+      relatorios = await relatoriosDoPerfil(env, s.usuario.perfil);
+    } catch (_) {
+      relatorios = s.usuario.perfil === 'admin' || s.usuario.perfil === 'gestor' ? ['b4', 'profissionais', 'filas'] : [];
+    }
+  return json({ usuario: s.usuario, relatorios });
 }
 
 export async function trocarSenha(req, env) {

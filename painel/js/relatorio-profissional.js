@@ -214,7 +214,8 @@ function blocoEquipe(comp, p) {
 // Filtro de ocupação: "cat:Médico" pega a categoria inteira; "cbo:<nome>" pega uma ocupação (CBO) específica.
 const filtroCbo = (v) => (p) => !v || (v.startsWith('cat:') ? p.categoria === v.slice(4) : (p.cbo || '') === v.slice(4));
 function secProfissionais(comp, un, sel, inc, equipe, cbo) {
-  if (!ehGestor()) return '<h2>Relatório por profissional</h2><p class="vazio">Este relatório é restrito a administradores e gestores.</p>';
+  if (!pode('profissionais'))
+    return '<h2>Relatório por profissional</h2><p class="vazio">Seu perfil não tem acesso a este relatório. O administrador define o acesso na página Usuários.</p>';
   let ps = profissionaisDe(un);
   if (equipe != null) ps = ps.filter((p) => (p.equipe || '') === equipe);
   ps = ps.filter(filtroCbo(cbo));

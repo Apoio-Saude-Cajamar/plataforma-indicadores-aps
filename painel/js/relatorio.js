@@ -302,6 +302,11 @@ function desenharTudo() {
       ($('cbo').value ? ' · ' + $('cbo').value.slice(4) : '') +
       ($('prof').value ? ' · profissional selecionado' : eqP ? ' · todos os profissionais da equipe' : ' · todos os profissionais');
   }
+  if (tipo === 'b4') {
+    if (pode('b4') && (!B4CONF || B4CONF.competencia !== ultimoMes(comp))) carregarB4(comp).then(desenhar);
+    corpo += secConferenciaB4(comp, un);
+    abr = (un || 'Todas as unidades') + ' · ' + mesLong(ultimoMes(comp));
+  }
   if (tipo === 'estadual' || tipo === 'completo') corpo += secEstadual();
   if (tipo === 'municipal' || tipo === 'completo') corpo += secMunicipal(comp, un, tipo === 'completo');
   if (tipo === 'absenteismo' || tipo === 'completo') corpo += secAbsenteismo(comp, un);
@@ -334,7 +339,8 @@ async function carregarComp(comp) {
   $('un').innerHTML = '<option value="">Todas</option>' + uns.map((u) => '<option>' + esc(u) + '</option>').join('');
   $('un').value = uns.includes(atual) ? atual : '';
   FILAS = null;
-  if (ehGestor()) {
+  if ($('tipo').value === 'b4') await carregarB4(comp);
+  if (pode('filas') || pode('profissionais')) {
     try {
       const r = await fetch('/api/v1/filas?competencia=' + ultimoMes(comp), { credentials: 'same-origin' });
       if (r.ok) FILAS = await r.json();
@@ -386,13 +392,15 @@ async function iniciar() {
   const q = new URLSearchParams(location.search);
   try {
     const e = await fetch('/api/v1/auth/eu', { credentials: 'same-origin' });
-    if (e.ok) USUARIO = (await e.json()).usuario || null;
+    if (e.ok) {
+      const j = await e.json();
+      USUARIO = j.usuario ? { ...j.usuario, relatorios: j.relatorios || [] } : null;
+    }
   } catch (_) {}
-  if (!ehGestor()) {
-    $('tipo').querySelector('option[value=absenteismo]').textContent = 'Absenteísmo (sem filas por equipe)';
-    // Relatório com nome de profissional: só administradores e gestores.
-    $('tipo').querySelector('option[value=profissionais]').remove();
-  }
+  // Relatórios restritos: só aparecem para os perfis que o administrador liberou (padrão: administrador e gestor).
+  if (!pode('filas')) $('tipo').querySelector('option[value=absenteismo]').textContent = 'Absenteísmo (sem filas por equipe)';
+  if (!pode('profissionais')) $('tipo').querySelector('option[value=profissionais]').remove();
+  if (!pode('b4')) $('tipo').querySelector('option[value=b4]').remove();
   try {
     const r = await fetch('/api/v1/competencias', { credentials: 'same-origin' });
     if (r.status === 401) {

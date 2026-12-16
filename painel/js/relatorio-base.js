@@ -143,6 +143,7 @@ const TITULOS = {
   municipal: 'Acompanhamento municipal',
   absenteismo: 'Absenteísmo e filas',
   profissionais: 'Relatório por profissional · agenda, absenteísmo e equipe',
+  b4: 'Conferência da B4 · escovação supervisionada por eSB',
   completo: 'Relatório completo da Atenção Primária',
 };
 const PERFIL = { admin: 'administrador', gestor: 'gestor', leitor: 'leitor' };
@@ -172,6 +173,8 @@ const barra = (v, max, meta, cor) => {
 };
 const kpill = (k) => (k ? '<span class="cc k-' + k + '">' + NOMEC[k] + '</span>' : '');
 const ehGestor = () => USUARIO && (USUARIO.perfil === 'admin' || USUARIO.perfil === 'gestor');
+// Relatório restrito (b4, profissionais, filas): os perfis com acesso vêm da configuração do administrador.
+const pode = (k) => !!USUARIO && (USUARIO.relatorios ? USUARIO.relatorios.includes(k) : ehGestor());
 const med = (a) => {
   if (!a.length) return null;
   const o = a.slice().sort((x, y) => x - y),

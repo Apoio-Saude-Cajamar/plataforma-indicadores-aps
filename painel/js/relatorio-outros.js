@@ -194,7 +194,7 @@ function secAbsenteismo(comp, un) {
       '</tbody></table>';
   }
   // filas por equipe (sem nomes de profissionais)
-  if (!ehGestor()) h += '<h3>Espera por equipe</h3><p class="vazio">Esta parte é restrita a administradores e gestores.</p>';
+  if (!pode('filas')) h += '<h3>Espera por equipe</h3><p class="vazio">Esta parte é restrita aos perfis com acesso a Filas e faltas.</p>';
   else if (!FILAS || !FILAS.profissionais || !FILAS.profissionais.length)
     h += '<h3>Espera por equipe</h3><p class="vazio">Sem dados de filas para esta competência.</p>';
   else {

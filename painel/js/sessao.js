@@ -85,10 +85,16 @@
         guardar(null);
         return;
       }
-      const u = d.usuario;
+      // Relatórios restritos que o perfil abre (o administrador define; padrão: administrador e gestor).
+      const u = { ...d.usuario, relatorios: d.relatorios || [] };
       window.PAINELAPS_USUARIO = u;
       document.dispatchEvent(new CustomEvent('painelaps:usuario', { detail: u }));
-      const mudou = !antes || antes.nome !== u.nome || antes.perfil !== u.perfil || antes.origem !== u.origem;
+      const mudou =
+        !antes ||
+        antes.nome !== u.nome ||
+        antes.perfil !== u.perfil ||
+        antes.origem !== u.origem ||
+        String(antes.relatorios) !== String(u.relatorios);
       guardar(u);
       if (mudou) montar(u);
       avisos();
@@ -268,7 +274,8 @@
       acomp +
       a('/composicao', 'Composição de Usuários') +
       a('/coleta', 'Como coletamos') +
-      (gestor ? a('/filas', 'Filas e faltas') + a('/pendencias', 'Pendências') : '') +
+      ((u.relatorios ? u.relatorios.includes('filas') : gestor) ? a('/filas', 'Filas e faltas') : '') +
+      (gestor ? a('/pendencias', 'Pendências') : '') +
       lanc;
     const alvo = topo.querySelector('#barra');
     topo.insertBefore(nav, alvo || null);
