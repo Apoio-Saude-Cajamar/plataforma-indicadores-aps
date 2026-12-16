@@ -9,6 +9,11 @@ const OPCIONAIS = /^(CR\d|M1$|M2$|B[1-6]$)/;
 const AUXILIARES = new Set(['COLET']);
 // "Piso": o PEC só informa a data do último atendimento, então passar de 100% é esperado.
 const PISO = new Set(['CVAT-ACO', 'CVAT-CAD']);
+// Média (atendimentos por pessoa): passar de 1 é o esperado, não é inconsistência.
+const MEDIA = new Set(['M1']);
+// eMulti: as equipes ficam lotadas numa unidade, mas atendem todas; M1 e M2 são apurados para o município ("Município").
+const MUNICIPAIS = /^(M1|M2)$/;
+const MUNICIPIO = 'Município';
 const NOTAS = {
   B2: 'O indicador conta registros sem vincular à primeira consulta; sem faixa oficial.',
   B4: 'O denominador vem de VINC6A12 (crianças de 6 a 12 anos vinculadas), lido na coleta por unidade.',
@@ -94,23 +99,30 @@ export function analisar({ linhas, filas, agenda, horario, composicaoUnidades, t
       add('erro', u, 'Indicadores', 'Nenhum indicador por unidade foi recebido.');
       continue;
     }
-    const faltam = esperados.filter((c) => !d.cods.has(c)).sort();
+    // No "Município" só se esperam os indicadores municipais (eMulti); nas unidades, só os de equipe da própria unidade.
+    const ehMun = norm(u) === norm(MUNICIPIO);
+    const faltam = ehMun ? [] : esperados.filter((c) => !d.cods.has(c)).sort();
     if (faltam.length)
       add('atencao', u, 'Indicadores ausentes', `Não recebidos (presentes na maioria das unidades): ${faltam.join(', ')}.`);
-    const fo = opcionais.filter((c) => !d.cods.has(c)).sort();
+    const fo = opcionais.filter((c) => !d.cods.has(c) && MUNICIPAIS.test(c) === ehMun).sort();
     if (fo.length)
       add(
         'info',
         u,
         'Indicadores opcionais',
-        `Sem dados de: ${fo.join(', ')}. Pode ser normal se a unidade não tem esse tipo de equipe (odontologia, eMulti, eCR).`,
+        ehMun
+          ? `Sem dados de: ${fo.join(', ')} (eMulti, apurados para o município).`
+          : `Sem dados de: ${fo.join(', ')}. Pode ser normal se a unidade não tem esse tipo de equipe (odontologia, eCR).`,
       );
   }
+  // eMulti: atendem todas as unidades e são conferidas uma vez, para o município.
+  if (comDados.length && !comDados.some((d) => [...d.cods.keys()].some((c) => MUNICIPAIS.test(c))))
+    add('info', null, 'eMulti', 'Nenhum dado das eMulti (M1, M2) recebido nesta competência.');
 
   // 3) Valores suspeitos
   for (const d of comDados) {
     for (const l of d.cods.values()) {
-      if (l.soma_pontos) continue;
+      if (l.soma_pontos || MEDIA.has(l.codigo)) continue;
       const n = l.numerador || 0,
         dn = l.denominador || 0;
       const nota = NOTAS[l.codigo] ? ' ' + NOTAS[l.codigo] : '';
@@ -130,6 +142,7 @@ export function analisar({ linhas, filas, agenda, horario, composicaoUnidades, t
   const temFilas = Object.keys(filas).length > 0,
     temHorario = Object.keys(horario).length > 0;
   for (const u of unidades) {
+    if (norm(u) === norm(MUNICIPIO)) continue; // agrupamento das eMulti, não é unidade
     if (temFilas) {
       if (!pegar(filas, u)) add('atencao', u, 'Filas e faltas', 'Nenhum médico ou enfermeiro com produção ou agenda recebido.');
       else if (!pegar(agenda, u))
@@ -159,7 +172,8 @@ export function conferirB4(atual, anterior = []) {
   const ant = new Map(anterior.map((l) => [l.ine || l.equipe, l]));
   const linhas = [],
     achados = [];
-  const add = (nivel, l, texto) => achados.push({ nivel, unidade: l.unidade || 'Geral', tema: 'Escovação (B4) · ' + (l.equipe || l.ine), texto });
+  const add = (nivel, l, texto) =>
+    achados.push({ nivel, unidade: l.unidade || 'Geral', tema: 'Escovação (B4) · ' + (l.equipe || l.ine), texto });
   for (const l of atual) {
     const c = l.conferencia;
     if (!c) {
@@ -192,15 +206,35 @@ export function conferirB4(atual, anterior = []) {
     if (c.documentoNaoLido)
       add('atencao', r, 'o PEC não devolveu CPF nem CNS dos participantes no acesso usado; a B4 foi contada sem conferir o documento.');
     if (r.mediaPorAtividade !== null && r.mediaPorAtividade > L.mediaPorAtividade)
-      add('atencao', r, `média de ${r.mediaPorAtividade.toFixed(0)} participantes por atividade; confira se a lista de presença é de uma só sessão.`);
+      add(
+        'atencao',
+        r,
+        `média de ${r.mediaPorAtividade.toFixed(0)} participantes por atividade; confira se a lista de presença é de uma só sessão.`,
+      );
     if (r.maiorAtividade > L.maiorAtividade)
-      add('atencao', r, `uma atividade com ${r.maiorAtividade} participantes; sessões muito grandes costumam ser registro de turma inteira ou de vários dias.`);
+      add(
+        'atencao',
+        r,
+        `uma atividade com ${r.maiorAtividade} participantes; sessões muito grandes costumam ser registro de turma inteira ou de vários dias.`,
+      );
     if (r.pctSemDocumento !== null && r.pctSemDocumento > L.semDocumento)
-      add('atencao', r, `${pct(r.pctSemDocumento)} das participações de 6 a 12 anos (${r.semDocumento}) sem CPF ou CNS válido; não contam na B4.`);
+      add(
+        'atencao',
+        r,
+        `${pct(r.pctSemDocumento)} das participações de 6 a 12 anos (${r.semDocumento}) sem CPF ou CNS válido; não contam na B4.`,
+      );
     if (r.vezesPorCrianca !== null && r.vezesPorCrianca > L.repeticao)
-      add('info', r, `cada criança aparece em média ${r.vezesPorCrianca.toFixed(1).replace('.', ',')} vezes no mês; a B4 conta a criança uma vez.`);
+      add(
+        'info',
+        r,
+        `cada criança aparece em média ${r.vezesPorCrianca.toFixed(1).replace('.', ',')} vezes no mês; a B4 conta a criança uma vez.`,
+      );
     if (r.criancasEmOutraEquipe)
-      add('info', r, `${r.criancasEmOutraEquipe} criança(s) também contada(s) em outra equipe no mês (atividade com profissionais de mais de uma eSB).`);
+      add(
+        'info',
+        r,
+        `${r.criancasEmOutraEquipe} criança(s) também contada(s) em outra equipe no mês (atividade com profissionais de mais de uma eSB).`,
+      );
     if (r.semCbo) add('info', r, `${r.semCbo} escovação(ões) sem profissional com CBO aceito pela nota; não contam.`);
     if (criancasAnt !== null) {
       const sobe = criancasAnt > 0 && r.criancas >= criancasAnt * L.salto && r.criancas - criancasAnt >= L.saltoMinimo;
@@ -236,7 +270,14 @@ async function lerB4(ler, comp) {
       } catch (_) {
         /* extras ilegíveis */
       }
-      return { unidade: r.unidade, equipe: r.equipe, ine: r.ine, numerador: r.numerador, denominador: r.denominador, conferencia: x.conferencia || null };
+      return {
+        unidade: r.unidade,
+        equipe: r.equipe,
+        ine: r.ine,
+        numerador: r.numerador,
+        denominador: r.denominador,
+        conferencia: x.conferencia || null,
+      };
     });
   } catch (_) {
     return [];
@@ -246,9 +287,7 @@ async function lerB4(ler, comp) {
 export async function pendencias(env, pedido, agora = Date.now()) {
   let comps = [];
   try {
-    comps = (await env.DB.prepare(sqlCompetencias('indicador_equipe')).all()).results.map(
-      (r) => r.competencia,
-    );
+    comps = (await env.DB.prepare(sqlCompetencias('indicador_equipe')).all()).results.map((r) => r.competencia);
   } catch (_) {
     /* nada coletado ainda */
   }
@@ -301,7 +340,9 @@ export async function pendencias(env, pedido, agora = Date.now()) {
   if (b4.achados.length) {
     const ordem = { erro: 0, atencao: 1, info: 2 };
     r.achados.push(...b4.achados);
-    r.achados.sort((a, b) => ordem[a.nivel] - ordem[b.nivel] || a.unidade.localeCompare(b.unidade, 'pt') || a.tema.localeCompare(b.tema, 'pt'));
+    r.achados.sort(
+      (a, b) => ordem[a.nivel] - ordem[b.nivel] || a.unidade.localeCompare(b.unidade, 'pt') || a.tema.localeCompare(b.tema, 'pt'),
+    );
   }
   const totais = { erro: 0, atencao: 0, info: 0 };
   r.achados.forEach((a) => {
