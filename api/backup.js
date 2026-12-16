@@ -7,6 +7,7 @@ import { garantirCache } from './consultas.js';
 import { garantir as garantirEstadual, garantirVac } from './estadual.js';
 import { garantirHorario } from './filas.js';
 import { garantirProducao } from './producao.js';
+import { garantirAcesso } from './acesso.js';
 
 // Tabelas que a API cria no primeiro uso: precisam existir antes de contar, exportar ou apagar.
 async function garantirTabelas(env) {
@@ -14,6 +15,7 @@ async function garantirTabelas(env) {
   await garantirVac(env);
   await garantirHorario(env);
   await garantirProducao(env);
+  await garantirAcesso(env);
 }
 
 const LIMITE_PADRAO = 2000;

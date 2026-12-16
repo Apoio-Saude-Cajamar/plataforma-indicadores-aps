@@ -1507,3 +1507,79 @@ test('leitura de quem fecha o ciclo (coorte-AAAA-MM): "substituir todos" não ap
   const linhas = await env.DB.prepare("SELECT COUNT(*) AS n FROM indicador_equipe WHERE coleta_id = 'coorte-2026-10'").first();
   assert.equal(linhas.n, 1);
 });
+
+test('acesso a relatórios restritos: padrão gestor, administrador configura, API respeita', async () => {
+  const env = comPaginas(ambiente());
+  await admin(env, { login: 'gil', nome: 'Gil', senha: 'Painel#Forte2026', perfil: 'gestor' });
+  await admin(env, { login: 'leo', nome: 'Leo', senha: 'Painel#Forte2026', perfil: 'leitor' });
+  await admin(env, { login: 'adi', nome: 'Adi', senha: 'Painel#Forte2026', perfil: 'admin' });
+  await env.DB.prepare('UPDATE usuario SET trocar_senha = 0').run();
+  const entrar = async (login) => {
+    const n = navegador(env);
+    await n.pedir('POST', '/api/v1/auth/entrar', { login, senha: 'Painel#Forte2026' });
+    return n;
+  };
+  const [g, l, a] = [await entrar('gil'), await entrar('leo'), await entrar('adi')];
+  // Padrão: gestor e administrador abrem; leitor não.
+  assert.equal((await g.pedir('GET', '/api/v1/conferencia-b4')).status, 200);
+  assert.equal((await g.pedir('GET', '/api/v1/filas')).status, 200);
+  assert.equal((await l.pedir('GET', '/api/v1/conferencia-b4')).status, 403);
+  assert.equal((await l.pedir('GET', '/api/v1/filas')).status, 403);
+  assert.deepEqual((await (await l.pedir('GET', '/api/v1/auth/eu')).json()).relatorios, []);
+  assert.deepEqual((await (await g.pedir('GET', '/api/v1/auth/eu')).json()).relatorios, ['b4', 'profissionais', 'filas']);
+  // Só o administrador vê e grava a configuração.
+  assert.equal((await g.pedir('GET', '/api/v1/acesso-relatorios')).status, 403);
+  assert.equal((await g.pedir('PUT', '/api/v1/acesso-relatorios', { relatorios: { b4: ['leitor'] } })).status, 403);
+  assert.equal((await a.pedir('PUT', '/api/v1/acesso-relatorios', { relatorios: { b4: ['admin'] } })).status, 400);
+  assert.equal((await a.pedir('PUT', '/api/v1/acesso-relatorios', { relatorios: { xyz: [] } })).status, 400);
+  const r = await a.pedir('PUT', '/api/v1/acesso-relatorios', { relatorios: { b4: ['leitor'], filas: [] } });
+  assert.equal(r.status, 200);
+  const cfg = (await r.json()).relatorios;
+  assert.deepEqual(cfg.find((x) => x.chave === 'b4').perfis, ['admin', 'leitor']);
+  assert.deepEqual(cfg.find((x) => x.chave === 'filas').perfis, ['admin']);
+  // Vale na API: o leitor passa a abrir a B4; o gestor perde a B4, mas ainda lê as filas pelo "Por profissional".
+  assert.equal((await l.pedir('GET', '/api/v1/conferencia-b4')).status, 200);
+  assert.equal((await g.pedir('GET', '/api/v1/conferencia-b4')).status, 403);
+  assert.equal((await g.pedir('GET', '/api/v1/filas')).status, 200);
+  assert.equal((await a.pedir('GET', '/api/v1/conferencia-b4')).status, 200);
+  await a.pedir('PUT', '/api/v1/acesso-relatorios', { relatorios: { profissionais: [] } });
+  assert.equal((await g.pedir('GET', '/api/v1/filas')).status, 403);
+  const reg = await env.DB.prepare("SELECT COUNT(*) AS n FROM registro_acesso WHERE acao = 'acesso_relatorios'").first();
+  assert.equal(reg.n, 2);
+});
+
+test('conferência da B4: acima de 100%, sem vínculo, duplicidade, TSB/ASB e meses sem escovação', async () => {
+  const { conferirB4 } = await import('../api/pendencias.js');
+  const conf = (o) =>
+    Object.assign(
+      {
+        atividades: 4,
+        participacoes: 80,
+        participacoesFaixa: 70,
+        criancas: 60,
+        semDocumento: 0,
+        maiorAtividade: 25,
+        semDentista: 0,
+        semCbo: 0,
+      },
+      o,
+    );
+  const L = (equipe, unidade, numerador, denominador, c) => ({ unidade, equipe, ine: equipe, numerador, denominador, conferencia: c });
+  const r = conferirB4(
+    [
+      L('A', 'U1', 60, 40, conf({})),
+      L('B', 'U2', 60, 0, conf({ semDentista: 3 })),
+      L('C', 'U3', 0, 50, conf({ atividades: 0, participacoes: 0, participacoesFaixa: 0, criancas: 0, maiorAtividade: 0 })),
+      L('D', 'U4', 10, 50, conf({ atividades: 2, participacoes: 20, participacoesFaixa: 15, criancas: 10 })),
+    ],
+    [L('C', 'U3', 0, 50, null)],
+    [[L('C', 'U3', 0, 50, null)], [L('C', 'U3', 5, 50, null)]],
+  );
+  const de = (e) => (r.linhas.find((x) => x.equipe === e).achados || []).map((a) => a.texto).join(' | ');
+  assert.match(de('A'), /60 crianças escovadas para 40 vinculadas \(150,0%\)/);
+  assert.match(de('A'), /mesmos números de B \(U2\)/);
+  assert.match(de('B'), /denominador 0/);
+  assert.match(de('B'), /3 escovação\(ões\) registrada\(s\) só por TSB ou ASB/);
+  assert.match(de('C'), /3 meses seguidos sem nenhuma criança escovada/);
+  assert.equal(de('D'), '');
+});

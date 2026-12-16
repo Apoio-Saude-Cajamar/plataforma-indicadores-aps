@@ -45,7 +45,8 @@ import { gravarComposicao, lerComposicao } from './composicao.js';
 import { lerHomologacao, gravarHomologacao } from './equipes.js';
 import { populacaoMunicipio } from './populacao.js';
 import { monitoramento } from './monitoramento.js';
-import { pendencias } from './pendencias.js';
+import { pendencias, conferenciaB4 } from './pendencias.js';
+import { listarAcesso, gravarAcesso, exigirRelatorio, relatoriosDoPerfil } from './acesso.js';
 import { gravarFilas, gravarFilasHorario, lerFilas, lerFilasEvolucao } from './filas.js';
 import { gravarProducao, lerProducao } from './producao.js';
 import { listarLancamentos, criarLancamento } from './lancamentos.js';
@@ -61,10 +62,14 @@ const ROTAS = [
 
   ['POST', /^\/auth\/entrar$/, null, async (req, env) => entrar(req, env)],
   ['POST', /^\/auth\/sair$/, null, async (req, env) => sair(req, env)],
-  ['GET', /^\/auth\/eu$/, null, async (req, env) => eu(req, env)],
+  ['GET', /^\/auth\/eu$/, null, async (req, env) => eu(req, env, relatoriosDoPerfil)],
   ['POST', /^\/auth\/senha$/, null, async (req, env) => trocarSenha(req, env)],
   ['GET', /^\/auth\/config$/, null, async (req, env) => json({ apoio: configApoio(env) })],
   ['GET', /^\/usuarios$/, 'usuarios', async (req, env) => json(await listarUsuarios(env))],
+  // Acesso a relatórios restritos (Conferência da B4, Por profissional, Filas): só o administrador configura.
+  ['GET', /^\/acesso-relatorios$/, 'usuarios', async (req, env) => json(await listarAcesso(env))],
+  ['PUT', /^\/acesso-relatorios$/, 'usuarios', async (req, env, m, url, quem) => json(await gravarAcesso(req, env, quem))],
+  ['GET', /^\/conferencia-b4$/, 'rel:b4', async (req, env, m, url) => json(await conferenciaB4(env, url.searchParams.get('competencia')))],
   ['POST', /^\/usuarios$/, 'usuarios', async (req, env, m, url, quem) => json(await criarUsuario(req, env, quem), 201)],
   ['PATCH', /^\/usuarios\/(\d+)$/, 'usuarios', async (req, env, m, url, quem) => json(await alterarUsuario(req, env, Number(m[1]), quem))],
 
@@ -131,8 +136,8 @@ const ROTAS = [
   ['PUT', /^\/filas$/, 'coleta', async (req, env) => json(await gravarFilas(env, await lerJson(req)))],
   ['PUT', /^\/filas\/horarios$/, 'coleta', async (req, env) => json(await gravarFilasHorario(env, await lerJson(req)))],
   // Traz nomes de profissionais: só administrador e gestor.
-  ['GET', /^\/filas$/, 'lancar', async (req, env, m, url) => json(await lerFilas(env, url))],
-  ['GET', /^\/filas\/evolucao$/, 'lancar', async (req, env, m, url) => json(await lerFilasEvolucao(env, url))],
+  ['GET', /^\/filas$/, 'rel:filas,profissionais', async (req, env, m, url) => json(await lerFilas(env, url))],
+  ['GET', /^\/filas\/evolucao$/, 'rel:filas,profissionais', async (req, env, m, url) => json(await lerFilasEvolucao(env, url))],
   ['GET', /^\/lancamentos$/, 'leitura', async (req, env, m, url) => json(await listarLancamentos(env, url))],
   // Emissão de relatório (PDF/CSV) pelo navegador: fica no histórico de quem emitiu. Não guarda o conteúdo do relatório.
   [
@@ -155,6 +160,7 @@ const ROTAS = [
         'agrupado',
         'lote',
         'producao',
+        'b4',
       ];
       if (!TIPOS.includes(c.tipo)) throw new ErroHttp(400, 'Tipo de relatório inválido.');
       const comp = competencia(c.competencia);
@@ -219,6 +225,8 @@ async function autorizar(request, env, papel) {
     }
     return (await exigirSessao(request, env, ['admin'])).usuario.id;
   }
+  // Relatório restrito: os perfis com acesso vêm da configuração do administrador (padrão: administrador e gestor).
+  if (papel.startsWith('rel:')) return exigirRelatorio(request, env, papel.slice(4).split(','));
   if (papel === 'lancar') return (await exigirSessao(request, env, ['admin', 'gestor'])).usuario.id;
   // Extensão do Chrome sem chave: usa a sessão do Painel aberta no mesmo navegador (login por senha ou pelo Apoio).
   // Só para administrador e gestor, e só com o cabeçalho próprio da extensão (que um site comum não consegue mandar

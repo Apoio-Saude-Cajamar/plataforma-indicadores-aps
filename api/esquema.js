@@ -113,6 +113,7 @@ export const TABELAS = {
   comunicado_leitura: ['comunicado_id', 'usuario_id', 'lido_em'],
   publicacao_item: ['item', 'publicado_em', 'publicado_por'],
   publicacao_historico: ['id', 'quando', 'usuario_id', 'acao', 'detalhe'],
+  acesso_relatorio: ['relatorio', 'perfis', 'atualizado_em', 'atualizado_por'],
 };
 
 // Tabelas de dados de uma etapa (apagadas e regravadas a cada novo envio da mesma etapa).
