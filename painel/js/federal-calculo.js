@@ -202,8 +202,9 @@ const FAIXA = {
 };
 // Faixas conferidas em 07/12/2026 com o item 30 (Parâmetro) das notas metodológicas vigentes do Ministério da Saúde:
 // C1 (SEI 0054814890, jun/2026), B1, B3, B5 e B6 (SEI 25000.053348/2026-78, mai/2026) e M2 (NT nº 44/2026-CGIAD/DEAPS/SAPS/MS).
-// Só a B4 segue com asterisco: os limites da nota (0,25; 0,5; 1) conferem, mas a nota não diz se são proporção ou percentual.
-const A_CONFIRMAR = new Set(['B4']);
+// B4: a Coordenação-Geral de Saúde Bucal (CGSB/MS) confirmou por e-mail, em 16/12/2026, que os limites (0,25; 0,5; 1) são percentuais.
+// Indicadores com escala ainda não confirmada pelo Ministério recebem asterisco; hoje, nenhum.
+const A_CONFIRMAR = new Set([]);
 const FAIXAX = {
   C1: [
     [0, 10, 'r'],
@@ -225,12 +226,13 @@ const FAIXAX = {
     [12, 14, 's'],
     [14, 1e9, 'r'],
   ],
-  // B4: a nota do MS traz os limites como razão (0,25 / 0,5 / 1) e a tela mostra percentual; aqui o valor é percentual, então 25 / 50 / 100.
+  // B4: limites em percentual, como esclarecido pela CGSB/MS (16/12/2026): Regular ≤ 0,25%; Suficiente > 0,25% e ≤ 0,5%;
+  // Bom > 0,5% e ≤ 1%; Ótimo > 1%. Exemplo da CGSB: 120 ÷ 400 × 100 = 30% é Ótimo.
   B4: [
-    [0, 25, 'r'],
-    [25, 50, 's'],
-    [50, 100, 'b'],
-    [100, 1e9, 'o'],
+    [0, 0.25, 'r'],
+    [0.25, 0.5, 's'],
+    [0.5, 1, 'b'],
+    [1, 1e9, 'o'],
   ],
   B5: [
     [0, 40, 'r'],
