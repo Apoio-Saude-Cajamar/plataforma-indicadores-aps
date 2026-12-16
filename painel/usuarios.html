@@ -155,7 +155,7 @@
     <link rel="stylesheet" href="/css/carregando.css" />
     <script src="/js/publico/tema.js"></script>
     <script src="/js/util.js"></script>
-      <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#1F3C72" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -164,7 +164,7 @@
     <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
     <link rel="stylesheet" href="/css/mobile.css" />
     <script src="/js/publico/mobile.js" defer></script>
-</head>
+  </head>
   <body>
     <header>
       <div class="w">
@@ -221,6 +221,33 @@
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section class="caixa" aria-labelledby="tAcesso">
+        <h2 id="tAcesso" style="font-size: 16px; margin: 0 0 6px">Acesso a relatórios restritos</h2>
+        <p style="margin: 0 0 10px; font-size: 13.5px">
+          Perfis que abrem cada relatório. O administrador sempre tem acesso. A regra vale na tela e na API.
+        </p>
+        <div class="tab">
+          <table>
+            <thead>
+              <tr>
+                <th>Relatório</th>
+                <th>Administrador</th>
+                <th>Gestor</th>
+                <th>Leitor</th>
+                <th>Última alteração</th>
+              </tr>
+            </thead>
+            <tbody id="acesso">
+              <tr>
+                <td colspan="5"><span class="carr">Carregando…</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin: 10px 0 0"><button class="botao" type="button" id="salvarAcesso" disabled>Salvar acessos</button></p>
+        <div class="msg" id="msgAcesso" role="status" hidden></div>
       </section>
     </main>
     <script src="/js/sessao.js"></script>
@@ -345,6 +372,60 @@
           }
         });
         carregar().catch((err) => msg(esc(err.message)));
+
+        // Acesso a relatórios restritos.
+        function msgAcesso(texto, ok) {
+          const m = $('msgAcesso');
+          m.textContent = texto;
+          m.hidden = !texto;
+          m.className = 'msg ' + (ok ? 'ok' : 'erro');
+        }
+        function desenharAcesso(relatorios) {
+          const caixa = (r, p) =>
+            '<input type="checkbox" data-rel="' +
+            esc(r.chave) +
+            '" data-perfil="' +
+            p +
+            '" aria-label="' +
+            esc(r.nome + ': ' + PERFIS[p]) +
+            '"' +
+            (r.perfis.includes(p) ? ' checked' : '') +
+            '>';
+          $('acesso').innerHTML = relatorios
+            .map(
+              (r) =>
+                '<tr><td>' +
+                esc(r.nome) +
+                '</td><td><input type="checkbox" checked disabled aria-label="' +
+                esc(r.nome + ': Administrador (sempre)') +
+                '"></td><td>' +
+                caixa(r, 'gestor') +
+                '</td><td>' +
+                caixa(r, 'leitor') +
+                '</td><td>' +
+                (r.padrao ? 'padrão' : quando(r.atualizadoEm)) +
+                '</td></tr>',
+            )
+            .join('');
+          $('salvarAcesso').disabled = false;
+        }
+        async function carregarAcesso() {
+          desenharAcesso((await api('GET', '/acesso-relatorios')).relatorios);
+        }
+        $('salvarAcesso').addEventListener('click', async () => {
+          const relatorios = {};
+          document.querySelectorAll('#acesso input[data-rel]').forEach((c) => {
+            relatorios[c.dataset.rel] = relatorios[c.dataset.rel] || [];
+            if (c.checked) relatorios[c.dataset.rel].push(c.dataset.perfil);
+          });
+          try {
+            desenharAcesso((await api('PUT', '/acesso-relatorios', { relatorios })).relatorios);
+            msgAcesso('Acessos salvos. Valem a partir do próximo carregamento de página de cada pessoa.', true);
+          } catch (err) {
+            msgAcesso(err.message);
+          }
+        });
+        carregarAcesso().catch((err) => msgAcesso(err.message));
       })();
     </script>
   </body>
