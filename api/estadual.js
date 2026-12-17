@@ -4,7 +4,16 @@
 import { ErroHttp, agora, lerJson, texto, competencia } from './util.js';
 import { registrar } from './auth.js';
 
+// Vacinas: polio, penta, pneumo e triplice (D1) são do IGM; as demais só da PAS municipal (1.6.1). Todas mês a mês, com doses
+// (numerador) e população-alvo (denominador): é a base única de vacinas, lida também pela página Municipal.
 const ITENS = [
+  'bcg',
+  'hepb',
+  'febre_amarela',
+  'rotavirus',
+  'meningo_c',
+  'triplice_d2',
+  'varicela',
   'polio',
   'penta',
   'pneumo',

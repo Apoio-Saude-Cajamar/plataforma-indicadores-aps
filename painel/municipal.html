@@ -462,7 +462,40 @@
       const fv = (v, un) => (v == null || v === '' ? '—' : typeof v != 'number' ? esc(v) : un == '%' ? pc(v) : nn(v));
       const DO_PEC = { '3.1.8': 'B2', '3.1.9': 'B6', '1.7.1': '' };
       let LM = {},
-        LV = {};
+        LV = {},
+        BASE = null;
+      // Base única de vacinas (lançamentos mensais com doses e população-alvo, os mesmos do Estadual para pólio, penta e pneumo).
+      const BASE_VAC = {
+        '1. BCG': 'bcg',
+        '2. Hepatite B': 'hepb',
+        '3. Febre amarela': 'febre_amarela',
+        '4. VIP/VOP': 'polio',
+        '5. Pentavalente': 'penta',
+        '6. Pneumo 10': 'pneumo',
+        '7. Rotavírus': 'rotavirus',
+        '8. Meningo C': 'meningo_c',
+        '10. Tríplice viral': 'triplice_d2',
+        '12. Varicela': 'varicela',
+      };
+      // Acumulado do ano mais recente da base: soma das doses ÷ soma da população-alvo, de janeiro ao último mês lançado.
+      const acumulado = (v) => {
+        const id = BASE_VAC[v.v];
+        if (!BASE || !id) return null;
+        const ms = BASE.filter((l) => l.item === id && /^\d{4}-\d\d$/.test(l.periodo) && l.denominador);
+        if (!ms.length) return null;
+        const ano = ms
+          .map((l) => l.periodo.slice(0, 4))
+          .sort()
+          .pop();
+        const do_ano = ms.filter((l) => l.periodo.startsWith(ano));
+        const n = do_ano.reduce((s, l) => s + l.numerador, 0),
+          d = do_ano.reduce((s, l) => s + l.denominador, 0);
+        const ate = do_ano
+          .map((l) => l.periodo)
+          .sort()
+          .pop();
+        return { v: n / d, n, d, ate, meses: do_ano.length };
+      };
       const mesN = (c) => {
         const [a, m] = c.split('-');
         return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][m - 1] + '/' + a;
@@ -579,8 +612,12 @@
         metas();
       });
       function vac() {
+        const cache = {};
+        const A = (v) => (v.v in cache ? cache[v.v] : (cache[v.v] = acumulado(v)));
+        // Com a base, a situação sai do acumulado contra a meta PAS; sem ela, vale o que está no arquivo de dados.
+        const abaixo = (v) => (A(v) && v.metaPAS != null ? (A(v).v < v.metaPAS ? 'Sim' : 'Não') : v.abaixo);
         $('#vac').innerHTML =
-          '<table><thead><tr><th>Vacina</th><th class="n">Meta PAS</th><th class="n">Meta MS</th><th class="n">Dez/2025</th><th class="n">Jan–ago/26</th><th class="n">Jan–set/26</th><th class="n">Jan–out/26</th><th class="n">Formulário</th><th>Abaixo da meta PAS?</th></tr></thead><tbody>' +
+          '<table><thead><tr><th>Vacina</th><th class="n">Meta PAS</th><th class="n">Meta MS</th><th class="n">Dez/2025</th><th class="n">Jan–ago/26</th><th class="n">Jan–set/26</th><th class="n">Jan–out/26</th><th class="n">Base mensal</th><th>Abaixo da meta PAS?</th></tr></thead><tbody>' +
           D.vacinas
             .map(
               (v) =>
@@ -600,9 +637,21 @@
                 '</td><td class="n">' +
                 fv(v.out, '%') +
                 '</td><td class="n">' +
-                (LV[v.v] ? fv(LV[v.v].valor, '%') + '<br><small style="color:#4A5670">' + mesN(LV[v.v].competencia) + '</small>' : '—') +
+                (A(v)
+                  ? fv(A(v).v, '%') +
+                    '<br><small style="color:#4A5670">' +
+                    (A(v).meses > 1 ? 'jan–' : '') +
+                    mesN(A(v).ate) +
+                    ' · ' +
+                    A(v).n.toLocaleString('pt-BR') +
+                    ' ÷ ' +
+                    A(v).d.toLocaleString('pt-BR') +
+                    '</small>'
+                  : LV[v.v]
+                    ? fv(LV[v.v].valor, '%') + '<br><small style="color:#4A5670">formulário, ' + mesN(LV[v.v].competencia) + '</small>'
+                    : '—') +
                 '</td><td>' +
-                (v.abaixo == 'Sim' ? '<span class="pill sit-Crítica">Sim</span>' : v.abaixo == 'Não' ? 'Não' : 'Sem dado') +
+                (abaixo(v) == 'Sim' ? '<span class="pill sit-Crítica">Sim</span>' : abaixo(v) == 'Não' ? 'Não' : 'Sem dado') +
                 '</td></tr>',
             )
             .join('') +
@@ -648,6 +697,14 @@
           LM = ultimo(a.vigentes);
           LV = ultimo(b.vigentes);
           metas();
+          vac();
+        })
+        .catch(() => {});
+      fetch('/api/v1/estadual/lancamentos', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (!d) return;
+          BASE = d.vigentes || [];
           vac();
         })
         .catch(() => {});
