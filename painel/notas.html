@@ -574,7 +574,8 @@ class Component extends DCLogic {
       nota({ ge: true, g: 'bucal', cod: 'B3', nome: 'Taxa de exodontia', mun: 8.1, ant: 8.6, max: 20, d: 0, un: '%', tipos: ['eSB'], exemplo: true, apura: 'media', sentido: 'Ótimo entre 3% e 10%; muito abaixo ou muito acima perde pontos.',
         fonte: 'Origem: PEC, procedimentos odontológicos das equipes de saúde bucal (TSB entra no denominador desde 2026).', f: [[0, 3, 'regular'], [3, 10, 'otimo'], [10, 12, 'bom'], [12, 14, 'suficiente'], [14, 20, 'regular']] }),
       nota({ g: 'bucal', cod: 'B4', nome: 'Escovação supervisionada em faixa etária escolar (6 a 12 anos)', mun: 31, ant: 18, max: 150, fmt: 1, un: '%', tipos: ['eSB'], exemplo: true, apura: 'media',
-        fonte: 'Origem: PEC, atividades coletivas de escovação supervisionada.', f: [[0, 25, 'regular'], [25, 50, 'suficiente'], [50, 100, 'bom'], [100, 150, 'otimo']] }),
+        // Faixas em percentual, conforme esclarecimento da CGSB/MS (16/12/2026): Regular ≤ 0,25%; Suficiente até 0,5%; Bom até 1%; Ótimo > 1%.
+        fonte: 'Origem: PEC, atividades coletivas de escovação supervisionada.', f: [[0, 0.25, 'regular'], [0.25, 0.5, 'suficiente'], [0.5, 1, 'bom'], [1, 150, 'otimo']] }),
       nota({ ge: true, g: 'bucal', cod: 'B5', nome: 'Procedimentos odontológicos preventivos', mun: 71, ant: 73, d: 0, fmt: 0, un: '%', tipos: ['eSB'], exemplo: true, apura: 'media', sentido: 'Ótimo entre 65% e 85%; acima de 85% volta a Regular.',
         fonte: 'Origem: PEC, procedimentos odontológicos das equipes de saúde bucal.', f: [[0, 40, 'regular'], [40, 55, 'suficiente'], [55, 65, 'bom'], [65, 85.01, 'otimo'], [85.01, 100, 'regular']] }),
       nota({ g: 'bucal', cod: 'B6', nome: 'Tratamento restaurador atraumático', mun: 4.2, ant: 3.9, max: 12, un: '%', tipos: ['eSB'], exemplo: true, apura: 'media',
