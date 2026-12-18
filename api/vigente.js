@@ -13,6 +13,15 @@ export const EQUIPE_FORA = (a = 'i') => {
   const e = `(' ' || UPPER(COALESCE(${a}.equipe, '')) || ' ')`;
   return `(${e} LIKE '% EMAD %' OR ${e} LIKE '% EMAP %' OR ${e} LIKE '% SA%DE EM CASA %' OR ${e} LIKE '% MELHOR EM CASA %')`;
 };
+// B1 e B4 tiram o denominador (pessoas vinculadas à eSF de referência) de outra leitura da coleta (Q12.2, VINC6A12).
+// Uma atualização parcial do Coletor que não relê essa parte grava o denominador zerado. Nesse caso vale o denominador
+// mais recente maior que zero da mesma equipe, indicador e mês, de outra coleta bem-sucedida.
+export const DENOMINADOR = (a = 'i') =>
+  `CASE WHEN ${a}.codigo IN ('B1', 'B4') AND COALESCE(${a}.denominador, 0) = 0 THEN COALESCE((
+     SELECT d.denominador FROM indicador_equipe d JOIN etapa de ON de.coleta_id = d.coleta_id AND de.chave = d.etapa_chave
+     WHERE d.competencia = ${a}.competencia AND d.codigo = ${a}.codigo AND d.recorte = ${a}.recorte AND de.status = 'ok'
+       AND d.denominador > 0 AND ${CHAVE_EQUIPE('d')} = ${CHAVE_EQUIPE(a)}
+     ORDER BY de.coletado_em DESC, d.coleta_id DESC LIMIT 1), ${a}.denominador) ELSE ${a}.denominador END`;
 // Linha que conta: a C1 é só de eSF e eAP — fora "Sem equipe" e "INE não encontrado" (agrupamentos do PEC, não equipes)
 // e o Consultório na Rua; e nenhuma linha de equipe de atenção domiciliar.
 export const LINHA_CONTA = (a = 'i') =>
