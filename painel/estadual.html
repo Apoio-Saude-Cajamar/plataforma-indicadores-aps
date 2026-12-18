@@ -865,6 +865,10 @@
         <form class="form" id="f" novalidate>
           <label class="largo">Indicador<select id="item"></select></label>
           <label>Quadrimestre avaliado<select id="per"></select></label>
+          <label id="l-num"><span id="r-num"></span><input type="text" inputmode="decimal" id="num" autocomplete="off" /></label>
+          <label id="l-den"><span id="r-den"></span><input type="text" inputmode="decimal" id="den" autocomplete="off" /></label>
+          <label id="l-numa"><span id="r-numa"></span><input type="text" inputmode="decimal" id="numa" autocomplete="off" /></label>
+          <label id="l-dena"><span id="r-dena"></span><input type="text" inputmode="decimal" id="dena" autocomplete="off" /></label>
           <label id="l-valor"><span id="r-valor">Valor</span><input type="text" inputmode="decimal" id="valor" autocomplete="off" /></label>
           <label id="l-ant"
             ><span id="r-ant">Anterior (opcional)</span><input type="text" inputmode="decimal" id="ant" autocomplete="off"
@@ -1396,6 +1400,27 @@
       $('item').innerHTML = ITEM_FORM.map((i) => '<option value="' + i.id + '">' + esc(i.nome) + '</option>').join('');
       $('per').innerHTML = PARCELAS.map((P) => '<option value="' + P.p + '">' + NOMEQ(P.p) + ' · ' + P.n + '</option>').join('');
       $('per').value = PARCELAS[2].p;
+      // Indicadores com contagens: o formulário pede os números (numerador e denominador) e calcula a taxa; quem só tem a taxa
+      // oficial pode digitá-la direto. [numerador, denominador, multiplicador, tem período anterior].
+      const NUMEROS = {
+        mortalidade: ['Óbitos infantis na janela atual (3 anos)', 'Nascidos vivos na janela atual (3 anos)', 1000, true],
+        vacina: ['Doses aplicadas no quadrimestre', 'População-alvo do quadrimestre', 100, true],
+        sifilis: ['Gestantes tratadas adequadamente', 'Gestantes com sífilis no período', 100, false],
+        internacoes: ['Internações por condições sensíveis à APS', 'Total de internações', 100, false],
+      };
+      const tipoAtual = () => ITEM_FORM.find((i) => i.id === $('item').value).tipo;
+      function taxasDosNumeros() {
+        const nx = NUMEROS[tipoAtual()];
+        if (!nx) return;
+        const conta = (n, d, alvo) => {
+          const a = nv($(n).value),
+            b = nv($(d).value);
+          if (a !== null && b) $(alvo).value = String(Math.round(((a * nx[2]) / b) * 100) / 100).replace('.', ',');
+        };
+        conta('num', 'den', 'valor');
+        if (nx[3]) conta('numa', 'dena', 'ant');
+      }
+      ['num', 'den', 'numa', 'dena'].forEach((i) => $(i).addEventListener('input', taxasDosNumeros));
       function campos() {
         const it = ITEM_FORM.find((i) => i.id === $('item').value),
           t = it.tipo,
@@ -1420,6 +1445,21 @@
                     : 'Valor (em %)';
         if (t === 'alvo') $('r-valor').textContent = 'Número de pessoas da população-alvo no ano (usado só na estimativa do PEC)';
         $('r-ant').textContent = t === 'mortalidade' ? 'Taxa da janela anterior' : 'Anterior (opcional)';
+        const nx = NUMEROS[t];
+        mostrar('l-num', !!nx);
+        mostrar('l-den', !!nx);
+        mostrar('l-numa', !!(nx && nx[3]));
+        mostrar('l-dena', !!(nx && nx[3]));
+        if (nx) {
+          $('r-num').textContent = nx[0];
+          $('r-den').textContent = nx[1];
+          $('r-numa').textContent = nx[0].replace('atual', 'anterior').replace('no quadrimestre', 'no quadrimestre anterior');
+          $('r-dena').textContent = nx[1].replace('atual', 'anterior').replace('do quadrimestre', 'do quadrimestre anterior');
+          // A taxa sai dos números; continua editável para quem só tem o valor oficial.
+          const un = t === 'mortalidade' ? 'Taxa por mil nascidos vivos' : 'Resultado em %';
+          $('r-valor').textContent = un + ' (calculado; ou digite o oficial)';
+          if (nx[3]) $('r-ant').textContent = un + ', período anterior (calculado; ou o oficial)';
+        }
         $('r-med').textContent = t === 'internacoes' ? 'Média estadual' : 'Mediana estadual';
       }
       $('item').addEventListener('change', campos);
@@ -1443,6 +1483,16 @@
           quartilAnt: nv($('qa').value),
           obs: $('obs').value,
         };
+        if (NUMEROS[tipoAtual()]) {
+          corpo.numerador = nv($('num').value);
+          corpo.denominador = nv($('den').value);
+          if (corpo.numerador !== null && !corpo.denominador) {
+            m.className = 'msg er';
+            m.textContent = 'Informe também o denominador (' + NUMEROS[tipoAtual()][1].toLowerCase() + ').';
+            $('den').focus();
+            return;
+          }
+        }
         if (corpo.valor === null || !isFinite(corpo.valor) || corpo.valor < 0) {
           m.className = 'msg er';
           m.textContent = 'Informe o valor em número, igual ou maior que zero.';
@@ -1469,7 +1519,7 @@
           }
           m.className = 'msg ok';
           m.textContent = 'Lançado.';
-          ['valor', 'ant', 'med', 'q', 'qa', 'obs'].forEach((i) => ($(i).value = ''));
+          ['valor', 'ant', 'med', 'q', 'qa', 'obs', 'num', 'den', 'numa', 'dena'].forEach((i) => ($(i).value = ''));
           await carregar();
         } catch (_) {
           m.className = 'msg er';
@@ -1480,18 +1530,28 @@
       // Campos de cada tipo de indicador: [chave, rótulo]. "sn" vira lista Sim/Não.
       const CAMPOS_PEND = {
         vacina: [
-          ['valor', 'Cobertura no quadrimestre (%)'],
+          ['numerador', 'Doses aplicadas no quadrimestre'],
+          ['denominador', 'População-alvo do quadrimestre'],
+          ['valor', 'Cobertura no quadrimestre (%), ou deixe em branco para calcular'],
           ['anterior', 'Cobertura no quadrimestre anterior (%)'],
           ['mediana', 'Mediana estadual (%)'],
         ],
         internacoes: [
-          ['valor', 'Valor do município'],
+          ['numerador', 'Internações por condições sensíveis à APS'],
+          ['denominador', 'Total de internações'],
+          ['valor', 'Valor do município (%), ou deixe em branco para calcular'],
           ['mediana', 'Média estadual'],
         ],
-        sifilis: [['valor', 'Gestantes tratadas adequadamente (%)']],
+        sifilis: [
+          ['numerador', 'Gestantes tratadas adequadamente'],
+          ['denominador', 'Gestantes com sífilis no período'],
+          ['valor', 'Gestantes tratadas adequadamente (%), ou deixe em branco para calcular'],
+        ],
         liraa: [['valor', 'Levantamento realizado?', 'sn']],
         mortalidade: [
-          ['valor', 'Taxa da janela atual'],
+          ['numerador', 'Óbitos infantis na janela atual (3 anos)'],
+          ['denominador', 'Nascidos vivos na janela atual (3 anos)'],
+          ['valor', 'Taxa da janela atual, ou deixe em branco para calcular'],
           ['anterior', 'Taxa da janela anterior'],
           ['quartil', 'Quartil atual (1 a 4)'],
           ['quartilAnt', 'Quartil anterior (1 a 4)'],
@@ -1614,9 +1674,17 @@
             if (v !== null) algum = true;
           }
           if (!algum) continue;
+          // Com os números, a taxa é calculada (por mil nascidos vivos na mortalidade; em % nos demais).
+          if (c.valor == null && c.numerador != null && c.denominador)
+            c.valor = Math.round(((c.numerador * (PEND[i].tipo === 'mortalidade' ? 1000 : 100)) / c.denominador) * 100) / 100;
+          if ((c.numerador == null) !== (c.denominador == null)) {
+            m.className = 'msg er';
+            m.textContent = PEND[i].it.nome + ': informe o numerador e o denominador juntos.';
+            return;
+          }
           if (c.valor == null) {
             m.className = 'msg er';
-            m.textContent = PEND[i].it.nome + ': falta o primeiro campo (o valor do período).';
+            m.textContent = PEND[i].it.nome + ': informe os números ou o valor do período.';
             document.getElementById('pd-' + i + '-valor').focus();
             return;
           }
