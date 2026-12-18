@@ -1,7 +1,7 @@
 // Consultas de leitura: situação das etapas de uma competência e dados vigentes.
 // Os resultados são montados como JSON pelo próprio banco, para poupar CPU do Worker.
 import { competencia, agora } from './util.js';
-import { CHAVE_EQUIPE, UNIDADE_EXIBIDA, LINHA_CONTA, EQUIPE_FORA } from './vigente.js';
+import { CHAVE_EQUIPE, UNIDADE_EXIBIDA, LINHA_CONTA, EQUIPE_FORA, DENOMINADOR } from './vigente.js';
 
 // Para cada etapa da competência: a versão vigente (última bem-sucedida) ou,
 // se nunca deu certo, a última falha. É o que a extensão usa para "tentar de novo as falhas".
@@ -37,13 +37,13 @@ const CONSULTAS_VIGENTES = {
     SELECT json_group_array(json_object(
       'codigo', codigo, 'recorte', recorte, 'unidade', unidade_exibida, 'unidadeCnes', unidade_cnes,
       'equipe', equipe, 'ine', ine, 'tipoEquipe', tipo_equipe,
-      'numerador', numerador, 'denominador', denominador, 'somaPontos', soma_pontos, 'valor', valor,
+      'numerador', numerador, 'denominador', denominador_vigente, 'somaPontos', soma_pontos, 'valor', valor,
       'excluidos', excluidos, 'itens', json(itens), 'extras', json(extras),
       'coletadoEm', coletado_em, 'coletaId', coleta_id)) AS dados
     FROM (
       SELECT i.*, e.coletado_em AS coletado_em, ${UNIDADE_EXIBIDA()} AS unidade_exibida, ROW_NUMBER() OVER (
         PARTITION BY i.codigo, i.recorte, ${CHAVE_EQUIPE()}
-        ORDER BY e.coletado_em DESC, i.coleta_id DESC) AS ordem
+        ORDER BY e.coletado_em DESC, i.coleta_id DESC) AS ordem, ${DENOMINADOR()} AS denominador_vigente
       FROM indicador_equipe i
       JOIN etapa e ON e.coleta_id = i.coleta_id AND e.chave = i.etapa_chave
       WHERE i.competencia = ? AND e.status = 'ok' AND ${LINHA_CONTA()})
@@ -100,7 +100,8 @@ export async function dadosVigentes(env, comp, pedido) {
       env.DB.prepare("SELECT valor FROM meta WHERE chave = 'alteracao:' || ?").bind(comp),
       env.DB.prepare('SELECT versao, json FROM dados_cache WHERE competencia = ? AND partes = ?').bind(comp, chave),
     ]);
-    versao = String(m.results[0]?.valor ?? 'inicial');
+    // O sufixo muda quando a regra de cálculo das linhas vigentes muda (respostas prontas antigas deixam de valer).
+    versao = String(m.results[0]?.valor ?? 'inicial') + ':den1';
     const guardado = c.results[0];
     if (guardado && guardado.versao === versao) return guardado.json;
   } catch (_) {

@@ -335,3 +335,26 @@ test('homologação de equipes: grava, lê, volta à regra e valida o INE', asyn
   assert.equal((await chamar('PUT', '/equipes/homologacao', { ine: '0002526247', homologada: 'sim' }, { permitirErro: true })).status, 400);
   assert.equal((await chamar('PUT', '/equipes/homologacao', { ine: 'abc', homologada: true }, { permitirErro: true })).status, 400);
 });
+
+test('B4 e B1 sem denominador numa atualização parcial herdam o da coleta anterior do mês', async () => {
+  const env = ambiente();
+  const chamar = cliente(env);
+  const etapa = (id, quando, b4den, b1den) => chamar('PUT', `/coletas/${id}/etapa`, {
+    chave: 'unidade:UBS B', bloco: 'unidade', unidade: 'UBS B', status: 'ok', coletadoEm: quando,
+    linhas: [
+      { codigo: 'B4', recorte: 'situacao', unidade: 'UBS B', equipe: 'ESB 1', ine: '0000000077', numerador: 30, denominador: b4den },
+      { codigo: 'B1', recorte: 'situacao', unidade: 'UBS B', equipe: 'ESB 1', ine: '0000000077', numerador: 12, denominador: b1den },
+      { codigo: 'B2', recorte: 'situacao', unidade: 'UBS B', equipe: 'ESB 1', ine: '0000000077', numerador: 5, denominador: 0 },
+    ] });
+  for (const [id, q, d4, d1] of [['p1', '2026-12-07T10:00:00Z', 100, 900], ['p2', '2026-12-18T10:00:00Z', 0, null]]) {
+    await chamar('POST', '/coletas', { id, competencia: '2026-11', tipo: 'completa', versaoExtensao: '0.11.4', iniciadoEm: q, config: {} });
+    await etapa(id, q, d4, d1);
+    await chamar('POST', `/coletas/${id}/concluir`, { status: 'concluida' });
+  }
+  const d = await chamar('GET', '/dados?partes=indicadores&competencia=2026-11');
+  const de = (c) => d.indicadores.find((l) => l.codigo === c);
+  assert.equal(de('B4').numerador, 30);
+  assert.equal(de('B4').denominador, 100);
+  assert.equal(de('B1').denominador, 900);
+  assert.equal(de('B2').denominador, 0); // outros indicadores não herdam
+});
