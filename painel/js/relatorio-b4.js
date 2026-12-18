@@ -119,11 +119,6 @@ function secConferenciaB4(comp, un) {
     '<section class="pag"><h2>Critérios da conferência</h2><ul>' +
     '<li>Mais crianças escovadas que vinculadas (resultado acima de 100%), ou crianças escovadas sem vinculadas lidas (denominador 0).</li>' +
     '<li>Duas eSB com as mesmas atividades, participações e crianças no mês.</li>' +
-    '<li>Média acima de ' +
-    num(L.mediaPorAtividade, 0) +
-    ' participantes por atividade, ou uma atividade com mais de ' +
-    num(L.maiorAtividade, 0) +
-    '.</li>' +
     '<li>Mais de ' +
     num((L.semDocumento || 0) * 100, 0) +
     '% das participações de 6 a 12 anos sem CPF ou CNS válido.</li>' +

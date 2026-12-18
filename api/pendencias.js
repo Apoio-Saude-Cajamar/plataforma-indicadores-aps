@@ -165,7 +165,7 @@ export function analisar({ linhas, filas, agenda, horario, composicaoUnidades, t
 
 // Conferência da B4 (escovação supervisionada), por equipe: só totais enviados pela extensão (v0.9.7+).
 // atual/anterior: [{ unidade, equipe, ine, numerador, denominador, conferencia }] da competência e do mês anterior.
-export const LIMITES_B4 = { mediaPorAtividade: 40, maiorAtividade: 60, semDocumento: 0.2, repeticao: 5, salto: 2, saltoMinimo: 30 };
+export const LIMITES_B4 = { semDocumento: 0.2, repeticao: 5 };
 // atual: linhas B4 da competência; anterior: do mês anterior; antes: dos meses anteriores a esse, do mais recente ao mais antigo.
 // comp (AAAA-MM): a competência de "atual". Pela nota metodológica, a escovação pode ser feita em qualquer mês do
 // quadrimestre (jan–abr, mai–ago, set–dez): mês zerado ou variação entre meses não é pendência; o que se confere é o
@@ -267,18 +267,8 @@ export function conferirB4(atual, anterior = [], antes = [], comp = null) {
     geral(r);
     if (c.documentoNaoLido)
       add('atencao', r, 'o PEC não devolveu CPF nem CNS dos participantes no acesso usado; a B4 foi contada sem conferir o documento.');
-    if (r.mediaPorAtividade !== null && r.mediaPorAtividade > L.mediaPorAtividade)
-      add(
-        'atencao',
-        r,
-        `média de ${r.mediaPorAtividade.toFixed(0)} participantes por atividade; confira se a lista de presença é de uma só sessão.`,
-      );
-    if (r.maiorAtividade > L.maiorAtividade)
-      add(
-        'atencao',
-        r,
-        `uma atividade com ${r.maiorAtividade} participantes; sessões muito grandes costumam ser registro de turma inteira ou de vários dias.`,
-      );
+    // Sessões grandes não são pendência: na visita à escola a equipe escova centenas de crianças numa só atividade.
+    // A média e a maior atividade continuam na tabela e no relatório, só como informação.
     if (r.pctSemDocumento !== null && r.pctSemDocumento > L.semDocumento)
       add(
         'atencao',
