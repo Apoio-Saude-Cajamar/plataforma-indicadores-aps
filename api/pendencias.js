@@ -166,9 +166,12 @@ export function analisar({ linhas, filas, agenda, horario, composicaoUnidades, t
 // Conferência da B4 (escovação supervisionada), por equipe: só totais enviados pela extensão (v0.9.7+).
 // atual/anterior: [{ unidade, equipe, ine, numerador, denominador, conferencia }] da competência e do mês anterior.
 export const LIMITES_B4 = { mediaPorAtividade: 40, maiorAtividade: 60, semDocumento: 0.2, repeticao: 5, salto: 2, saltoMinimo: 30 };
-// atual: linhas B4 da competência; anterior: do mês anterior; antes: dos meses anteriores a esse, do mais recente ao mais antigo
-// (só para contar meses seguidos sem escovação).
-export function conferirB4(atual, anterior = [], antes = []) {
+// atual: linhas B4 da competência; anterior: do mês anterior; antes: dos meses anteriores a esse, do mais recente ao mais antigo.
+// comp (AAAA-MM): a competência de "atual". Pela nota metodológica, a escovação pode ser feita em qualquer mês do
+// quadrimestre (jan–abr, mai–ago, set–dez): mês zerado ou variação entre meses não é pendência; o que se confere é o
+// quadrimestre até o mês, sem nenhuma escovação.
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+export function conferirB4(atual, anterior = [], antes = [], comp = null) {
   const L = LIMITES_B4;
   const pct = (x) => (100 * x).toFixed(0) + '%';
   const arred = (x, c = 2) => (x === null ? null : Math.round(x * 10 ** c) / 10 ** c);
@@ -183,7 +186,13 @@ export function conferirB4(atual, anterior = [], antes = []) {
   const criancasDe = (l) => (l ? (l.conferencia ? l.conferencia.criancas : l.numerador) || 0 : null);
   const meses = [anterior, ...antes].map((m) => new Map(m.map((l) => [chave(l), l])));
   const pct100 = (n, d) => ((100 * n) / d).toFixed(1).replace('.', ',') + '%';
-  // Conferências que valem com ou sem o detalhe da extensão: vínculo (denominador) e meses seguidos sem escovação.
+  // Meses do quadrimestre até a competência: o atual e os anteriores dentro do mesmo quadrimestre.
+  const mes = comp ? Number(String(comp).slice(5, 7)) : null;
+  const noQuad = mes ? (mes - 1) % 4 : 0; // quantos meses do quadrimestre vêm antes do atual
+  const quadRotulo = mes
+    ? MESES_CURTOS[mes - 1 - noQuad] + (noQuad ? '–' + MESES_CURTOS[mes - 1] : '') + '/' + String(comp).slice(0, 4)
+    : null;
+  // Conferências que valem com ou sem o detalhe da extensão: vínculo (denominador) e quadrimestre sem escovação.
   const geral = (r) => {
     if (!r.denominador && r.criancas > 0)
       add(
@@ -197,16 +206,25 @@ export function conferirB4(atual, anterior = [], antes = []) {
         r,
         `${r.criancas} crianças escovadas para ${r.denominador} vinculadas (${pct100(r.criancas, r.denominador)}); confira se as atividades incluem crianças vinculadas a outras equipes ou se o vínculo das crianças está desatualizado.`,
       );
-    if (r.criancas === 0) {
-      let n = 1;
-      for (const m of meses) {
-        const x = m.get(chave(r));
-        if (!x || criancasDe(x) !== 0) break;
-        n++;
-      }
-      r.mesesSemEscovacao = n;
-      if (n >= 2) add('atencao', r, `${n} meses seguidos sem nenhuma criança escovada.`);
+    if (!mes) return;
+    // Soma das crianças de cada mês do quadrimestre (a mesma criança pode aparecer em mais de um mês).
+    let soma = r.criancas,
+      lidos = 1;
+    for (const m of meses.slice(0, noQuad)) {
+      const x = m.get(chave(r));
+      if (!x) continue;
+      soma += criancasDe(x);
+      lidos++;
     }
+    r.quadrimestre = quadRotulo;
+    r.criancasQuadrimestre = soma;
+    r.mesesQuadrimestre = lidos;
+    if (soma === 0)
+      add(
+        'atencao',
+        r,
+        `nenhuma criança escovada no quadrimestre até agora (${quadRotulo}). A escovação pode ser feita em qualquer mês do quadrimestre; sem ela até o último mês, a B4 do quadrimestre fica zerada.`,
+      );
   };
   for (const l of atual) {
     const c = l.conferencia;
@@ -286,13 +304,6 @@ export function conferirB4(atual, anterior = [], antes = []) {
         r,
         `${r.semDentista} escovação(ões) registrada(s) só por TSB ou ASB, sem cirurgião-dentista da equipe na atividade; contam na B4.`,
       );
-    if (criancasAnt !== null) {
-      const sobe = criancasAnt > 0 && r.criancas >= criancasAnt * L.salto && r.criancas - criancasAnt >= L.saltoMinimo;
-      const cai = r.criancas > 0 && criancasAnt >= r.criancas * L.salto && criancasAnt - r.criancas >= L.saltoMinimo;
-      const zerou = criancasAnt >= L.saltoMinimo && r.criancas === 0;
-      if (sobe || cai || zerou)
-        add('atencao', r, `crianças passaram de ${criancasAnt} no mês anterior para ${r.criancas}; confira o registro ou a coleta.`);
-    }
   }
   // Mesmas atividades, participações e crianças em duas equipes no mesmo mês: provável registro duplicado.
   const comDados = linhas.filter((r) => !r.semConferencia && r.atividades > 0 && r.criancas > 0);
@@ -371,7 +382,7 @@ export async function conferenciaB4(env, pedido) {
   const ms = [comp];
   for (let i = 0; i < 5; i++) ms.push(anteriorDe(ms[ms.length - 1]));
   const dados = await Promise.all(ms.map((m) => lerB4(ler, m)));
-  const r = conferirB4(dados[0], dados[1], dados.slice(2));
+  const r = conferirB4(dados[0], dados[1], dados.slice(2), comp);
   const chave = (l) => l.ine || l.equipe;
   const serie = (l) =>
     ms
@@ -457,7 +468,7 @@ export async function pendencias(env, pedido, agora = Date.now()) {
   const ants = [anteriorDe(comp)];
   for (let i = 0; i < 4; i++) ants.push(anteriorDe(ants[ants.length - 1]));
   const hist = await Promise.all(ants.map((m) => lerB4(ler, m)));
-  const b4 = conferirB4(await lerB4(ler, comp), hist[0], hist.slice(1));
+  const b4 = conferirB4(await lerB4(ler, comp), hist[0], hist.slice(1), comp);
   if (b4.achados.length) {
     const ordem = { erro: 0, atencao: 1, info: 2 };
     r.achados.push(...b4.achados);
