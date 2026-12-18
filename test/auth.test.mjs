@@ -413,7 +413,7 @@ test('pendências: exige login, aponta unidade sem composição e valor acima do
   assert.equal((await nav.pedir('GET', '/pendencias')).status, 200);
 });
 
-test('pendências: conferência da B4 aponta sessão grande e falta de documento, sem alerta de variação mensal', async () => {
+test('pendências: conferência da B4 aponta falta de documento, sem alerta de sessão grande nem de variação mensal', async () => {
   const { conferirB4 } = await import('../api/pendencias.js');
   const conf = (o) =>
     Object.assign(
@@ -453,8 +453,8 @@ test('pendências: conferência da B4 aponta sessão grande e falta de documento
     [{ unidade: 'U2', equipe: 'ESB 2', ine: '2', numerador: 20, conferencia: null }],
   );
   const t = r.achados.map((a) => a.unidade + '|' + a.texto);
-  assert.ok(t.some((x) => x.startsWith('U1|') && /média de 60/.test(x)));
-  assert.ok(t.some((x) => x.startsWith('U1|') && /uma atividade com 90/.test(x)));
+  // Sessão grande (visita à escola) não é pendência.
+  assert.ok(!t.some((x) => /participantes/.test(x)));
   assert.ok(t.some((x) => x.startsWith('U1|') && /40% das participações/.test(x)));
   // Variação entre meses não é pendência: a nota aceita a escovação em qualquer mês do quadrimestre.
   assert.ok(!t.some((x) => /no mês anterior para/.test(x)));
