@@ -413,7 +413,7 @@ test('pendências: exige login, aponta unidade sem composição e valor acima do
   assert.equal((await nav.pedir('GET', '/pendencias')).status, 200);
 });
 
-test('pendências: conferência da B4 aponta sessão grande, falta de documento e salto', async () => {
+test('pendências: conferência da B4 aponta sessão grande e falta de documento, sem alerta de variação mensal', async () => {
   const { conferirB4 } = await import('../api/pendencias.js');
   const conf = (o) =>
     Object.assign(
@@ -456,7 +456,8 @@ test('pendências: conferência da B4 aponta sessão grande, falta de documento 
   assert.ok(t.some((x) => x.startsWith('U1|') && /média de 60/.test(x)));
   assert.ok(t.some((x) => x.startsWith('U1|') && /uma atividade com 90/.test(x)));
   assert.ok(t.some((x) => x.startsWith('U1|') && /40% das participações/.test(x)));
-  assert.ok(t.some((x) => x.startsWith('U2|') && /de 20 no mês anterior para 90/.test(x)));
+  // Variação entre meses não é pendência: a nota aceita a escovação em qualquer mês do quadrimestre.
+  assert.ok(!t.some((x) => /no mês anterior para/.test(x)));
   assert.equal(r.linhas.find((l) => l.ine === '3').semConferencia, true);
   assert.ok(!/\d{11,}/.test(JSON.stringify(r)), 'nenhum número de documento');
 });
@@ -1574,12 +1575,25 @@ test('conferência da B4: acima de 100%, sem vínculo, duplicidade, TSB/ASB e me
     ],
     [L('C', 'U3', 0, 50, null)],
     [[L('C', 'U3', 0, 50, null)], [L('C', 'U3', 5, 50, null)]],
+    '2026-11',
   );
   const de = (e) => (r.linhas.find((x) => x.equipe === e).achados || []).map((a) => a.texto).join(' | ');
   assert.match(de('A'), /60 crianças escovadas para 40 vinculadas \(150,0%\)/);
   assert.match(de('A'), /mesmos números de B \(U2\)/);
   assert.match(de('B'), /denominador 0/);
   assert.match(de('B'), /3 escovação\(ões\) registrada\(s\) só por TSB ou ASB/);
-  assert.match(de('C'), /3 meses seguidos sem nenhuma criança escovada/);
+  assert.match(de('C'), /nenhuma criança escovada no quadrimestre até agora \(set–nov\/2026\)/);
+  // Mês zerado dentro de um quadrimestre com escovação não é pendência (a nota aceita qualquer mês do quadrimestre).
+  const q = conferirB4(
+    [L('E', 'U5', 0, 50, conf({ atividades: 0, participacoes: 0, participacoesFaixa: 0, criancas: 0, maiorAtividade: 0 }))],
+    [L('E', 'U5', 120, 50, null)],
+    [],
+    '2026-10',
+  );
+  assert.equal((q.linhas[0].achados || []).length, 0);
+  assert.equal(q.linhas[0].criancasQuadrimestre, 120);
+  // No primeiro mês do quadrimestre, o mês anterior (outro quadrimestre) não entra.
+  const p = conferirB4([L('F', 'U6', 0, 50, null)], [L('F', 'U6', 90, 50, null)], [], '2026-09');
+  assert.match((p.linhas[0].achados || []).map((a) => a.texto).join(), /quadrimestre até agora \(set\/2026\)/);
   assert.equal(de('D'), '');
 });

@@ -91,6 +91,12 @@ function secConferenciaB4(comp, un) {
           fila('Crianças também contadas em outra eSB', num(l.criancasEmOutraEquipe, 0)) +
           fila('Escovações só com TSB ou ASB', num(l.semDentista, 0)) +
           fila('Escovações sem CBO aceito (não contam)', num(l.semCbo, 0)) +
+          (l.quadrimestre
+            ? fila(
+                'Crianças escovadas no quadrimestre ' + esc(l.quadrimestre) + ' (soma dos meses lidos: ' + l.mesesQuadrimestre + ')',
+                num(l.criancasQuadrimestre, 0),
+              )
+            : '') +
           '</tbody></table>') +
       '<h3>Últimos 6 meses</h3><table class="csv"><thead><tr><th>Mês</th><th class="n">Crianças escovadas</th><th class="n">Vinculadas</th><th class="n">Resultado</th></tr></thead><tbody>' +
       (l.serie || [])
@@ -124,9 +130,7 @@ function secConferenciaB4(comp, un) {
     '<li>Cada criança presente mais de ' +
     num(L.repeticao, 0) +
     ' vezes no mês, em média (informação: a B4 conta a criança uma vez).</li>' +
-    '<li>Número de crianças que dobra, cai à metade ou zera em relação ao mês anterior (diferença de ao menos ' +
-    num(L.saltoMinimo, 0) +
-    '), e meses seguidos sem escovação.</li>' +
+    '<li>Nenhuma criança escovada no quadrimestre até o mês (jan–abr, mai–ago, set–dez). Pela nota metodológica, a escovação pode ser feita em qualquer mês do quadrimestre: mês sem escovação, sozinho, não é pendência.</li>' +
     '<li>Escovações só com TSB ou ASB, sem CBO aceito ou com criança também contada em outra eSB (informação).</li>' +
     '</ul><p><small>Os pontos indicam o que conferir no PEC; não afirmam erro de registro.</small></p></section>';
   return out;
